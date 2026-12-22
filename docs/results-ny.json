@@ -5,17 +5,17 @@
   "documents": 71,
   "images": 71,
   "gate": {
-   "core_rate": 0.9832589285714286,
-   "invented": 16,
+   "core_rate": 0.984375,
+   "invented": 11,
    "pass": false
   },
   "totals": {
    "filled": 1363,
-   "filled_right": 1281,
+   "filled_right": 1282,
    "core_filled": 896,
-   "core_right": 881,
+   "core_right": 882,
    "blank": 1493,
-   "invented": 16
+   "invented": 11
   },
   "invalid_json": 0,
   "by_form": {
@@ -49,26 +49,6 @@
     "docs": 11,
     "median_sec_per_page": 23.24157977104187
    },
-   "it2": {
-    "filled": 283,
-    "filled_right": 263,
-    "core_filled": 171,
-    "core_right": 160,
-    "blank": 258,
-    "invented": 5,
-    "docs": 12,
-    "median_sec_per_page": 46.17335295677185
-   },
-   "it1099r": {
-    "filled": 124,
-    "filled_right": 122,
-    "core_filled": 82,
-    "core_right": 81,
-    "blank": 125,
-    "invented": 0,
-    "docs": 7,
-    "median_sec_per_page": 34.706589221954346
-   },
    "it201": {
     "filled": 287,
     "filled_right": 284,
@@ -98,6 +78,26 @@
     "invented": 0,
     "docs": 2,
     "median_sec_per_page": 21.19025206565857
+   },
+   "it2": {
+    "filled": 283,
+    "filled_right": 264,
+    "core_filled": 171,
+    "core_right": 161,
+    "blank": 258,
+    "invented": 0,
+    "docs": 12,
+    "median_sec_per_page": 43.989794969558716
+   },
+   "it1099r": {
+    "filled": 124,
+    "filled_right": 122,
+    "core_filled": 82,
+    "core_right": 81,
+    "blank": 125,
+    "invented": 0,
+    "docs": 7,
+    "median_sec_per_page": 32.49889302253723
    }
   },
   "by_quality": {
@@ -109,15 +109,15 @@
     "blank": 448,
     "invented": 2,
     "docs": 24,
-    "median_sec_per_page": 33.009543895721436
+    "median_sec_per_page": 32.22240209579468
    },
    "phone": {
     "filled": 419,
-    "filled_right": 393,
+    "filled_right": 394,
     "core_filled": 284,
-    "core_right": 278,
+    "core_right": 279,
     "blank": 513,
-    "invented": 10,
+    "invented": 7,
     "docs": 24,
     "median_sec_per_page": 29.77026402950287
    },
@@ -127,7 +127,7 @@
     "core_filled": 295,
     "core_right": 292,
     "blank": 532,
-    "invented": 4,
+    "invented": 2,
     "docs": 23,
     "median_sec_per_page": 31.732975006103516
    }
@@ -139,15 +139,15 @@
   "documents": 36,
   "images": 36,
   "gate": {
-   "core_rate": 0.98,
+   "core_rate": 0.9866666666666667,
    "invented": 0,
    "pass": false
   },
   "totals": {
    "filled": 683,
-   "filled_right": 628,
+   "filled_right": 631,
    "core_filled": 450,
-   "core_right": 441,
+   "core_right": 444,
    "blank": 737,
    "invented": 0
   },
@@ -173,16 +173,6 @@
     "docs": 6,
     "median_sec_per_page": 53.37714910507202
    },
-   "it1099r": {
-    "filled": 45,
-    "filled_right": 42,
-    "core_filled": 29,
-    "core_right": 26,
-    "blank": 46,
-    "invented": 0,
-    "docs": 3,
-    "median_sec_per_page": 71.66329908370972
-   },
    "1099div": {
     "filled": 20,
     "filled_right": 16,
@@ -203,16 +193,6 @@
     "docs": 6,
     "median_sec_per_page": 71.53640246391296
    },
-   "it2": {
-    "filled": 136,
-    "filled_right": 127,
-    "core_filled": 81,
-    "core_right": 75,
-    "blank": 135,
-    "invented": 0,
-    "docs": 7,
-    "median_sec_per_page": 94.04322671890259
-   },
    "1099int": {
     "filled": 43,
     "filled_right": 35,
@@ -222,22 +202,42 @@
     "invented": 0,
     "docs": 4,
     "median_sec_per_page": 53.27959704399109
+   },
+   "it1099r": {
+    "filled": 45,
+    "filled_right": 45,
+    "core_filled": 29,
+    "core_right": 29,
+    "blank": 46,
+    "invented": 0,
+    "docs": 3,
+    "median_sec_per_page": 66.4518711566925
+   },
+   "it2": {
+    "filled": 136,
+    "filled_right": 127,
+    "core_filled": 81,
+    "core_right": 75,
+    "blank": 135,
+    "invented": 0,
+    "docs": 7,
+    "median_sec_per_page": 81.32044887542725
    }
   },
   "by_quality": {
    "clean": {
     "filled": 272,
-    "filled_right": 252,
+    "filled_right": 253,
     "core_filled": 173,
     "core_right": 171,
     "blank": 238,
     "invented": 0,
     "docs": 12,
-    "median_sec_per_page": 71.66329908370972
+    "median_sec_per_page": 71.53640246391296
    },
    "phone": {
     "filled": 205,
-    "filled_right": 185,
+    "filled_right": 184,
     "core_filled": 132,
     "core_right": 131,
     "blank": 237,
@@ -247,13 +247,13 @@
    },
    "fax": {
     "filled": 206,
-    "filled_right": 191,
+    "filled_right": 194,
     "core_filled": 145,
-    "core_right": 139,
+    "core_right": 142,
     "blank": 262,
     "invented": 0,
     "docs": 12,
-    "median_sec_per_page": 70.56612944602966
+    "median_sec_per_page": 67.0127809047699
    }
   }
  }

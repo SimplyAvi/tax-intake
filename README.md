@@ -50,3 +50,16 @@ python3 -m venv --copies .venv && .venv/bin/pip install -e '.[test]'
 - **Core fields** are amounts, taxpayer identification numbers and codes. Names, addresses and check boxes are scored and reported but not gated.
 - **Pass gate**: at least 99.5% of filled core fields right on the held-out set and no value invented in a blank box. Every fifth document of every layout is held out (200 of 1,000).
 - **Licenses**: filling uses pypdf, rendering uses pdfium (pypdfium2) and Pillow; none is AGPL. Headless Chrome renders the HTML templates at build time and is never shipped.
+
+## Results (details in `docs/results.md`, `docs/results-ny.md`)
+
+Held-out documents, one image quality per document, amounts as text, temperature 0, thinking off. Gate: 99.5% of filled core fields right and no invented value.
+
+| Model | Set | Images | Core fields right | Invented | Gate |
+|---|---|---|---|---|---|
+| qwen3-vl:8b-instruct | federal | 215 | 90.23% | 212 | fail |
+| qwen3-vl:8b-instruct | New York | 71 | 98.44% | 11 | fail |
+| qwen3.8:27b | federal (every second held-out document) | 122 | 98.52% | 2 | fail |
+| qwen3.8:27b | New York (every second held-out document) | 36 | 98.67% | 0 | fail |
+
+The 27B misses are concentrated: payroll W-2 sheets read from the fax copy, and the two-letter box 12 code in the IT-2 comb box. Scoring treats a bare `.00`, and on state forms a zero, in an empty amount box as blank because those forms print the cents themselves.

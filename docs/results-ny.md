@@ -2,7 +2,7 @@
 
 ## qwen3-vl:8b-instruct: FAIL
 
-Held-out set: 71 images. Core fields right: 881/896 = 98.33% (gate 99.5%). Values invented in blank boxes: 16 of 1493 blank boxes. Unparseable answers: 0.
+Held-out set: 71 images. Core fields right: 882/896 = 98.44% (gate 99.5%). Values invented in blank boxes: 11 of 1493 blank boxes. Unparseable answers: 0.
 
 ### By form type
 
@@ -12,8 +12,8 @@ Held-out set: 71 images. Core fields right: 881/896 = 98.33% (gate 99.5%). Value
 | 1099int | 8 | 35/35 (100.00%) | 82/82 (100.00%) | 0 of 110 | 21.5 |
 | 1099nec | 2 | 6/6 (100.00%) | 16/16 (100.00%) | 0 of 18 | 21.2 |
 | 1099r | 11 | 80/80 (100.00%) | 132/154 (85.71%) | 0 of 121 | 23.2 |
-| it1099r | 7 | 81/82 (98.78%) | 122/124 (98.39%) | 0 of 125 | 34.7 |
-| it2 | 12 | 160/171 (93.57%) | 263/283 (92.93%) | 5 of 258 | 46.2 |
+| it1099r | 7 | 81/82 (98.78%) | 122/124 (98.39%) | 0 of 125 | 32.5 |
+| it2 | 12 | 161/171 (94.15%) | 264/283 (93.29%) | 0 of 258 | 44.0 |
 | it201 | 12 | 272/275 (98.91%) | 284/287 (98.95%) | 7 of 541 | 32.7 |
 | w2 | 14 | 219/219 (100.00%) | 329/360 (91.39%) | 4 of 237 | 31.7 |
 
@@ -21,9 +21,9 @@ Held-out set: 71 images. Core fields right: 881/896 = 98.33% (gate 99.5%). Value
 
 | quality | docs | core fields right | all filled right | invented in blank boxes | sec per page |
 |---|---|---|---|---|---|
-| clean | 24 | 311/317 (98.11%) | 485/519 (93.45%) | 2 of 448 | 33.0 |
-| fax | 23 | 292/295 (98.98%) | 403/425 (94.82%) | 4 of 532 | 31.7 |
-| phone | 24 | 278/284 (97.89%) | 393/419 (93.79%) | 10 of 513 | 29.8 |
+| clean | 24 | 311/317 (98.11%) | 485/519 (93.45%) | 2 of 448 | 32.2 |
+| fax | 23 | 292/295 (98.98%) | 403/425 (94.82%) | 2 of 532 | 31.7 |
+| phone | 24 | 279/284 (98.24%) | 394/419 (94.03%) | 7 of 513 | 29.8 |
 
 ### By form type and image quality
 
@@ -39,12 +39,12 @@ Held-out set: 71 images. Core fields right: 881/896 = 98.33% (gate 99.5%). Value
 | 1099r / clean | 3 | 22/22 (100.00%) | 35/41 (85.37%) | 0 of 34 | 24.1 |
 | 1099r / fax | 4 | 29/29 (100.00%) | 50/58 (86.21%) | 0 of 43 | 23.6 |
 | 1099r / phone | 4 | 29/29 (100.00%) | 47/55 (85.45%) | 0 of 44 | 22.3 |
-| it1099r / clean | 2 | 24/24 (100.00%) | 37/37 (100.00%) | 0 of 31 | 36.0 |
-| it1099r / fax | 1 | 14/15 (93.33%) | 22/23 (95.65%) | 0 of 23 | 35.1 |
-| it1099r / phone | 4 | 43/43 (100.00%) | 63/64 (98.44%) | 0 of 71 | 34.7 |
-| it2 / clean | 7 | 98/104 (94.23%) | 163/175 (93.14%) | 0 of 173 | 45.7 |
-| it2 / fax | 2 | 25/27 (92.59%) | 41/43 (95.35%) | 2 of 33 | 47.6 |
-| it2 / phone | 3 | 37/40 (92.50%) | 59/65 (90.77%) | 3 of 52 | 43.7 |
+| it1099r / clean | 2 | 24/24 (100.00%) | 37/37 (100.00%) | 0 of 31 | 34.8 |
+| it1099r / fax | 1 | 14/15 (93.33%) | 22/23 (95.65%) | 0 of 23 | 36.7 |
+| it1099r / phone | 4 | 43/43 (100.00%) | 63/64 (98.44%) | 0 of 71 | 32.5 |
+| it2 / clean | 7 | 98/104 (94.23%) | 163/175 (93.14%) | 0 of 173 | 43.5 |
+| it2 / fax | 2 | 25/27 (92.59%) | 41/43 (95.35%) | 0 of 33 | 48.3 |
+| it2 / phone | 3 | 38/40 (95.00%) | 60/65 (92.31%) | 0 of 52 | 44.5 |
 | it201 / clean | 1 | 25/25 (100.00%) | 26/26 (100.00%) | 0 of 43 | 40.6 |
 | it201 / fax | 6 | 137/137 (100.00%) | 143/143 (100.00%) | 0 of 271 | 34.0 |
 | it201 / phone | 5 | 110/113 (97.35%) | 115/118 (97.46%) | 7 of 227 | 32.0 |
@@ -61,20 +61,16 @@ Held-out set: 71 images. Core fields right: 881/896 = 98.33% (gate 99.5%). Value
 | employee_address | 2 | 12 | 0 | 0 | 0 |
 | payer_address | 25 | 12 | 0 | 0 | 0 |
 | box13_retirement_plan | 9 | 9 | 0 | 0 | 10 |
-| box13_third_party_sick_pay | 0 | 0 | 0 | 7 | 21 |
-| box12a_code | 18 | 6 | 0 | 0 | 4 |
+| box12a_code | 19 | 5 | 0 | 0 | 4 |
+| box13_third_party_sick_pay | 0 | 0 | 0 | 5 | 23 |
 | box14a_other | 8 | 5 | 0 | 0 | 1 |
 | box12b_code | 16 | 4 | 0 | 0 | 8 |
 | box11_nonqualified_plans | 2 | 0 | 0 | 3 | 23 |
-| box12c_code | 7 | 1 | 0 | 1 | 19 |
-| box15b_other_state | 0 | 0 | 0 | 2 | 12 |
 | line43_total_nys_credits | 0 | 0 | 0 | 2 | 10 |
 | employee_first_name | 13 | 1 | 0 | 0 | 0 |
-| box12d_code | 0 | 0 | 0 | 1 | 27 |
+| box12c_code | 7 | 1 | 0 | 0 | 20 |
 | box14b_tipped_occupation_codes | 1 | 0 | 0 | 1 | 12 |
 | box2b_total_distribution | 5 | 1 | 0 | 0 | 16 |
-| box20b_locality | 0 | 0 | 0 | 1 | 13 |
-| box7_distribution_codes | 10 | 1 | 0 | 0 | 0 |
 | line9_taxable_ira_distributions | 5 | 0 | 0 | 1 | 6 |
 | line10_taxable_pensions_annuities | 1 | 0 | 1 | 0 | 10 |
 | line12_rental_real_estate_included_in_11 | 0 | 0 | 0 | 1 | 11 |
@@ -85,6 +81,7 @@ Held-out set: 71 images. Core fields right: 881/896 = 98.33% (gate 99.5%). Value
 | line60_voluntary_contributions | 0 | 0 | 0 | 1 | 11 |
 | box8_foreign_country | 0 | 0 | 1 | 0 | 4 |
 | box2_direct_sales | 0 | 0 | 0 | 1 | 1 |
+| box7_distribution_codes | 10 | 1 | 0 | 0 | 0 |
 | employee_ssn | 28 | 0 | 0 | 0 | 0 |
 | employer_ein | 28 | 0 | 0 | 0 | 0 |
 | employer_name | 28 | 0 | 0 | 0 | 0 |
@@ -102,6 +99,7 @@ Held-out set: 71 images. Core fields right: 881/896 = 98.33% (gate 99.5%). Value
 | box12a_amount | 24 | 0 | 0 | 0 | 4 |
 | box12b_amount | 20 | 0 | 0 | 0 | 8 |
 | box12c_amount | 8 | 0 | 0 | 0 | 20 |
+| box12d_code | 0 | 0 | 0 | 0 | 28 |
 | box12d_amount | 0 | 0 | 0 | 0 | 28 |
 | box13_statutory_employee | 0 | 0 | 0 | 0 | 28 |
 | state1_code | 14 | 0 | 0 | 0 | 0 |
@@ -158,38 +156,8 @@ Held-out set: 71 images. Core fields right: 881/896 = 98.33% (gate 99.5%). Value
 | box17_local_tax | 1 | 0 | 0 | 0 | 10 |
 | box18_locality | 1 | 0 | 0 | 0 | 10 |
 | box19_local_distribution | 1 | 0 | 0 | 0 | 10 |
-| employer_street | 14 | 0 | 0 | 0 | 0 |
-| employer_city | 14 | 0 | 0 | 0 | 0 |
-| employer_state | 14 | 0 | 0 | 0 | 0 |
-| employer_zip | 14 | 0 | 0 | 0 | 0 |
-| box14a_amount | 13 | 0 | 0 | 0 | 1 |
-| box14a_description | 13 | 0 | 0 | 0 | 1 |
-| box14b_amount | 9 | 0 | 0 | 0 | 5 |
-| box14b_description | 9 | 0 | 0 | 0 | 5 |
-| box14c_amount | 0 | 0 | 0 | 0 | 14 |
-| box14c_description | 0 | 0 | 0 | 0 | 14 |
-| box14d_amount | 0 | 0 | 0 | 0 | 14 |
-| box14d_description | 0 | 0 | 0 | 0 | 14 |
-| box16a_nys_wages | 14 | 0 | 0 | 0 | 0 |
-| box17a_nys_tax | 14 | 0 | 0 | 0 | 0 |
-| box16b_other_state_wages | 0 | 0 | 0 | 0 | 14 |
-| box17b_other_state_tax | 0 | 0 | 0 | 0 | 14 |
-| box18a_local_wages | 11 | 0 | 0 | 0 | 3 |
-| box19a_local_tax | 11 | 0 | 0 | 0 | 3 |
-| box20a_locality | 11 | 0 | 0 | 0 | 3 |
-| box18b_local_wages | 0 | 0 | 0 | 0 | 14 |
-| box19b_local_tax | 0 | 0 | 0 | 0 | 14 |
 | taxpayer_name | 19 | 0 | 0 | 0 | 0 |
 | taxpayer_ssn | 19 | 0 | 0 | 0 | 0 |
-| recipient_ssn | 11 | 0 | 0 | 0 | 0 |
-| payer_ein | 11 | 0 | 0 | 0 | 0 |
-| box11_first_year_roth | 0 | 0 | 0 | 0 | 11 |
-| box17a_local_tax | 1 | 0 | 0 | 0 | 10 |
-| box17b_local_tax | 0 | 0 | 0 | 0 | 11 |
-| box18a_locality | 1 | 0 | 0 | 0 | 10 |
-| box18b_locality | 0 | 0 | 0 | 0 | 11 |
-| box19a_local_distribution | 1 | 0 | 0 | 0 | 10 |
-| box19b_local_distribution | 0 | 0 | 0 | 0 | 11 |
 | line1_wages_salaries_tips | 12 | 0 | 0 | 0 | 0 |
 | line2_taxable_interest | 8 | 0 | 0 | 0 | 4 |
 | line3_ordinary_dividends | 5 | 0 | 0 | 0 | 7 |
@@ -275,10 +243,42 @@ Held-out set: 71 images. Core fields right: 881/896 = 98.33% (gate 99.5%). Value
 | box5_state_tax | 0 | 0 | 0 | 0 | 2 |
 | box6_state_no | 0 | 0 | 0 | 0 | 2 |
 | box7_state_income | 0 | 0 | 0 | 0 | 2 |
+| employer_street | 14 | 0 | 0 | 0 | 0 |
+| employer_city | 14 | 0 | 0 | 0 | 0 |
+| employer_state | 14 | 0 | 0 | 0 | 0 |
+| employer_zip | 14 | 0 | 0 | 0 | 0 |
+| box14a_amount | 13 | 0 | 0 | 0 | 1 |
+| box14a_description | 13 | 0 | 0 | 0 | 1 |
+| box14b_amount | 9 | 0 | 0 | 0 | 5 |
+| box14b_description | 9 | 0 | 0 | 0 | 5 |
+| box14c_amount | 0 | 0 | 0 | 0 | 14 |
+| box14c_description | 0 | 0 | 0 | 0 | 14 |
+| box14d_amount | 0 | 0 | 0 | 0 | 14 |
+| box14d_description | 0 | 0 | 0 | 0 | 14 |
+| box16a_nys_wages | 14 | 0 | 0 | 0 | 0 |
+| box17a_nys_tax | 14 | 0 | 0 | 0 | 0 |
+| box15b_other_state | 0 | 0 | 0 | 0 | 14 |
+| box16b_other_state_wages | 0 | 0 | 0 | 0 | 14 |
+| box17b_other_state_tax | 0 | 0 | 0 | 0 | 14 |
+| box18a_local_wages | 11 | 0 | 0 | 0 | 3 |
+| box19a_local_tax | 11 | 0 | 0 | 0 | 3 |
+| box20a_locality | 11 | 0 | 0 | 0 | 3 |
+| box18b_local_wages | 0 | 0 | 0 | 0 | 14 |
+| box19b_local_tax | 0 | 0 | 0 | 0 | 14 |
+| box20b_locality | 0 | 0 | 0 | 0 | 14 |
+| recipient_ssn | 11 | 0 | 0 | 0 | 0 |
+| payer_ein | 11 | 0 | 0 | 0 | 0 |
+| box11_first_year_roth | 0 | 0 | 0 | 0 | 11 |
+| box17a_local_tax | 1 | 0 | 0 | 0 | 10 |
+| box17b_local_tax | 0 | 0 | 0 | 0 | 11 |
+| box18a_locality | 1 | 0 | 0 | 0 | 10 |
+| box18b_locality | 0 | 0 | 0 | 0 | 11 |
+| box19a_local_distribution | 1 | 0 | 0 | 0 | 10 |
+| box19b_local_distribution | 0 | 0 | 0 | 0 | 11 |
 
 ## qwen3.8:27b: FAIL
 
-Held-out set: 36 images. Core fields right: 441/450 = 98.00% (gate 99.5%). Values invented in blank boxes: 0 of 737 blank boxes. Unparseable answers: 0.
+Held-out set: 36 images. Core fields right: 444/450 = 98.67% (gate 99.5%). Values invented in blank boxes: 0 of 737 blank boxes. Unparseable answers: 0.
 
 ### By form type
 
@@ -287,8 +287,8 @@ Held-out set: 36 images. Core fields right: 441/450 = 98.00% (gate 99.5%). Value
 | 1099div | 2 | 11/11 (100.00%) | 16/20 (80.00%) | 0 of 36 | 52.0 |
 | 1099int | 4 | 18/18 (100.00%) | 35/43 (81.40%) | 0 of 53 | 53.3 |
 | 1099r | 6 | 41/41 (100.00%) | 68/80 (85.00%) | 0 of 69 | 53.4 |
-| it1099r | 3 | 26/29 (89.66%) | 42/45 (93.33%) | 0 of 46 | 71.7 |
-| it2 | 7 | 75/81 (92.59%) | 127/136 (93.38%) | 0 of 135 | 94.0 |
+| it1099r | 3 | 29/29 (100.00%) | 45/45 (100.00%) | 0 of 46 | 66.5 |
+| it2 | 7 | 75/81 (92.59%) | 127/136 (93.38%) | 0 of 135 | 81.3 |
 | it201 | 6 | 139/139 (100.00%) | 145/145 (100.00%) | 0 of 269 | 71.5 |
 | w2 | 8 | 131/131 (100.00%) | 195/214 (91.12%) | 0 of 129 | 68.4 |
 
@@ -296,9 +296,9 @@ Held-out set: 36 images. Core fields right: 441/450 = 98.00% (gate 99.5%). Value
 
 | quality | docs | core fields right | all filled right | invented in blank boxes | sec per page |
 |---|---|---|---|---|---|
-| clean | 12 | 171/173 (98.84%) | 252/272 (92.65%) | 0 of 238 | 71.7 |
-| fax | 12 | 139/145 (95.86%) | 191/206 (92.72%) | 0 of 262 | 70.6 |
-| phone | 12 | 131/132 (99.24%) | 185/205 (90.24%) | 0 of 237 | 61.1 |
+| clean | 12 | 171/173 (98.84%) | 253/272 (93.01%) | 0 of 238 | 71.5 |
+| fax | 12 | 142/145 (97.93%) | 194/206 (94.17%) | 0 of 262 | 67.0 |
+| phone | 12 | 131/132 (99.24%) | 184/205 (89.76%) | 0 of 237 | 61.1 |
 
 ### By form type and image quality
 
@@ -310,11 +310,11 @@ Held-out set: 36 images. Core fields right: 441/450 = 98.00% (gate 99.5%). Value
 | 1099int / phone | 2 | 7/7 (100.00%) | 14/18 (77.78%) | 0 of 30 | 48.1 |
 | 1099r / fax | 3 | 19/19 (100.00%) | 30/36 (83.33%) | 0 of 37 | 53.3 |
 | 1099r / phone | 3 | 22/22 (100.00%) | 38/44 (86.36%) | 0 of 32 | 56.8 |
-| it1099r / clean | 1 | 14/14 (100.00%) | 21/21 (100.00%) | 0 of 23 | 71.7 |
-| it1099r / fax | 2 | 12/15 (80.00%) | 21/24 (87.50%) | 0 of 23 | 81.9 |
-| it2 / clean | 3 | 28/30 (93.33%) | 49/52 (94.23%) | 0 of 64 | 90.5 |
-| it2 / fax | 3 | 37/40 (92.50%) | 61/65 (93.85%) | 0 of 52 | 95.1 |
-| it2 / phone | 1 | 10/11 (90.91%) | 17/19 (89.47%) | 0 of 19 | 94.0 |
+| it1099r / clean | 1 | 14/14 (100.00%) | 21/21 (100.00%) | 0 of 23 | 66.5 |
+| it1099r / fax | 2 | 15/15 (100.00%) | 24/24 (100.00%) | 0 of 23 | 67.0 |
+| it2 / clean | 3 | 28/30 (93.33%) | 50/52 (96.15%) | 0 of 64 | 81.8 |
+| it2 / fax | 3 | 37/40 (92.50%) | 61/65 (93.85%) | 0 of 52 | 78.8 |
+| it2 / phone | 1 | 10/11 (90.91%) | 16/19 (84.21%) | 0 of 19 | 80.5 |
 | it201 / clean | 1 | 25/25 (100.00%) | 26/26 (100.00%) | 0 of 43 | 71.5 |
 | it201 / fax | 3 | 65/65 (100.00%) | 68/68 (100.00%) | 0 of 139 | 70.6 |
 | it201 / phone | 2 | 49/49 (100.00%) | 51/51 (100.00%) | 0 of 87 | 74.3 |
@@ -330,13 +330,11 @@ Held-out set: 36 images. Core fields right: 441/450 = 98.00% (gate 99.5%). Value
 | employer_address | 0 | 8 | 0 | 0 | 0 |
 | employee_address | 0 | 8 | 0 | 0 | 0 |
 | box12a_code | 10 | 4 | 0 | 0 | 1 |
-| box14a_description | 3 | 3 | 0 | 0 | 1 |
 | box12b_code | 9 | 2 | 0 | 0 | 4 |
 | box14a_other | 6 | 2 | 0 | 0 | 0 |
+| box14a_description | 4 | 2 | 0 | 0 | 1 |
 | box14b_tipped_occupation_codes | 0 | 0 | 1 | 0 | 7 |
-| box1_gross_distribution | 9 | 1 | 0 | 0 | 0 |
-| box14_state_tax | 8 | 1 | 0 | 0 | 1 |
-| box16_state_distribution | 8 | 1 | 0 | 0 | 1 |
+| box14b_description | 2 | 1 | 0 | 0 | 4 |
 | employee_ssn | 15 | 0 | 0 | 0 | 0 |
 | employer_ein | 15 | 0 | 0 | 0 | 0 |
 | employer_name | 15 | 0 | 0 | 0 | 0 |
@@ -381,6 +379,7 @@ Held-out set: 36 images. Core fields right: 441/450 = 98.00% (gate 99.5%). Value
 | recipient_name | 12 | 0 | 0 | 0 | 0 |
 | recipient_tin | 12 | 0 | 0 | 0 | 0 |
 | account_number | 14 | 0 | 0 | 0 | 2 |
+| box1_gross_distribution | 10 | 0 | 0 | 0 | 0 |
 | box2a_taxable_amount | 5 | 0 | 0 | 0 | 5 |
 | box2b_taxable_amount_not_determined | 0 | 0 | 0 | 0 | 10 |
 | box2b_total_distribution | 3 | 0 | 0 | 0 | 7 |
@@ -394,22 +393,12 @@ Held-out set: 36 images. Core fields right: 441/450 = 98.00% (gate 99.5%). Value
 | box9a_percentage_of_total | 0 | 0 | 0 | 0 | 10 |
 | box9b_total_employee_contributions | 0 | 0 | 0 | 0 | 10 |
 | box10_irr_amount | 0 | 0 | 0 | 0 | 10 |
+| box14_state_tax | 9 | 0 | 0 | 0 | 1 |
 | box15_state_id | 5 | 0 | 0 | 0 | 3 |
+| box16_state_distribution | 9 | 0 | 0 | 0 | 1 |
 | box17_local_tax | 0 | 0 | 0 | 0 | 6 |
 | box18_locality | 0 | 0 | 0 | 0 | 6 |
 | box19_local_distribution | 0 | 0 | 0 | 0 | 6 |
-| taxpayer_name | 9 | 0 | 0 | 0 | 0 |
-| taxpayer_ssn | 9 | 0 | 0 | 0 | 0 |
-| recipient_ssn | 4 | 0 | 0 | 0 | 0 |
-| payer_ein | 4 | 0 | 0 | 0 | 0 |
-| box7_distribution_codes | 4 | 0 | 0 | 0 | 0 |
-| box11_first_year_roth | 0 | 0 | 0 | 0 | 4 |
-| box17a_local_tax | 0 | 0 | 0 | 0 | 4 |
-| box17b_local_tax | 0 | 0 | 0 | 0 | 4 |
-| box18a_locality | 0 | 0 | 0 | 0 | 4 |
-| box18b_locality | 0 | 0 | 0 | 0 | 4 |
-| box19a_local_distribution | 0 | 0 | 0 | 0 | 4 |
-| box19b_local_distribution | 0 | 0 | 0 | 0 | 4 |
 | box1a_ordinary_dividends | 2 | 0 | 0 | 0 | 0 |
 | box1b_qualified_dividends | 2 | 0 | 0 | 0 | 0 |
 | box2a_capital_gain | 2 | 0 | 0 | 0 | 0 |
@@ -429,6 +418,8 @@ Held-out set: 36 images. Core fields right: 441/450 = 98.00% (gate 99.5%). Value
 | box13_private_activity_bond_dividends | 0 | 0 | 0 | 0 | 2 |
 | box14_state | 0 | 0 | 0 | 0 | 2 |
 | box16_state_tax | 0 | 0 | 0 | 0 | 2 |
+| taxpayer_name | 9 | 0 | 0 | 0 | 0 |
+| taxpayer_ssn | 9 | 0 | 0 | 0 | 0 |
 | line1_wages_salaries_tips | 6 | 0 | 0 | 0 | 0 |
 | line2_taxable_interest | 5 | 0 | 0 | 0 | 1 |
 | line3_ordinary_dividends | 3 | 0 | 0 | 0 | 3 |
@@ -496,28 +487,6 @@ Held-out set: 36 images. Core fields right: 441/450 = 98.00% (gate 99.5%). Value
 | line59_sales_or_use_tax | 0 | 0 | 0 | 0 | 6 |
 | line60_voluntary_contributions | 0 | 0 | 0 | 0 | 6 |
 | line61_total_ny_taxes | 6 | 0 | 0 | 0 | 0 |
-| employer_street | 7 | 0 | 0 | 0 | 0 |
-| employer_city | 7 | 0 | 0 | 0 | 0 |
-| employer_state | 7 | 0 | 0 | 0 | 0 |
-| employer_zip | 7 | 0 | 0 | 0 | 0 |
-| box14a_amount | 6 | 0 | 0 | 0 | 1 |
-| box14b_amount | 3 | 0 | 0 | 0 | 4 |
-| box14b_description | 3 | 0 | 0 | 0 | 4 |
-| box14c_amount | 0 | 0 | 0 | 0 | 7 |
-| box14c_description | 0 | 0 | 0 | 0 | 7 |
-| box14d_amount | 0 | 0 | 0 | 0 | 7 |
-| box14d_description | 0 | 0 | 0 | 0 | 7 |
-| box16a_nys_wages | 7 | 0 | 0 | 0 | 0 |
-| box17a_nys_tax | 7 | 0 | 0 | 0 | 0 |
-| box15b_other_state | 0 | 0 | 0 | 0 | 7 |
-| box16b_other_state_wages | 0 | 0 | 0 | 0 | 7 |
-| box17b_other_state_tax | 0 | 0 | 0 | 0 | 7 |
-| box18a_local_wages | 6 | 0 | 0 | 0 | 1 |
-| box19a_local_tax | 6 | 0 | 0 | 0 | 1 |
-| box20a_locality | 6 | 0 | 0 | 0 | 1 |
-| box18b_local_wages | 0 | 0 | 0 | 0 | 7 |
-| box19b_local_tax | 0 | 0 | 0 | 0 | 7 |
-| box20b_locality | 0 | 0 | 0 | 0 | 7 |
 | box1_interest_income | 4 | 0 | 0 | 0 | 0 |
 | box2_early_withdrawal_penalty | 0 | 0 | 0 | 0 | 4 |
 | box3_us_savings_bond_interest | 2 | 0 | 0 | 0 | 2 |
@@ -534,3 +503,34 @@ Held-out set: 36 images. Core fields right: 441/450 = 98.00% (gate 99.5%). Value
 | box15_state | 2 | 0 | 0 | 0 | 2 |
 | box16_state_id | 2 | 0 | 0 | 0 | 2 |
 | box17_state_tax | 2 | 0 | 0 | 0 | 2 |
+| recipient_ssn | 4 | 0 | 0 | 0 | 0 |
+| payer_ein | 4 | 0 | 0 | 0 | 0 |
+| box7_distribution_codes | 4 | 0 | 0 | 0 | 0 |
+| box11_first_year_roth | 0 | 0 | 0 | 0 | 4 |
+| box17a_local_tax | 0 | 0 | 0 | 0 | 4 |
+| box17b_local_tax | 0 | 0 | 0 | 0 | 4 |
+| box18a_locality | 0 | 0 | 0 | 0 | 4 |
+| box18b_locality | 0 | 0 | 0 | 0 | 4 |
+| box19a_local_distribution | 0 | 0 | 0 | 0 | 4 |
+| box19b_local_distribution | 0 | 0 | 0 | 0 | 4 |
+| employer_street | 7 | 0 | 0 | 0 | 0 |
+| employer_city | 7 | 0 | 0 | 0 | 0 |
+| employer_state | 7 | 0 | 0 | 0 | 0 |
+| employer_zip | 7 | 0 | 0 | 0 | 0 |
+| box14a_amount | 6 | 0 | 0 | 0 | 1 |
+| box14b_amount | 3 | 0 | 0 | 0 | 4 |
+| box14c_amount | 0 | 0 | 0 | 0 | 7 |
+| box14c_description | 0 | 0 | 0 | 0 | 7 |
+| box14d_amount | 0 | 0 | 0 | 0 | 7 |
+| box14d_description | 0 | 0 | 0 | 0 | 7 |
+| box16a_nys_wages | 7 | 0 | 0 | 0 | 0 |
+| box17a_nys_tax | 7 | 0 | 0 | 0 | 0 |
+| box15b_other_state | 0 | 0 | 0 | 0 | 7 |
+| box16b_other_state_wages | 0 | 0 | 0 | 0 | 7 |
+| box17b_other_state_tax | 0 | 0 | 0 | 0 | 7 |
+| box18a_local_wages | 6 | 0 | 0 | 0 | 1 |
+| box19a_local_tax | 6 | 0 | 0 | 0 | 1 |
+| box20a_locality | 6 | 0 | 0 | 0 | 1 |
+| box18b_local_wages | 0 | 0 | 0 | 0 | 7 |
+| box19b_local_tax | 0 | 0 | 0 | 0 | 7 |
+| box20b_locality | 0 | 0 | 0 | 0 | 7 |
