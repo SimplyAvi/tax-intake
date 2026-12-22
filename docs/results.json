@@ -1,0 +1,146 @@
+{
+ "qwen3-vl:8b-instruct": {
+  "split": "heldout",
+  "pack": "federal",
+  "documents": 200,
+  "images": 215,
+  "gate": {
+   "core_rate": 0.9023485784919654,
+   "invented": 226,
+   "pass": false
+  },
+  "totals": {
+   "filled": 4261,
+   "filled_right": 3654,
+   "core_filled": 2427,
+   "core_right": 2190,
+   "blank": 4397,
+   "invented": 226
+  },
+  "invalid_json": 0,
+  "by_form": {
+   "w2": {
+    "filled": 1425,
+    "filled_right": 1286,
+    "core_filled": 890,
+    "core_right": 882,
+    "blank": 1267,
+    "invented": 18,
+    "docs": 63,
+    "median_sec_per_page": 29.023401975631714
+   },
+   "w2_sheet": {
+    "filled": 1472,
+    "filled_right": 1132,
+    "core_filled": 904,
+    "core_right": 684,
+    "blank": 1496,
+    "invented": 186,
+    "docs": 20,
+    "median_sec_per_page": 79.51827907562256
+   },
+   "1099int": {
+    "filled": 224,
+    "filled_right": 216,
+    "core_filled": 95,
+    "core_right": 95,
+    "blank": 304,
+    "invented": 0,
+    "docs": 22,
+    "median_sec_per_page": 18.923741817474365
+   },
+   "1099div": {
+    "filled": 247,
+    "filled_right": 229,
+    "core_filled": 125,
+    "core_right": 125,
+    "blank": 369,
+    "invented": 0,
+    "docs": 22,
+    "median_sec_per_page": 21.28466010093689
+   },
+   "1099nec": {
+    "filled": 244,
+    "filled_right": 197,
+    "core_filled": 104,
+    "core_right": 103,
+    "blank": 234,
+    "invented": 14,
+    "docs": 28,
+    "median_sec_per_page": 16.61098599433899
+   },
+   "1099r": {
+    "filled": 222,
+    "filled_right": 186,
+    "core_filled": 118,
+    "core_right": 118,
+    "blank": 222,
+    "invented": 0,
+    "docs": 18,
+    "median_sec_per_page": 20.043720960617065
+   },
+   "1098": {
+    "filled": 210,
+    "filled_right": 202,
+    "core_filled": 81,
+    "core_right": 81,
+    "blank": 110,
+    "invented": 2,
+    "docs": 18,
+    "median_sec_per_page": 18.379051685333252
+   },
+   "ssa1099": {
+    "filled": 77,
+    "filled_right": 77,
+    "core_filled": 41,
+    "core_right": 41,
+    "blank": 19,
+    "invented": 0,
+    "docs": 12,
+    "median_sec_per_page": 16.30428385734558
+   },
+   "statement": {
+    "filled": 140,
+    "filled_right": 129,
+    "core_filled": 69,
+    "core_right": 61,
+    "blank": 376,
+    "invented": 6,
+    "docs": 12,
+    "median_sec_per_page": 18.247077703475952
+   }
+  },
+  "by_quality": {
+   "clean": {
+    "filled": 1424,
+    "filled_right": 1291,
+    "core_filled": 811,
+    "core_right": 776,
+    "blank": 1455,
+    "invented": 92,
+    "docs": 72,
+    "median_sec_per_page": 21.24317693710327
+   },
+   "phone": {
+    "filled": 1448,
+    "filled_right": 1215,
+    "core_filled": 821,
+    "core_right": 720,
+    "blank": 1502,
+    "invented": 115,
+    "docs": 72,
+    "median_sec_per_page": 20.394683837890625
+   },
+   "fax": {
+    "filled": 1389,
+    "filled_right": 1148,
+    "core_filled": 795,
+    "core_right": 694,
+    "blank": 1440,
+    "invented": 19,
+    "docs": 71,
+    "median_sec_per_page": 20.8336980342865
+   }
+  }
+ }
+}

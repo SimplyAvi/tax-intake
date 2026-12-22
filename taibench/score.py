@@ -20,7 +20,7 @@ def normalize(kind: str, v):
     s = str(v).strip()
     if kind == forms.MONEY:
         c = re.sub(r"[\s$,]", "", s)
-        if c == "":
+        if c == "" or re.fullmatch(r"\.0*", c):  # state forms print ".00" in every empty amount box; reading only that is an empty box
             return None
         try:
             return str(Decimal(c).quantize(Decimal("0.01")))

@@ -70,3 +70,10 @@ def test_statement_section_absent_in_truth_and_present_in_answer_is_invented():
 def test_gate_needs_995_of_1000_core_fields_and_zero_invented(right, invented, verdict):
     s = {"core_right": right, "core_filled": 1000, "invented": invented}
     assert score.gate(s)["pass"] is verdict
+
+
+def test_preprinted_cents_alone_read_from_an_empty_state_form_box_are_not_an_invented_amount():
+    """qwen3-vl:8b answered ".00" for every empty IT-201 line; the form prints those cents itself. A printed 0.00 still counts."""
+    n = lambda v: score.normalize(forms.MONEY, v)
+    assert n(".00") is None and n("  .0 ") is None
+    assert n("0.00") == "0.00"
