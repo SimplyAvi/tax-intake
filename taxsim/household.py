@@ -1,8 +1,8 @@
 """A household as the preparer sees it: the persona's people and answers plus what was read off each document.
 
 Everything here reads document values (`truth`, or a reader's output in the same shape). The estimates at the bottom
-(business net, AGI, itemized deductions) exist only to decide which forms a return needs; they are rough on purpose,
-the routing never uses them, and each persona sits far from the thresholds they are compared with.
+(business net, AGI, itemized deductions) exist only to decide which forms and computed lines a return needs; they are
+rough on purpose, no routed value comes from them, and each persona sits far from the thresholds they are compared with.
 """
 from __future__ import annotations
 
