@@ -64,7 +64,7 @@ payer = "genesee"
 gross = 19800
 k401 = 800
 fed = 1450
-nys = 760
+nys = 760.55
 box14a = "NYSDI 10.20"
 
 [[docs]]
@@ -74,7 +74,7 @@ payer = "lakeview"
 [docs.payroll]
 gross = 18400
 fed = 1380
-nys = 700
+nys = 699.55
 box14a = "NYSDI 9.60"
 
 [[docs]]
@@ -101,7 +101,8 @@ conditional = []
 [expected.lines."Schedule 1"]
 "7" = "10,080.00"
 
+# IT-2 takes each W-2 in whole dollars, so line 72 is 761 + 700 + 252, not 1,712.10 rounded.
 [expected.lines."IT-201"]
-"1" = "37,400.00"
-"14" = "10,080.00"
-"72" = "1,712.00"
+"1" = "37,400"
+"14" = "10,080"
+"72" = "1,713"

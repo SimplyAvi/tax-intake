@@ -67,7 +67,7 @@ conditional = []
 
 [expected.lines."IT-214"]
 "7 date of birth" = "02281952"
-"11" = "5,280.00"
+"11" = "5,280"
 
 [expected.lines."NYC-210"]
 "2" = "12"

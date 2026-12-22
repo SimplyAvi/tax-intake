@@ -62,6 +62,6 @@ conditional = []
 "25a" = "7,300.00"
 
 [expected.lines."IT-203"]
-"1 federal" = "70,000.00"
-"1 New York State" = "70,000.00"
-"62" = "3,550.00"
+"1 federal" = "70,000"
+"1 New York State" = "70,000"
+"62" = "3,550"

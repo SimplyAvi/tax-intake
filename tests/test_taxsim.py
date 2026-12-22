@@ -16,7 +16,7 @@ from pypdf import PdfReader
 from taibench import forms, render_html, render_pdf
 from taxsim import coverage, persona as P, simulate, sources
 from taxsim.catalog import FORMS
-from taxsim.routing import route
+from taxsim.routing import dollars, route
 
 PERSONAS = P.all_personas()
 IDS = [P.key(p) for p in PERSONAS]
@@ -68,6 +68,13 @@ def test_routed_lines_match_the_answer_key(runs, key):
     for form, want in p["expected"].get("lines", {}).items():
         got = {line: lines.get(form, {}).get(line) for line in want}
         assert {line: v.value if v else None for line, v in got.items()} == want, form
+
+
+def test_new_york_amounts_round_to_whole_dollars_half_up():
+    """New York's forms preprint zeros in the cents boxes and take whole dollars only: under 50 cents drops, 50 cents or
+    more goes up. The two cases are the examples in the 2026 IT-201 instructions ("Entering whole dollar amounts"); IT-2
+    and IT-1099-R print the same rule. Persona 15's answer key owns the per-record rounding of IT-201 line 72."""
+    assert (dollars(1.39), dollars(2.50)) == (1, 3)
 
 
 @pytest.mark.parametrize("key", ["14-hiroshi-tanaka", "23-fatima-rahman"])

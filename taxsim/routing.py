@@ -5,14 +5,19 @@ percentage of a box, such as the rented part of a two-family house) and `cap` (a
 $20,000 pension exclusion per person). Text lines (names, EINs, VINs, dates) are copies. Lines that need arithmetic
 beyond these, such as mileage dollars, a business's net profit or the taxable part of Social Security, are listed in
 `computed` with the reason, because the approved depth stops before tax computation.
+
+Amounts on New York State forms are whole dollars: the cents boxes come with zeros preprinted, so `put` rounds them
+(see `dollars`). Federal and other states' lines keep cents.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 
 from taibench.forms import m
 
+from .catalog import FORMS
 from .household import MILEAGE, Household
 from .persona import YEAR, num
 from .rules import Need, forms_needed
@@ -38,13 +43,30 @@ class Routing:
     computed: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
 
     def put(self, form: str, line: str, value, op: str, sources):
+        if not isinstance(value, str) and value is not None and whole_dollars(form):
+            value = dollars(value)
+            text = f"{value:,}"
+        else:
+            text = value if isinstance(value, str) else m(value or 0)
         if value in (None, "", 0, 0.0):
             return
-        text = value if isinstance(value, str) else m(value)
         self.lines.setdefault(form, {})[line] = Line(text, op, list(sources))
 
     def note(self, form: str, line: str, why: str):
         self.computed.setdefault(form, []).append((line, why))
+
+
+def whole_dollars(form: str) -> bool:
+    return form in FORMS and FORMS[form].issuer == "New York State"
+
+
+def dollars(x: float) -> int:
+    """Whole dollars by New York's rule: under 50 cents drops, 50 cents or more goes up ($1.39 is $1, $2.50 is $3).
+    The IT-201 and IT-203 instructions apply it to every credit form and schedule filed with the return, and IT-2,
+    IT-1099-R and IT-214 print it too. A loss rounds by its size. Decimal with ROUND_HALF_UP, because Python's round()
+    sends a half to the even dollar and would make $2.50 into $2."""
+    d = int(Decimal(str(abs(x))).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return d if x >= 0 else -d
 
 
 def _sum(r: Routing, form: str, line: str, pairs: list[tuple[str, float]]):
@@ -96,9 +118,12 @@ def _w2(h: Household, r: Routing, forms: set[str]):
         if name in local:
             local[name].append((f"{d.id}.box19", tax))
     withholding = {"IT-201": ("72", "73", "74"), "IT-203": ("62", "63", "64")}[ny]
-    _sum(r, ny, withholding[0], nys)
-    _sum(r, ny, withholding[1], local["NYC"])
-    _sum(r, ny, withholding[2], local["YONKERS"])
+    # Each W-2 and 1099-R goes onto IT-2 or IT-1099-R in whole dollars and these lines take those forms' totals, so
+    # every record rounds before the sum: $760.55 and $699.55 enter as $761 and $700, a total of $1,461, not $1,460.
+    whole = lambda pairs: [(src, dollars(v)) for src, v in pairs]
+    _sum(r, ny, withholding[0], whole(nys))
+    _sum(r, ny, withholding[1], whole(local["NYC"]))
+    _sum(r, ny, withholding[2], whole(local["YONKERS"]))
     if ny == "IT-201":
         _sum(r, ny, "1", [(f"{d.id}.box1", d.n("box1_wages")) for d in w2])
         _sum(r, ny, "21", [(f"{d.id}.box14 414H", h.w2_414h(d)) for d in w2])
