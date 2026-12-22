@@ -12,7 +12,8 @@ from pathlib import Path
 from . import bench, forms, score, states
 
 
-def load(data: Path, run_files: list[str], pack: str = "federal", rotate: bool = False, samples: dict | None = None, qualities=("clean", "phone", "fax")):
+def load(data: Path, run_files: list[str], pack: str = "federal", rotate: bool = False, samples: dict | None = None, qualities=("clean", "phone", "fax"),
+         split: str = "heldout"):
     """-> {model: [(meta, rows)]} for every logged answer, scored against ground truth.
 
     With `rotate` or `samples` ({model: every}), rows outside the sample that run declared (left over from stopped runs) are dropped."""
@@ -20,7 +21,7 @@ def load(data: Path, run_files: list[str], pack: str = "federal", rotate: bool =
     if rotate or samples:
         listing = list(map(json.loads, open(data / "manifest.jsonl")))
         for model in {json.loads(line)["model"] for f in run_files for line in open(f)}:
-            declared[model] = {(d["doc_id"], q) for d, qs in bench.selection(listing, "heldout", pack, (samples or {}).get(model, 1), rotate, qualities) for q in qs}
+            declared[model] = {(d["doc_id"], q) for d, qs in bench.selection(listing, split, pack, (samples or {}).get(model, 1), rotate, qualities) for q in qs}
     states.load_all()  # state forms must be registered before their documents are scored
     manifest = {d["doc_id"]: d for d in map(json.loads, open(data / "manifest.jsonl"))}
     truths, per_model = {}, defaultdict(list)
@@ -95,7 +96,7 @@ def main(argv=None):
     ap.add_argument("--out")
     ap.add_argument("--json")
     a = ap.parse_args(argv)
-    md, summary = build(load(Path(a.data), a.runs, a.pack, a.rotate, {k: int(v) for k, v in (x.split('=') for x in a.sample)}), a.split, a.pack)
+    md, summary = build(load(Path(a.data), a.runs, a.pack, a.rotate, {k: int(v) for k, v in (x.split('=') for x in a.sample)}, split=a.split), a.split, a.pack)
     if a.out:
         Path(a.out).write_text(md)
     if a.json:

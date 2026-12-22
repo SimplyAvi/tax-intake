@@ -80,7 +80,7 @@ def test_preprinted_cents_alone_read_from_an_empty_state_form_box_are_not_an_inv
 
 
 def test_an_item_the_model_adds_beyond_the_sheet_is_scored_against_blank_boxes():
-    """Review of the bench: a fifth W-2 invented on a four-W-2 sheet never reached the zero-invented gate."""
+    """A W-2 the model adds beyond the sheet's own list counts as invented values, so it reaches the zero-invented gate."""
     item = forms.blank(forms.W2)
     truth = {"w2s": [item]}
     answer = {"w2s": [item, {**item, "box1_wages": "9,999.00", "employee_ssn": "987-65-4321"}]}

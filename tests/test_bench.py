@@ -70,7 +70,7 @@ def test_report_passes_a_model_that_reads_the_truth_and_fails_one_that_invents_a
 
 
 def test_rerun_retries_calls_that_failed_because_ollama_was_down(dataset, tmp_path):
-    """Review of the bench: failed calls were logged as rows and a rerun skipped them, so a run started while Ollama was down never recovered."""
+    """A call that failed because Ollama was down is retried on the next run, not resumed past."""
     log = tmp_path / "log.jsonl"
     args = ["--data", str(dataset), "--model", "m", "--out", str(log), "--qualities", "clean"]
     bench.main(args + ["--host", "http://127.0.0.1:9"])
@@ -85,7 +85,7 @@ def test_rerun_retries_calls_that_failed_because_ollama_was_down(dataset, tmp_pa
 
 
 def test_report_drops_log_rows_outside_the_declared_sample(dataset, tmp_path):
-    """The kept logs held rows from stopped runs (all three qualities, other samples); the sample a run declares (--rotate, --every) is what is scored."""
+    """Only the rows inside the sample a run declares (--rotate) are scored; rows an earlier, different run left in the log are not."""
     truth = truth_of(dataset, "0000-ssa1099_html")
     stub = Stub(lambda b: json.dumps(truth))
     log = tmp_path / "log.jsonl"
@@ -98,3 +98,28 @@ def test_report_drops_log_rows_outside_the_declared_sample(dataset, tmp_path):
     kept = report.load(dataset, [str(log)], rotate=True)["m"]
     assert [m["quality"] for m, _ in kept] == ["clean"]
     assert len(report.load(dataset, [str(log)])["m"]) == 3
+
+
+def test_report_sample_option_keeps_exactly_the_rows_a_rotated_every_second_document_run_reads(dataset, tmp_path):
+    """bench --rotate --every 2 reads documents 1, 3, ... in clean, phone, ...; report --sample m=2 must score those and nothing else."""
+    rows = [json.loads(line) for line in open(dataset / "manifest.jsonl")]
+    base = next(r for r in rows if r["split"] == "heldout")
+    data = tmp_path / "data"
+    data.mkdir()
+    for d in dataset.iterdir():
+        if d.is_dir():
+            (data / d.name).symlink_to(d)
+    clones = [{**base, "doc_id": base["doc_id"], "split": "heldout"}] + [{**base, "doc_id": f"{base['doc_id']}-copy{i}"} for i in range(1, 4)]
+    (data / "manifest.jsonl").write_text("".join(json.dumps(r) + "\n" for r in clones))
+    truth = truth_of(dataset, base["doc_id"])
+    stub = Stub(lambda b: json.dumps(truth))
+    log = tmp_path / "log.jsonl"
+    common = ["--data", str(data), "--model", "m", "--host", stub.url, "--out", str(log), "--qualities", "clean,phone,fax", "--rotate"]
+    try:
+        bench.main(common + ["--every", "2"])
+        bench.main(common)  # a later run over every document leaves rows outside the first run's sample
+    finally:
+        stub.close()
+    kept = report.load(data, [str(log)], rotate=True, samples={"m": 2})["m"]
+    assert sorted((m["doc_id"].replace(base["doc_id"], "doc"), m["quality"]) for m, _ in kept) == [("doc", "clean"), ("doc-copy2", "phone")]
+    assert len(report.load(data, [str(log)], rotate=True)["m"]) == 4
