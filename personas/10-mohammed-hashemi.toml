@@ -1,7 +1,7 @@
 id = 10
 slug = "mohammed-hashemi"
 name = "Mohammed Hashemi"
-summary = "Manhattan investment banker: a brokerage statement with Treasury interest and foreign tax, a wash sale and a long-term sale on 1099-B, the additional Medicare and investment income taxes, and New York's high-income brackets."
+summary = "Manhattan investment banker: a brokerage statement with Treasury interest and foreign tax, a wash sale and a long-term sale on 1099-B from a separate trading account, the additional Medicare and investment income taxes, and New York's high-income brackets."
 industry = "Investment banking"
 income = ["wages", "interest", "dividends", "capital_gains"]
 situations = ["w2", "investor", "nyc_resident"]
@@ -49,6 +49,15 @@ city = "New York"
 state = "NY"
 zip = "10281"
 
+[orgs.halyard]
+name = "Halyard Brokerage LLC"
+ein = "13-5550160"
+phone = "800-555-0160"
+street = "55 Water Street"
+city = "New York"
+state = "NY"
+zip = "10041"
+
 [[docs]]
 id = "w2-ashgrove"
 type = "w2"
@@ -68,7 +77,7 @@ id = "statement-stoneleigh"
 type = "statement"
 payer = "stoneleigh"
 account = "SW-40718823"
-positions = [["US TREASURY NOTE 4.25% 05/15/2031", 160.0], ["STONELEIGH TOTAL MARKET INDEX FD", 1480.512], ["STONELEIGH INTL DEVELOPED MKTS FD", 2210.75], ["ORIONIX SEMICONDUCTOR CORP", 300.0], ["STONELEIGH MUNI SHORT TERM FD", 640.2]]
+positions = [["US TREASURY NOTE 4.25% 05/15/2031", 160.0], ["STONELEIGH TOTAL MARKET INDEX FD", 1480.512], ["STONELEIGH INTL DEVELOPED MKTS FD", 2210.75], ["STONELEIGH MUNI SHORT TERM FD", 640.2]]
 [docs.int]
 box1_interest_income = 6900
 box3_us_savings_bond_interest = 2400
@@ -82,9 +91,9 @@ box8_foreign_country = "Various"
 [[docs]]
 id = "1099b-orionix"
 type = "1099b"
-payer = "stoneleigh"
+payer = "halyard"
 [docs.boxes]
-account_number = "SW-40718823"
+account_number = "HB-55309174"
 form_8949_box = "A"
 box1a_description = "300 SH ORIONIX SEMICONDUCTOR CORP"
 box1b_date_acquired = "02/03/2026"
@@ -98,9 +107,9 @@ box12_basis_reported = true
 [[docs]]
 id = "1099b-tallgrass"
 type = "1099b"
-payer = "stoneleigh"
+payer = "halyard"
 [docs.boxes]
-account_number = "SW-40718823"
+account_number = "HB-55309174"
 form_8949_box = "D"
 box1a_description = "150 SH TALLGRASS RAIL HOLDINGS"
 box1b_date_acquired = "01/14/2021"
