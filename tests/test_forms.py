@@ -2,6 +2,7 @@
 "SSNs 987-65-4320 to 4329" (the captain's brief for the accuracy bench)."""
 import json
 import re
+from decimal import Decimal
 from pathlib import Path
 
 import jsonschema
@@ -93,3 +94,23 @@ def test_payroll_sheet_prints_each_address_on_one_line_in_its_fixed_height_cell(
     for who in ("employer", "employee"):
         one_line = f"{w2[f'{who}_street']}, {w2[f'{who}_city']}, {w2[f'{who}_state']} {w2[f'{who}_zip']}"
         assert one_line in pages[0]
+
+
+def test_w2_box_4_taxes_box_3_and_box_7_tips_with_both_boxes_within_the_wage_base(truths):
+    """Intent: generated W-2s are correct W-2s, so a check of box 4 on a tipped W-2 holds (bug: box 4 was 6.2% of box 3 alone beside box 7 tips).
+    Rules from the 2026 General Instructions for Forms W-2 and W-3: box 4 includes social security tax on tips, boxes 3 and 7 together
+    cannot exceed $184,500, and box 5 equals or exceeds the sum of boxes 3 and 7."""
+    def amount(v):
+        return Decimal(v.replace(",", "")) if v else Decimal(0)
+
+    w2s = [t for ft, _, t, _ in truths if ft == "w2"] + [w for ft, _, t, _ in truths if ft == "w2_sheet" for w in t["w2s"]]
+    under_base = at_base = 0
+    for w in w2s:
+        ss_pay = amount(w["box3_ss_wages"]) + amount(w["box7_ss_tips"])
+        assert ss_pay <= Decimal("184500.00"), w
+        assert abs(amount(w["box4_ss_tax"]) - ss_pay * Decimal("0.062")) <= Decimal("0.005"), w
+        assert amount(w["box5_medicare_wages"]) >= ss_pay, w
+        if w["box7_ss_tips"]:
+            under_base += ss_pay < Decimal("184500.00")
+            at_base += ss_pay == Decimal("184500.00")
+    assert under_base and at_base, "the fixed seeds must include tipped W-2s below and at the wage base"
