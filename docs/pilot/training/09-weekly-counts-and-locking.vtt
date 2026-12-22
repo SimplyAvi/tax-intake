@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:03.925
+Lesson 9. Weekly counts, lock and sign out.
+
+2
+00:00:04.768 --> 00:00:11.118
+During the pilot, one small report leaves your firm each week. Open Weekly counts in the header.
+
+3
+00:00:11.823 --> 00:00:30.373
+It contains only counts: how many files and pages, how many documents of each form, how many fields were read, flagged, corrected and approved, and how many minutes each client took, without names. There are no names, no identification numbers and no dollar amounts in it, by design.
+
+4
+00:00:31.083 --> 00:00:40.883
+Press Save this week's report. It is written to the reports folder on this Mac. The app sends nothing anywhere. You read it, and you send the file yourself.
+
+5
+00:00:41.588 --> 00:00:55.113
+When you leave the desk, press Lock. It signs everyone out and removes the database key from memory. The data stays encrypted, and the passphrase is needed to open it again. Lock at the end of every day.
+
+6
+00:00:55.816 --> 00:01:05.416
+That is the whole daily routine: add documents, review, approve, hand off, and send the weekly counts. One more lesson, for the administrator.

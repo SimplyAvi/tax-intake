@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.417 --> 00:00:03.442
+Lesson 2. Add a client's documents.
+
+2
+00:00:04.287 --> 00:00:14.562
+A client brings documents. On the Clients page, type the client's name in the New client name box. We will add Maria Alvarez, a fictional home health aide.
+
+3
+00:00:15.274 --> 00:00:29.074
+Now drop the files on the box, or press choose files. PDF, JPG, PNG and HEIC all work, including a photo taken with a phone. This one is a phone photo of her W-2.
+
+4
+00:00:29.785 --> 00:00:47.960
+The page confirms the file is stored. The app now reads the page in the background. It works out which form it is, reads it twice at two image sizes, and checks the numbers with plain rules. With the real model this takes a few minutes a page, and you can keep working in the meantime.
+
+5
+00:00:48.663 --> 00:00:53.613
+Maria now appears in the list, with one document to review. Click her name.
+
+6
+00:00:54.316 --> 00:01:10.016
+Here are her documents and their status. Reading means the app is still working on it. To review means it is ready for you. Needs manual entry means the app could not recognise the page. The Flagged column counts fields that need a closer look.
+
+7
+00:01:10.728 --> 00:01:28.228
+There is a second way to add documents. Your scanner can save files into the watched folder, shown on the Clients page. A folder inside it named for a client files its documents to that client. Files leave the folder once they are stored. Next lesson: the review screen.

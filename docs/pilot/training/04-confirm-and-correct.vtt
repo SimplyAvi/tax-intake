@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.410 --> 00:00:04.485
+Lesson 4. Confirm flagged fields and fix mistakes.
+
+2
+00:00:05.326 --> 00:00:16.776
+We are back on Maria's W-2, at the flagged field. First, compare the value on the right with the picture. The form says four hundred ten dollars, which is what the app shows.
+
+3
+00:00:17.483 --> 00:00:25.458
+Press Enter to confirm it. Confirming means you looked and agree. It is written to the audit log with your name and the time.
+
+4
+00:00:26.159 --> 00:00:40.334
+The app also tells you when no flagged fields are left. But a form with no flags is not necessarily right. If both readings make the same mistake, nothing is flagged, so you still look at every field before approving.
+
+5
+00:00:41.044 --> 00:00:54.819
+Here is such a mistake. Move to the employer name. The picture shows the name ending in I N C, with no full stop. The app added two full stops. Nothing was flagged because both readings agreed.
+
+6
+00:00:55.526 --> 00:01:03.751
+To fix it, press F. The value opens for typing with its text selected. Type the correct name, and press Enter to save.
+
+7
+00:01:04.459 --> 00:01:18.084
+The correction is saved, and the original reading is kept in the audit log beside your fix. If you start typing and change your mind, press Escape and the stored value comes back. Next lesson: approving the form.
