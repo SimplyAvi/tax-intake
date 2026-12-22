@@ -165,6 +165,8 @@ def test_a_misread_box_shows_up_as_a_line_that_differs_from_the_answer_key():
     docs = P.documents(p)
     nec = next(d for d in docs if d["form_type"] == "1099nec")
     nec["truth"]["box1_nonemployee_compensation"] = "31,300.00"
-    c = simulate.check(p, route(p, docs))
+    r = route(p, docs)
+    c = simulate.check(p, r)
     assert c["lines"] == [{"form": "Schedule C", "line": "1", "expected": "118,200.00", "got": "117,700.00"}]
     assert not c["missing_forms"] and not c["extra_forms"]
+    assert "| Schedule C | 1 | 118,200.00 | 117,700.00 |" in simulate.worksheet(p, docs, r, c, None)

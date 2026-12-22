@@ -46,7 +46,7 @@ def _set(doc: dict, path: str, value):
 
 
 class OllamaReader:
-    """Reads a rendered packet with a local vision model through Ollama, as TAI-3's bench does, and keeps each raw answer
+    """Reads a rendered packet with a local vision model through Ollama, as the bench does, and keeps each raw answer
     in a log so a rerun scores and routes again without calling the model."""
 
     def __init__(self, host: str, model: str, quality: str, data: Path, log: Path):
@@ -144,7 +144,10 @@ def worksheet(p: dict, docs: list[dict], r: Routing, c: dict, scores: list[dict]
     if not problems(c):
         out.append("Forms and every expected line match the answer key.")
     else:
-        out += [f"- {k.replace('_', ' ')}: {v}" for k, v in c.items() if v]
+        out += [f"- {k.replace('_', ' ').capitalize()}: {', '.join(v)}" for k, v in c.items() if v and k != "lines"]
+        if c["lines"]:
+            out += [""] * bool(out[-1]) + ["| Form | Line | Answer key | This run |", "|---|---|---|---|"]
+            out += [f"| {d['form']} | {d['line']} | {d['expected']} | {d['got'] or 'blank'} |" for d in c["lines"]]
     return "\n".join(out) + "\n"
 
 
