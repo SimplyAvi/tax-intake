@@ -78,3 +78,18 @@ Held-out documents, one image quality per document, amounts as text, temperature
 These results were measured before addresses were split into street, city, state and ZIP keys: the models were asked for each federal address on one line, so the `*_address` rows in `docs/results.md` and `docs/results-ny.md` are not comparable with the current schemas. Only the answers' address keys differ; the images are unchanged, and address scores need the next model run.
 
 The 27B misses are concentrated: payroll W-2 sheets read from the fax copy, and the two-letter box 12 code in the IT-2 comb box. Scoring treats a bare `.00`, and on state forms a zero, in an empty amount box as blank because those forms print the cents themselves.
+
+## Persona simulation (`taxsim/`)
+
+Twenty-five made-up New York households (`personas/*.toml`) across different industries, income types and tax situations: wage earners, gig workers and freelancers, landlords, investors, retirees, families with credits, students, homeowners, an HSA holder, someone laid off, commuters from New Jersey and Connecticut, a mid-year mover, a Yonkers resident and a dairy farm. Each file lists the people, their residency, intake answers no document shows, and the source documents they would bring, with a hand-written answer key of the forms they must file and selected line values.
+
+```
+.venv/bin/python -m taxsim.packet                 # render every document (clean, phone, fax) and an intake questionnaire into data/personas/
+.venv/bin/python -m taxsim.simulate               # forms each household needs and the line each box lands on, checked against the answer keys
+.venv/bin/python -m taxsim.simulate --only 05 --show
+.venv/bin/python -m taxsim.simulate --reader ollama --model qwen3-vl:8b-instruct --quality clean   # read the rendered packets instead
+.venv/bin/python -m taxsim.coverage               # rewrite docs/coverage.md
+.venv/bin/python -m taxsim.schemas                # write the schemas of the new source types
+```
+
+The simulation stops at routing: it lists the forms, copies, sums, shares or caps each box onto its 2026 line, and lists the lines that need tax computed without computing them. New source types (1099-K, 1099-B, 1099-G, 1098-T, 1098-E, 1099-SA, 5498-SA, 1095-A, 1098-VLI and five client-made sheets) join the bench's catalog the same way the bench's own forms do. `docs/coverage.md` maps each situation to its forms and personas; `docs/forms-research.md` cites the irs.gov and tax.ny.gov source of every form, threshold and line number used, and `taxsim/catalog.py` keeps each form's link and whether its 2026 version is final, a draft or not yet posted.
