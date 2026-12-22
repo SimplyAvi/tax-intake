@@ -2,11 +2,11 @@
 
 ## qwen3-vl:8b-instruct: FAIL
 
-Held-out set: 215 images. Core fields right: 2190/2427 = 90.23% (gate 99.5%). Values invented in blank boxes: 212 of 4383 blank boxes. Unparseable answers: 0.
+Held-out set: 200 images. Core fields right: 1984/2221 = 89.33% (gate 99.5%). Values invented in blank boxes: 206 of 4067 blank boxes. Unparseable answers: 0.
 
 ### By form type
 
-| form | docs | core fields right | all filled right | invented in blank boxes | sec per page |
+| form | images | core fields right | all filled right | invented in blank boxes | sec per page |
 |---|---|---|---|---|---|
 | 1098 | 18 | 81/81 (100.00%) | 202/210 (96.19%) | 2 of 110 | 18.4 |
 | 1099div | 22 | 125/125 (100.00%) | 229/247 (92.71%) | 0 of 369 | 21.3 |
@@ -15,20 +15,20 @@ Held-out set: 215 images. Core fields right: 2190/2427 = 90.23% (gate 99.5%). Va
 | 1099r | 18 | 118/118 (100.00%) | 186/222 (83.78%) | 0 of 222 | 20.0 |
 | ssa1099 | 12 | 41/41 (100.00%) | 77/77 (100.00%) | 0 of 19 | 16.3 |
 | statement | 12 | 61/69 (88.41%) | 129/140 (92.14%) | 6 of 376 | 18.2 |
-| w2 | 63 | 882/890 (99.10%) | 1286/1425 (90.25%) | 18 of 1267 | 29.0 |
+| w2 | 48 | 676/684 (98.83%) | 990/1098 (90.16%) | 12 of 951 | 28.7 |
 | w2_sheet | 20 | 684/904 (75.66%) | 1132/1472 (76.90%) | 186 of 1496 | 79.5 |
 
 ### By image quality
 
-| quality | docs | core fields right | all filled right | invented in blank boxes | sec per page |
+| quality | images | core fields right | all filled right | invented in blank boxes | sec per page |
 |---|---|---|---|---|---|
-| clean | 72 | 776/811 (95.68%) | 1296/1429 (90.69%) | 87 of 1450 | 21.2 |
-| fax | 71 | 694/795 (87.30%) | 1152/1393 (82.70%) | 15 of 1436 | 20.8 |
-| phone | 72 | 720/821 (87.70%) | 1220/1453 (83.96%) | 110 of 1497 | 20.4 |
+| clean | 67 | 701/736 (95.24%) | 1187/1310 (90.61%) | 83 of 1354 | 20.2 |
+| fax | 66 | 626/727 (86.11%) | 1057/1287 (82.13%) | 14 of 1328 | 20.7 |
+| phone | 67 | 657/758 (86.68%) | 1128/1351 (83.49%) | 109 of 1385 | 19.7 |
 
 ### By form type and image quality
 
-| form / quality | docs | core fields right | all filled right | invented in blank boxes | sec per page |
+| form / quality | images | core fields right | all filled right | invented in blank boxes | sec per page |
 |---|---|---|---|---|---|
 | 1098 / clean | 6 | 25/25 (100.00%) | 64/68 (94.12%) | 2 of 39 | 18.5 |
 | 1098 / fax | 6 | 30/30 (100.00%) | 68/71 (95.77%) | 0 of 36 | 18.4 |
@@ -51,9 +51,9 @@ Held-out set: 215 images. Core fields right: 2190/2427 = 90.23% (gate 99.5%). Va
 | statement / clean | 4 | 25/25 (100.00%) | 47/47 (100.00%) | 1 of 125 | 18.3 |
 | statement / fax | 4 | 19/22 (86.36%) | 41/47 (87.23%) | 2 of 125 | 18.4 |
 | statement / phone | 4 | 17/22 (77.27%) | 41/46 (89.13%) | 3 of 126 | 17.4 |
-| w2 / clean | 21 | 288/289 (99.65%) | 426/467 (91.22%) | 9 of 430 | 29.4 |
-| w2 / fax | 21 | 299/304 (98.36%) | 429/480 (89.38%) | 4 of 416 | 29.3 |
-| w2 / phone | 21 | 295/297 (99.33%) | 431/478 (90.17%) | 5 of 421 | 28.0 |
+| w2 / clean | 16 | 213/214 (99.53%) | 317/348 (91.09%) | 5 of 334 | 29.2 |
+| w2 / fax | 16 | 231/236 (97.88%) | 334/374 (89.30%) | 3 of 308 | 29.3 |
+| w2 / phone | 16 | 232/234 (99.15%) | 339/376 (90.16%) | 4 of 309 | 28.0 |
 | w2_sheet / clean | 7 | 270/303 (89.11%) | 446/495 (90.10%) | 75 of 481 | 81.3 |
 | w2_sheet / fax | 6 | 185/278 (66.55%) | 306/452 (67.70%) | 9 of 480 | 78.7 |
 | w2_sheet / phone | 7 | 229/323 (70.90%) | 380/525 (72.38%) | 102 of 535 | 81.9 |
@@ -62,53 +62,53 @@ Held-out set: 215 images. Core fields right: 2190/2427 = 90.23% (gate 99.5%). Va
 
 | box | right | wrong | missed | invented | blank ok |
 |---|---|---|---|---|---|
-| employee_address | 65 | 68 | 0 | 0 | 0 |
-| employer_address | 74 | 59 | 0 | 0 | 0 |
 | recipient_address | 32 | 58 | 0 | 0 | 0 |
+| employee_address | 65 | 53 | 0 | 0 | 0 |
 | payer_address | 40 | 50 | 0 | 0 | 0 |
-| box12a_code | 85 | 30 | 8 | 2 | 8 |
-| box12a_amount | 93 | 7 | 23 | 1 | 9 |
-| box13_retirement_plan | 48 | 26 | 0 | 1 | 58 |
-| box17_state1_tax | 89 | 11 | 13 | 2 | 18 |
-| box12b_code | 60 | 4 | 8 | 13 | 48 |
-| state1_code | 90 | 9 | 14 | 2 | 18 |
-| state1_employer_id | 90 | 10 | 13 | 2 | 18 |
-| employee_first_name | 109 | 24 | 0 | 0 | 0 |
-| box11_nonqualified_plans | 4 | 0 | 0 | 24 | 105 |
-| box16_state1_wages | 91 | 9 | 13 | 2 | 18 |
-| box12b_amount | 62 | 1 | 9 | 9 | 52 |
-| box5_medicare_wages | 116 | 17 | 0 | 0 | 0 |
-| box12c_code | 17 | 1 | 0 | 15 | 100 |
-| control_number | 84 | 3 | 2 | 9 | 35 |
-| box12d_code | 4 | 0 | 1 | 12 | 116 |
-| box20_locality1 | 8 | 4 | 2 | 7 | 112 |
-| employee_last_name | 121 | 12 | 0 | 0 | 0 |
-| box18_local1_wages | 11 | 1 | 2 | 8 | 111 |
-| box19_local1_tax | 11 | 1 | 2 | 8 | 111 |
-| box2_federal_withheld | 123 | 10 | 0 | 0 | 0 |
-| box10_dependent_care | 12 | 1 | 2 | 7 | 111 |
-| box14a_other | 15 | 0 | 1 | 9 | 108 |
-| employee_ssn | 124 | 9 | 0 | 0 | 0 |
-| box1_wages | 124 | 9 | 0 | 0 | 0 |
-| box3_ss_wages | 124 | 9 | 0 | 0 | 0 |
-| box4_ss_tax | 124 | 9 | 0 | 0 | 0 |
-| box6_medicare_tax | 124 | 9 | 0 | 0 | 0 |
-| box12c_amount | 17 | 0 | 1 | 8 | 107 |
-| box12d_amount | 4 | 0 | 1 | 8 | 120 |
-| box16_state2_wages | 4 | 1 | 3 | 5 | 120 |
-| box7_ss_tips | 3 | 0 | 0 | 8 | 122 |
-| box8_allocated_tips | 2 | 0 | 0 | 8 | 123 |
-| box14b_tipped_occupation_codes | 3 | 0 | 0 | 8 | 122 |
-| box17_state2_tax | 5 | 0 | 3 | 5 | 120 |
-| state2_code | 6 | 0 | 2 | 5 | 120 |
-| state2_employer_id | 6 | 0 | 2 | 5 | 120 |
+| employer_address | 74 | 44 | 0 | 0 | 0 |
+| box12a_code | 70 | 30 | 8 | 2 | 8 |
+| box12a_amount | 78 | 7 | 23 | 1 | 9 |
+| box13_retirement_plan | 35 | 26 | 0 | 1 | 56 |
+| box17_state1_tax | 78 | 11 | 13 | 2 | 14 |
+| box12b_code | 49 | 4 | 8 | 13 | 44 |
+| state1_code | 79 | 9 | 14 | 2 | 14 |
+| state1_employer_id | 79 | 10 | 13 | 2 | 14 |
+| box16_state1_wages | 80 | 9 | 13 | 2 | 14 |
+| employee_first_name | 95 | 23 | 0 | 0 | 0 |
+| box12b_amount | 51 | 1 | 9 | 9 | 48 |
+| box11_nonqualified_plans | 4 | 0 | 0 | 18 | 96 |
+| box5_medicare_wages | 101 | 17 | 0 | 0 | 0 |
+| box12c_code | 14 | 1 | 0 | 15 | 88 |
+| control_number | 75 | 3 | 2 | 9 | 29 |
+| box12d_code | 4 | 0 | 1 | 12 | 101 |
+| box20_locality1 | 6 | 4 | 2 | 7 | 99 |
+| employee_last_name | 106 | 12 | 0 | 0 | 0 |
+| box18_local1_wages | 9 | 1 | 2 | 8 | 98 |
+| box19_local1_tax | 9 | 1 | 2 | 8 | 98 |
+| box2_federal_withheld | 108 | 10 | 0 | 0 | 0 |
+| box10_dependent_care | 10 | 1 | 2 | 7 | 98 |
+| box14a_other | 15 | 0 | 1 | 9 | 93 |
+| employee_ssn | 109 | 9 | 0 | 0 | 0 |
+| box1_wages | 109 | 9 | 0 | 0 | 0 |
+| box3_ss_wages | 109 | 9 | 0 | 0 | 0 |
+| box4_ss_tax | 109 | 9 | 0 | 0 | 0 |
+| box6_medicare_tax | 109 | 9 | 0 | 0 | 0 |
+| box12c_amount | 14 | 0 | 1 | 8 | 95 |
+| box12d_amount | 4 | 0 | 1 | 8 | 105 |
+| box16_state2_wages | 4 | 1 | 3 | 5 | 105 |
+| box7_ss_tips | 3 | 0 | 0 | 8 | 107 |
+| box8_allocated_tips | 2 | 0 | 0 | 8 | 108 |
+| box14b_tipped_occupation_codes | 3 | 0 | 0 | 8 | 107 |
+| box17_state2_tax | 5 | 0 | 3 | 5 | 105 |
+| state2_code | 6 | 0 | 2 | 5 | 105 |
+| state2_employer_id | 6 | 0 | 2 | 5 | 105 |
 | borrower_address | 13 | 5 | 0 | 0 | 0 |
-| box18_local2_wages | 0 | 0 | 0 | 4 | 129 |
-| box19_local2_tax | 0 | 0 | 0 | 4 | 129 |
-| box20_locality2 | 0 | 0 | 0 | 4 | 129 |
+| box18_local2_wages | 0 | 0 | 0 | 4 | 114 |
+| box19_local2_tax | 0 | 0 | 0 | 4 | 114 |
+| box20_locality2 | 0 | 0 | 0 | 4 | 114 |
 | box2_direct_sales | 2 | 0 | 0 | 4 | 22 |
-| box13_statutory_employee | 0 | 0 | 0 | 3 | 130 |
-| box13_third_party_sick_pay | 0 | 0 | 0 | 3 | 130 |
+| box13_statutory_employee | 0 | 0 | 0 | 3 | 115 |
+| box13_third_party_sick_pay | 0 | 0 | 0 | 3 | 115 |
 | lender_address | 15 | 3 | 0 | 0 | 0 |
 | box8_property_address | 4 | 0 | 0 | 2 | 12 |
 | form_1099_int.box16_state_id | 4 | 1 | 1 | 0 | 6 |
@@ -124,8 +124,8 @@ Held-out set: 215 images. Core fields right: 2190/2427 = 90.23% (gate 99.5%). Va
 | form_1099_div.box1a_ordinary_dividends | 10 | 0 | 1 | 0 | 1 |
 | form_1099_div.box2b_unrecaptured_1250 | 0 | 0 | 0 | 1 | 11 |
 | form_1099_div.box6_investment_expenses | 1 | 0 | 0 | 1 | 10 |
-| employer_ein | 133 | 0 | 0 | 0 | 0 |
-| employer_name | 133 | 0 | 0 | 0 | 0 |
+| employer_ein | 118 | 0 | 0 | 0 | 0 |
+| employer_name | 118 | 0 | 0 | 0 | 0 |
 | payer_name | 90 | 0 | 0 | 0 | 0 |
 | recipient_name | 102 | 0 | 0 | 0 | 0 |
 | recipient_tin | 102 | 0 | 0 | 0 | 0 |
@@ -247,11 +247,11 @@ Held-out set: 215 images. Core fields right: 2190/2427 = 90.23% (gate 99.5%). Va
 
 ## qwen3.8:27b: FAIL
 
-Held-out set: 122 images. Core fields right: 1399/1420 = 98.52% (gate 99.5%). Values invented in blank boxes: 2 of 2508 blank boxes. Unparseable answers: 0.
+Held-out set: 100 images. Core fields right: 1099/1120 = 98.12% (gate 99.5%). Values invented in blank boxes: 2 of 2057 blank boxes. Unparseable answers: 0.
 
 ### By form type
 
-| form | docs | core fields right | all filled right | invented in blank boxes | sec per page |
+| form | images | core fields right | all filled right | invented in blank boxes | sec per page |
 |---|---|---|---|---|---|
 | 1098 | 9 | 40/40 (100.00%) | 84/102 (82.35%) | 0 of 57 | 44.0 |
 | 1099div | 11 | 61/61 (100.00%) | 100/123 (81.30%) | 0 of 185 | 53.5 |
@@ -260,20 +260,20 @@ Held-out set: 122 images. Core fields right: 1399/1420 = 98.52% (gate 99.5%). Va
 | 1099r | 9 | 61/61 (100.00%) | 95/113 (84.07%) | 0 of 108 | 52.8 |
 | ssa1099 | 6 | 22/22 (100.00%) | 40/40 (100.00%) | 0 of 8 | 45.6 |
 | statement | 6 | 32/32 (100.00%) | 64/64 (100.00%) | 0 of 194 | 45.0 |
-| w2 | 46 | 646/646 (100.00%) | 940/1044 (90.04%) | 0 of 920 | 66.7 |
+| w2 | 24 | 346/346 (100.00%) | 499/555 (89.91%) | 0 of 469 | 60.4 |
 | w2_sheet | 10 | 444/465 (95.48%) | 712/758 (93.93%) | 2 of 768 | 140.1 |
 
 ### By image quality
 
-| quality | docs | core fields right | all filled right | invented in blank boxes | sec per page |
+| quality | images | core fields right | all filled right | invented in blank boxes | sec per page |
 |---|---|---|---|---|---|
-| clean | 39 | 467/467 (100.00%) | 751/815 (92.15%) | 0 of 834 | 56.3 |
-| fax | 41 | 446/466 (95.71%) | 701/816 (85.91%) | 2 of 826 | 56.2 |
-| phone | 42 | 486/487 (99.79%) | 771/848 (90.92%) | 0 of 848 | 54.9 |
+| clean | 34 | 397/397 (100.00%) | 649/703 (92.32%) | 0 of 731 | 54.3 |
+| fax | 33 | 343/363 (94.49%) | 549/646 (84.98%) | 2 of 656 | 52.7 |
+| phone | 33 | 359/360 (99.72%) | 584/641 (91.11%) | 0 of 670 | 52.1 |
 
 ### By form type and image quality
 
-| form / quality | docs | core fields right | all filled right | invented in blank boxes | sec per page |
+| form / quality | images | core fields right | all filled right | invented in blank boxes | sec per page |
 |---|---|---|---|---|---|
 | 1098 / clean | 3 | 12/12 (100.00%) | 27/33 (81.82%) | 0 of 20 | 42.5 |
 | 1098 / fax | 3 | 14/14 (100.00%) | 29/35 (82.86%) | 0 of 17 | 45.1 |
@@ -296,9 +296,9 @@ Held-out set: 122 images. Core fields right: 1399/1420 = 98.52% (gate 99.5%). Va
 | statement / clean | 2 | 14/14 (100.00%) | 26/26 (100.00%) | 0 of 60 | 44.2 |
 | statement / fax | 2 | 9/9 (100.00%) | 19/19 (100.00%) | 0 of 67 | 47.2 |
 | statement / phone | 2 | 9/9 (100.00%) | 19/19 (100.00%) | 0 of 67 | 45.0 |
-| w2 / clean | 13 | 180/180 (100.00%) | 262/289 (90.66%) | 0 of 266 | 66.7 |
-| w2 / fax | 16 | 221/221 (100.00%) | 322/359 (89.69%) | 0 of 324 | 67.3 |
-| w2 / phone | 17 | 245/245 (100.00%) | 356/396 (89.90%) | 0 of 330 | 62.4 |
+| w2 / clean | 8 | 110/110 (100.00%) | 160/177 (90.40%) | 0 of 163 | 65.8 |
+| w2 / fax | 8 | 118/118 (100.00%) | 170/189 (89.95%) | 0 of 154 | 60.7 |
+| w2 / phone | 8 | 118/118 (100.00%) | 169/189 (89.42%) | 0 of 152 | 59.2 |
 | w2_sheet / clean | 4 | 183/183 (100.00%) | 300/300 (100.00%) | 0 of 295 | 140.3 |
 | w2_sheet / fax | 3 | 129/149 (86.58%) | 197/241 (81.74%) | 2 of 226 | 152.5 |
 | w2_sheet / phone | 3 | 132/133 (99.25%) | 215/217 (99.08%) | 0 of 247 | 132.4 |
@@ -307,57 +307,57 @@ Held-out set: 122 images. Core fields right: 1399/1420 = 98.52% (gate 99.5%). Va
 
 | box | right | wrong | missed | invented | blank ok |
 |---|---|---|---|---|---|
-| employer_address | 36 | 46 | 0 | 0 | 0 |
-| employee_address | 36 | 46 | 0 | 0 | 0 |
 | payer_address | 2 | 43 | 0 | 0 | 0 |
 | recipient_address | 2 | 43 | 0 | 0 | 0 |
-| state1_employer_id | 63 | 2 | 7 | 0 | 10 |
-| box17_state1_tax | 63 | 2 | 7 | 0 | 10 |
+| employer_address | 36 | 24 | 0 | 0 | 0 |
+| employee_address | 36 | 24 | 0 | 0 | 0 |
+| state1_employer_id | 44 | 2 | 7 | 0 | 7 |
+| box17_state1_tax | 44 | 2 | 7 | 0 | 7 |
 | lender_address | 0 | 9 | 0 | 0 | 0 |
 | borrower_address | 0 | 9 | 0 | 0 | 0 |
-| employee_first_name | 75 | 7 | 0 | 0 | 0 |
-| state1_code | 65 | 0 | 7 | 0 | 10 |
-| box16_state1_wages | 65 | 0 | 7 | 0 | 10 |
-| box13_retirement_plan | 40 | 6 | 0 | 0 | 36 |
-| box14a_other | 7 | 4 | 0 | 0 | 71 |
-| box20_locality1 | 8 | 3 | 0 | 0 | 71 |
-| box19_local1_tax | 9 | 2 | 0 | 0 | 71 |
-| employee_last_name | 81 | 1 | 0 | 0 | 0 |
-| box10_dependent_care | 9 | 0 | 1 | 0 | 72 |
-| box12a_code | 73 | 0 | 1 | 0 | 8 |
-| box12a_amount | 73 | 0 | 1 | 0 | 8 |
-| box12b_code | 41 | 0 | 0 | 1 | 40 |
-| box12b_amount | 41 | 0 | 0 | 1 | 40 |
+| state1_code | 46 | 0 | 7 | 0 | 7 |
+| box16_state1_wages | 46 | 0 | 7 | 0 | 7 |
+| employee_first_name | 54 | 6 | 0 | 0 | 0 |
+| box13_retirement_plan | 24 | 6 | 0 | 0 | 30 |
+| box14a_other | 5 | 2 | 0 | 0 | 53 |
+| box19_local1_tax | 6 | 2 | 0 | 0 | 52 |
+| box20_locality1 | 6 | 2 | 0 | 0 | 52 |
+| employee_last_name | 59 | 1 | 0 | 0 | 0 |
+| box10_dependent_care | 7 | 0 | 1 | 0 | 52 |
+| box12a_code | 54 | 0 | 1 | 0 | 5 |
+| box12a_amount | 54 | 0 | 1 | 0 | 5 |
+| box12b_code | 29 | 0 | 0 | 1 | 30 |
+| box12b_amount | 29 | 0 | 0 | 1 | 30 |
 | box8_foreign_country | 0 | 0 | 1 | 0 | 10 |
 | box2_direct_sales | 0 | 1 | 0 | 0 | 13 |
-| employee_ssn | 82 | 0 | 0 | 0 | 0 |
-| employer_ein | 82 | 0 | 0 | 0 | 0 |
-| employer_name | 82 | 0 | 0 | 0 | 0 |
-| control_number | 55 | 0 | 0 | 0 | 27 |
-| box1_wages | 82 | 0 | 0 | 0 | 0 |
-| box2_federal_withheld | 82 | 0 | 0 | 0 | 0 |
-| box3_ss_wages | 82 | 0 | 0 | 0 | 0 |
-| box4_ss_tax | 82 | 0 | 0 | 0 | 0 |
-| box5_medicare_wages | 82 | 0 | 0 | 0 | 0 |
-| box6_medicare_tax | 82 | 0 | 0 | 0 | 0 |
-| box7_ss_tips | 3 | 0 | 0 | 0 | 79 |
-| box8_allocated_tips | 3 | 0 | 0 | 0 | 79 |
-| box11_nonqualified_plans | 3 | 0 | 0 | 0 | 79 |
-| box12c_code | 12 | 0 | 0 | 0 | 70 |
-| box12c_amount | 12 | 0 | 0 | 0 | 70 |
-| box12d_code | 2 | 0 | 0 | 0 | 80 |
-| box12d_amount | 2 | 0 | 0 | 0 | 80 |
-| box13_statutory_employee | 0 | 0 | 0 | 0 | 82 |
-| box13_third_party_sick_pay | 0 | 0 | 0 | 0 | 82 |
-| box14b_tipped_occupation_codes | 2 | 0 | 0 | 0 | 80 |
-| box18_local1_wages | 11 | 0 | 0 | 0 | 71 |
-| state2_code | 6 | 0 | 0 | 0 | 76 |
-| state2_employer_id | 6 | 0 | 0 | 0 | 76 |
-| box16_state2_wages | 6 | 0 | 0 | 0 | 76 |
-| box17_state2_tax | 6 | 0 | 0 | 0 | 76 |
-| box18_local2_wages | 0 | 0 | 0 | 0 | 82 |
-| box19_local2_tax | 0 | 0 | 0 | 0 | 82 |
-| box20_locality2 | 0 | 0 | 0 | 0 | 82 |
+| employee_ssn | 60 | 0 | 0 | 0 | 0 |
+| employer_ein | 60 | 0 | 0 | 0 | 0 |
+| employer_name | 60 | 0 | 0 | 0 | 0 |
+| control_number | 41 | 0 | 0 | 0 | 19 |
+| box1_wages | 60 | 0 | 0 | 0 | 0 |
+| box2_federal_withheld | 60 | 0 | 0 | 0 | 0 |
+| box3_ss_wages | 60 | 0 | 0 | 0 | 0 |
+| box4_ss_tax | 60 | 0 | 0 | 0 | 0 |
+| box5_medicare_wages | 60 | 0 | 0 | 0 | 0 |
+| box6_medicare_tax | 60 | 0 | 0 | 0 | 0 |
+| box7_ss_tips | 2 | 0 | 0 | 0 | 58 |
+| box8_allocated_tips | 2 | 0 | 0 | 0 | 58 |
+| box11_nonqualified_plans | 3 | 0 | 0 | 0 | 57 |
+| box12c_code | 7 | 0 | 0 | 0 | 53 |
+| box12c_amount | 7 | 0 | 0 | 0 | 53 |
+| box12d_code | 2 | 0 | 0 | 0 | 58 |
+| box12d_amount | 2 | 0 | 0 | 0 | 58 |
+| box13_statutory_employee | 0 | 0 | 0 | 0 | 60 |
+| box13_third_party_sick_pay | 0 | 0 | 0 | 0 | 60 |
+| box14b_tipped_occupation_codes | 2 | 0 | 0 | 0 | 58 |
+| box18_local1_wages | 8 | 0 | 0 | 0 | 52 |
+| state2_code | 4 | 0 | 0 | 0 | 56 |
+| state2_employer_id | 4 | 0 | 0 | 0 | 56 |
+| box16_state2_wages | 4 | 0 | 0 | 0 | 56 |
+| box17_state2_tax | 4 | 0 | 0 | 0 | 56 |
+| box18_local2_wages | 0 | 0 | 0 | 0 | 60 |
+| box19_local2_tax | 0 | 0 | 0 | 0 | 60 |
+| box20_locality2 | 0 | 0 | 0 | 0 | 60 |
 | payer_name | 45 | 0 | 0 | 0 | 0 |
 | payer_tin | 45 | 0 | 0 | 0 | 0 |
 | recipient_name | 51 | 0 | 0 | 0 | 0 |

@@ -77,3 +77,14 @@ def test_preprinted_cents_alone_read_from_an_empty_state_form_box_are_not_an_inv
     n = lambda v: score.normalize(forms.MONEY, v)
     assert n(".00") is None and n("  .0 ") is None
     assert n("0.00") == "0.00"
+
+
+def test_an_item_the_model_adds_beyond_the_sheet_is_scored_against_blank_boxes():
+    """Review of the bench: a fifth W-2 invented on a four-W-2 sheet never reached the zero-invented gate."""
+    item = forms.blank(forms.W2)
+    truth = {"w2s": [item]}
+    answer = {"w2s": [item, {**item, "box1_wages": "9,999.00", "employee_ssn": "987-65-4321"}]}
+    rows = score.score_doc("w2_sheet", truth, answer)
+    extra = {r["box"]: r["outcome"] for r in rows if r["path"].startswith("w2s[1].")}
+    assert extra["box1_wages"] == extra["employee_ssn"] == "invented" and extra["box2_federal_withheld"] == "blank_ok"
+    assert score.summarize(rows)["invented"] == 2

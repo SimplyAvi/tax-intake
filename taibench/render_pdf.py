@@ -1,7 +1,9 @@
 """Fill blank IRS PDFs (pypdf) and render them (pdfium). Neither library is AGPL, so this path can ship in the app."""
 from __future__ import annotations
 
+import hashlib
 import io
+import json
 import re
 import urllib.request
 from pathlib import Path
@@ -29,17 +31,23 @@ BLANKS = {
 YEAR_WIDGET = {"irs_1099int": "CalendarYear2_1", "irs_1099div": "f2_1", "nec_dec2026": "f2_1", "nec_apr2025": "f2_1", "irs_1098": "f2_1"}
 
 
+BLANK_HASHES = json.loads((Path(__file__).parent / "blanks.json").read_text())
+
+
 def blank_path(layout: str) -> Path:
-    """Download the blank form once; the IRS refuses clients without a browser-like user agent."""
+    """Download the blank form once and check it against the pinned SHA-256; the IRS refuses clients without a browser-like user agent.
+
+    The IRS and the state point their "current" URLs at a new year without notice (fw2.pdf turned into the 2027 W-2 during this build)."""
     url = BLANKS[layout][0]
     dest = ASSETS / url.split("//", 1)[1].replace("/", "_")
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        data = urllib.request.urlopen(req, timeout=120).read()
-        if not data.startswith(b"%PDF"):
-            raise RuntimeError(f"{url} did not return a PDF")
-        dest.write_bytes(data)
+        dest.write_bytes(urllib.request.urlopen(req, timeout=120).read())
+    got = hashlib.sha256(dest.read_bytes()).hexdigest()
+    if got != BLANK_HASHES.get(url):
+        dest.unlink()
+        raise RuntimeError(f"{url} is not the pinned blank (sha256 {got}); the issuer may have published a new revision, so review it and update taibench/blanks.json")
     return dest
 
 

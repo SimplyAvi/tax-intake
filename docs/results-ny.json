@@ -14,7 +14,7 @@
    "filled_right": 1282,
    "core_filled": 896,
    "core_right": 882,
-   "blank": 1493,
+   "blank": 1936,
    "invented": 11
   },
   "invalid_json": 0,
@@ -84,7 +84,7 @@
     "filled_right": 264,
     "core_filled": 171,
     "core_right": 161,
-    "blank": 258,
+    "blank": 638,
     "invented": 0,
     "docs": 12,
     "median_sec_per_page": 43.989794969558716
@@ -94,7 +94,7 @@
     "filled_right": 122,
     "core_filled": 82,
     "core_right": 81,
-    "blank": 125,
+    "blank": 188,
     "invented": 0,
     "docs": 7,
     "median_sec_per_page": 32.49889302253723
@@ -106,7 +106,7 @@
     "filled_right": 485,
     "core_filled": 317,
     "core_right": 311,
-    "blank": 448,
+    "blank": 659,
     "invented": 2,
     "docs": 24,
     "median_sec_per_page": 32.22240209579468
@@ -116,7 +116,7 @@
     "filled_right": 394,
     "core_filled": 284,
     "core_right": 279,
-    "blank": 513,
+    "blank": 669,
     "invented": 7,
     "docs": 24,
     "median_sec_per_page": 29.77026402950287
@@ -126,7 +126,7 @@
     "filled_right": 403,
     "core_filled": 295,
     "core_right": 292,
-    "blank": 532,
+    "blank": 608,
     "invented": 2,
     "docs": 23,
     "median_sec_per_page": 31.732975006103516
@@ -148,7 +148,7 @@
    "filled_right": 631,
    "core_filled": 450,
    "core_right": 444,
-   "blank": 737,
+   "blank": 1045,
    "invented": 0
   },
   "invalid_json": 0,
@@ -208,7 +208,7 @@
     "filled_right": 45,
     "core_filled": 29,
     "core_right": 29,
-    "blank": 46,
+    "blank": 88,
     "invented": 0,
     "docs": 3,
     "median_sec_per_page": 66.4518711566925
@@ -218,7 +218,7 @@
     "filled_right": 127,
     "core_filled": 81,
     "core_right": 75,
-    "blank": 135,
+    "blank": 401,
     "invented": 0,
     "docs": 7,
     "median_sec_per_page": 81.32044887542725
@@ -230,7 +230,7 @@
     "filled_right": 253,
     "core_filled": 173,
     "core_right": 171,
-    "blank": 238,
+    "blank": 352,
     "invented": 0,
     "docs": 12,
     "median_sec_per_page": 71.53640246391296
@@ -240,7 +240,7 @@
     "filled_right": 184,
     "core_filled": 132,
     "core_right": 131,
-    "blank": 237,
+    "blank": 275,
     "invented": 0,
     "docs": 12,
     "median_sec_per_page": 61.05213904380798
@@ -250,7 +250,7 @@
     "filled_right": 194,
     "core_filled": 145,
     "core_right": 142,
-    "blank": 262,
+    "blank": 418,
     "invented": 0,
     "docs": 12,
     "median_sec_per_page": 67.0127809047699

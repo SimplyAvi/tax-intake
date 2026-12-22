@@ -1,0 +1,13 @@
+{
+ "https://www.irs.gov/pub/irs-pdf/f1098.pdf": "304da9c0f67a46ff04ba831359185dc13dde335199cbf7c413dc879e5410dd87",
+ "https://www.irs.gov/pub/irs-pdf/f1099div.pdf": "4ea1de804ff1db921753bd6319beeccfe4647299e03d79816e04d852a9cd1435",
+ "https://www.irs.gov/pub/irs-pdf/f1099int.pdf": "ee7697c9b29374596fd9645b157b7312d121ae3c2f76bebf68908c3fc2b739e6",
+ "https://www.irs.gov/pub/irs-pdf/f1099nec.pdf": "68a8f00078be6dd6a4912cc4209df317b31840d5fe19560222d39df9f2f7ff49",
+ "https://www.irs.gov/pub/irs-pdf/f1099r.pdf": "d3de9319bed344f02621f97760a50bd19093de22f7d1e3352bd8ff10f61a4c44",
+ "https://www.irs.gov/pub/irs-prior/f1099nec--2025.pdf": "7cf3272e27de046a92346375601f3211b711a9c800f9185034dd70badcab0abe",
+ "https://www.irs.gov/pub/irs-prior/fw2--2025.pdf": "6a52ad63693de54220a3326b22c4d0fb34f4c25084366537087312975a55ae96",
+ "https://www.irs.gov/pub/irs-prior/fw2--2026.pdf": "61eca7c81f16d3965819fe1f31be4fe68c1b2887a81f51172f1d2ed2b2b9f087",
+ "https://www.tax.ny.gov/pdf/2025/inc/it201_2025_fill_in.pdf": "cfe63039ffa4374f5fff67b7d2b37c5bdb802211fac55c69386e8f15c20d3e08",
+ "https://www.tax.ny.gov/pdf/current_forms/it/it1099r_fill_in.pdf": "fd3c3ccf66e484c70fa4087c841796c1ce273fde372d4e4e435de3584d24dc4c",
+ "https://www.tax.ny.gov/pdf/current_forms/it/it2_fill_in.pdf": "073cc967612fde2ebeba24d313a36af1b8d8247841a3bebc8e10839327ea39d8"
+}

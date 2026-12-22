@@ -179,7 +179,8 @@ def blank(fields: list[F]) -> dict:
 
 
 # ---------------------------------------------------------------- fake ground truth
-# State packs register per-state box fillers here: STATE_HOOKS["NY"]["w2"](t, per, emp, wages, rng), same for "r" and "nec".
+# State packs register per-state box fillers here: STATE_HOOKS["NY"]["w2"](t, per, emp, wages, rng); the "r" hook takes (t, per, gross, rng)
+# and the "nec" hook (t, per, amount, rng).
 STATE_HOOKS: dict[str, dict] = {}
 
 
@@ -495,8 +496,14 @@ def make_truth(form_type: str, layout: str, rng: random.Random, cities=None, me:
     return GENERATORS[form_type](rng, layout, Fake(rng, cities, me))
 
 
-def register_form(form_type: str, title: str, schema, leaves, generator, fields=None):
+# Form types whose answer holds a list of items (key, item fields); the scorer checks items beyond the truth's count against blank boxes.
+ARRAYS: dict[str, tuple[str, list]] = {"w2_sheet": ("w2s", W2)}
+
+
+def register_form(form_type: str, title: str, schema, leaves, generator, fields=None, array=None):
     """Add a form type from a state pack: its schema builder, scored-leaf iterator and truth generator."""
+    if array:
+        ARRAYS[form_type] = array
     TITLES[form_type] = title
     SCHEMAS[form_type] = schema
     LEAVES[form_type] = leaves

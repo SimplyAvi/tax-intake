@@ -9,17 +9,26 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from . import forms, score, states
+from . import bench, forms, score, states
 
 
-def load(data: Path, run_files: list[str]):
-    """-> {model: [(meta, rows)]} for every logged answer, scored against ground truth."""
+def load(data: Path, run_files: list[str], pack: str = "federal", rotate: bool = False, samples: dict | None = None, qualities=("clean", "phone", "fax")):
+    """-> {model: [(meta, rows)]} for every logged answer, scored against ground truth.
+
+    With `rotate` or `samples` ({model: every}), rows outside the sample that run declared (left over from stopped runs) are dropped."""
+    declared = {}
+    if rotate or samples:
+        listing = list(map(json.loads, open(data / "manifest.jsonl")))
+        for model in {json.loads(line)["model"] for f in run_files for line in open(f)}:
+            declared[model] = {(d["doc_id"], q) for d, qs in bench.selection(listing, "heldout", pack, (samples or {}).get(model, 1), rotate, qualities) for q in qs}
     states.load_all()  # state forms must be registered before their documents are scored
     manifest = {d["doc_id"]: d for d in map(json.loads, open(data / "manifest.jsonl"))}
     truths, per_model = {}, defaultdict(list)
     for f in run_files:
         for line in open(f):
             r = json.loads(line)
+            if declared and (r["doc_id"], r["quality"]) not in declared[r["model"]]:
+                continue
             d = manifest[r["doc_id"]]
             if r["doc_id"] not in truths:
                 truths[r["doc_id"]] = json.load(open(data / d["truth"]))["fields"]
@@ -35,7 +44,7 @@ def pct(n, d):
 
 
 def table(groups: dict, first: str, order=None) -> str:
-    out = [f"| {first} | docs | core fields right | all filled right | invented in blank boxes | sec per page |", "|---|---|---|---|---|---|"]
+    out = [f"| {first} | images | core fields right | all filled right | invented in blank boxes | sec per page |", "|---|---|---|---|---|---|"]
     for k in sorted(groups, key=order) if order else sorted(groups):
         s = groups[k]
         out.append(f"| {k} | {s['docs']} | {s['core_right']}/{s['core_filled']} ({pct(s['core_right'], s['core_filled'])}) | "
@@ -81,10 +90,12 @@ def main(argv=None):
     ap.add_argument("--runs", nargs="+", required=True)
     ap.add_argument("--split", default="heldout")
     ap.add_argument("--pack", default="federal", help="federal, a state code in lower case such as ny, or all")
+    ap.add_argument("--rotate", action="store_true", help="the runs read one quality per document (bench --rotate); drop log rows outside that sample")
+    ap.add_argument("--sample", action="append", default=[], metavar="MODEL=EVERY", help="a model's bench --every value; repeat per model")
     ap.add_argument("--out")
     ap.add_argument("--json")
     a = ap.parse_args(argv)
-    md, summary = build(load(Path(a.data), a.runs), a.split, a.pack)
+    md, summary = build(load(Path(a.data), a.runs, a.pack, a.rotate, {k: int(v) for k, v in (x.split('=') for x in a.sample)}), a.split, a.pack)
     if a.out:
         Path(a.out).write_text(md)
     if a.json:

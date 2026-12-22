@@ -40,6 +40,19 @@ def load_manifest(data: Path) -> list[dict]:
     return [json.loads(line) for line in open(data / "manifest.jsonl")]
 
 
+def selection(rows: list[dict], split: str = "heldout", pack: str = "federal", every: int = 1, rotate: bool = False,
+              qualities=("clean", "phone", "fax"), limit: int | None = None) -> list[tuple[dict, list[str]]]:
+    """The (document, qualities) pairs one bench run reads; the report uses it to drop log rows outside the declared sample."""
+    docs = [d for d in rows if (split == "all" or d["split"] == split) and pack in ("all", d.get("pack", "federal"))][::every]
+    if limit:
+        docs = docs[:limit]
+    return [(d, [qualities[n % len(qualities)]] if rotate else list(qualities)) for n, d in enumerate(docs)]
+
+
+def read_log(path: Path) -> list[dict]:
+    return [json.loads(line) for line in open(path)] if path.exists() else []
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data")
@@ -56,16 +69,15 @@ def main(argv=None):
     data, out = Path(a.data), Path(a.out)
     states.load_all()
     out.parent.mkdir(parents=True, exist_ok=True)
-    done = set()
-    if out.exists():
-        done = {(r["doc_id"], r["quality"]) for r in map(json.loads, open(out))}
-    docs = [d for d in load_manifest(data) if (a.split == "all" or d["split"] == a.split) and a.pack in ("all", d.get("pack", "federal"))][:: a.every]
-    if a.limit:
-        docs = docs[: a.limit]
+    rows = read_log(out)
+    if any(r.get("error") for r in rows):  # a call that failed (Ollama down) must be retried, not resumed past
+        rows = [r for r in rows if not r.get("error")]
+        out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    done = {(r["doc_id"], r["quality"]) for r in rows}
+    chosen = selection(load_manifest(data), a.split, a.pack, a.every, a.rotate, a.qualities.split(","), a.limit)
     with open(out, "a") as log:
-        quals = a.qualities.split(",")
-        for n, d in enumerate(docs, 1):
-            for q in ([quals[(n - 1) % len(quals)]] if a.rotate else quals):
+        for n, (d, quals) in enumerate(chosen, 1):
+            for q in quals:
                 if (d["doc_id"], q) in done:
                     continue
                 images = [(data / p).read_bytes() for p in d["images"][q]]
@@ -77,7 +89,7 @@ def main(argv=None):
                 log.write(json.dumps({"doc_id": d["doc_id"], "form_type": d["form_type"], "layout": d["layout"], "quality": q, "model": a.model,
                                       "pages": len(images), **res}) + "\n")
                 log.flush()
-            print(f"[{n}/{len(docs)}] {d['doc_id']}", flush=True)
+            print(f"[{n}/{len(chosen)}] {d['doc_id']}", flush=True)
 
 
 if __name__ == "__main__":

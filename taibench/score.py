@@ -53,28 +53,37 @@ def box_name(path: str) -> str:
     return re.sub(r"^\w+\[\d+\]\.", "", path)
 
 
+def _row(form_type: str, path: str, f, tv, av) -> dict:
+    t, a = normalize(f.kind, tv), normalize(f.kind, av)
+    if form_type in forms.ZERO_IS_BLANK and f.kind == forms.MONEY:
+        t, a = (None if x in ("0.00", None) else x for x in (t, a))
+    if f.kind == forms.BOOL:
+        filled = bool(t)
+        outcome = "right" if (a or False) == (t or False) else "wrong"
+        if not filled and outcome == "wrong":
+            outcome = "invented"
+        elif not filled:
+            outcome = "blank_ok"
+    elif t is None:
+        outcome = "blank_ok" if a is None else "invented"
+    elif a is None:
+        outcome = "missed"
+    else:
+        outcome = "right" if a == t else "wrong"
+    return {"path": path, "box": box_name(path), "core": f.core, "kind": f.kind, "outcome": outcome}
+
+
 def score_doc(form_type: str, truth: dict, answer: dict | None) -> list[dict]:
-    """One row per scored field: outcome is right, wrong, missed (truth filled, answer empty), blank_ok or invented."""
-    rows = []
-    for path, tv, f in forms.iter_leaves(form_type, truth):
-        av = _get(answer, path) if answer is not None else None
-        t, a = normalize(f.kind, tv), normalize(f.kind, av)
-        if form_type in forms.ZERO_IS_BLANK and f.kind == forms.MONEY:
-            t, a = (None if x in ("0.00", None) else x for x in (t, a))
-        if f.kind == forms.BOOL:
-            filled = bool(t)
-            outcome = "right" if (a or False) == (t or False) else "wrong"
-            if not filled and outcome == "wrong":
-                outcome = "invented"
-            elif not filled:
-                outcome = "blank_ok"
-        elif t is None:
-            outcome = "blank_ok" if a is None else "invented"
-        elif a is None:
-            outcome = "missed"
-        else:
-            outcome = "right" if a == t else "wrong"
-        rows.append({"path": path, "box": box_name(path), "core": f.core, "kind": f.kind, "outcome": outcome})
+    """One row per scored field: outcome is right, wrong, missed (truth filled, answer empty), blank_ok or invented.
+
+    Items the answer adds beyond the truth's list are scored against blank boxes, so a value invented there reaches the gate."""
+    rows = [_row(form_type, path, f, tv, _get(answer, path) if answer is not None else None) for path, tv, f in forms.iter_leaves(form_type, truth)]
+    if form_type in forms.ARRAYS and answer is not None:
+        key, fields = forms.ARRAYS[form_type]
+        items = answer.get(key) if isinstance(answer.get(key), list) else []
+        for i in range(len(truth[key]), len(items)):
+            if isinstance(items[i], dict):
+                rows += [_row(form_type, f"{key}[{i}].{f.key}", f, None, items[i].get(f.key)) for f in fields]
     return rows
 
 

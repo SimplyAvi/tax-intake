@@ -26,20 +26,33 @@ State rules live in `taibench/states/<xx>.py`, registered in `taibench/states/__
 | `it1099r` | `ny_it1099r`: Form IT-1099-R, summary of up to two federal 1099-Rs per page (blank, 2025) |
 | `it201` | `ny_it201`: Form IT-201 lines 1 to 61 on pages 2 and 3, including NYC resident tax lines 47 to 58 (the 2025 blank; the 2026 form is not published yet) |
 
-A household is one fake New York taxpayer whose W-2s, 1099s, IT-2, IT-1099-R and IT-201 agree, so the IT-201 totals can be checked against the documents that feed them. To add a state, write a pack that fills `forms.STATE_HOOKS` while it builds a household, calls `forms.register_form` for its forms and `render_pdf.register` for its blank PDFs. Build the New York set with `--count 0 --ny-households 40`; its ids start at 1000 so federal ids never change. Bench and report take `--pack federal|ny|all` and default to `federal`.
+A household is one fake New York taxpayer whose W-2s, 1099s, IT-2, IT-1099-R and IT-201 agree, so the IT-201 totals can be checked against the documents that feed them. To add a state, write a pack that fills `forms.STATE_HOOKS` while it builds a household, calls `forms.register_form` for its forms and `render_pdf.register` for its blank PDFs. Build the New York set with `--count 0 --ny-households 60`; its ids start at 1000 so federal ids never change. Bench and report take `--pack federal|ny|all` and default to `federal`.
 
 Each document is rendered three ways: `clean` (200 dpi scan), `phone` (tilt, uneven light, blur, JPEG) and `fax` (1,728 pixels wide, 1 bit, banding, speckle).
 
 ## Run
 
+The commands that produced the reports in `docs/` (Ollama running, both models pulled):
+
 ```
 python3 -m venv --copies .venv && .venv/bin/pip install -e '.[test]'
-.venv/bin/python -m taibench.schemas                       # write schemas/*.schema.json
+.venv/bin/python -m taibench.schemas                                  # write schemas/*.schema.json
 .venv/bin/python -m taibench.generate --out data --count 1000 --seed 2026
-.venv/bin/python -m taibench.bench --data data --model qwen3.8:27b --split heldout --out runs/qwen3.8-27b.jsonl
-.venv/bin/python -m taibench.report --data data --runs runs/*.jsonl --out docs/results.md --json docs/results.json
-.venv/bin/python -m pytest
+.venv/bin/python -m taibench.generate --out data --count 0 --ny-households 60 --seed 2026
+
+# one image quality per held-out document, rotating clean, phone, fax; the 27B reads every second document
+M=.venv/bin/python
+$M -m taibench.bench --data data --model qwen3-vl:8b-instruct --rotate --out runs/qwen3-vl-8b-instruct.jsonl
+$M -m taibench.bench --data data --model qwen3-vl:8b-instruct --rotate --pack ny --out runs/ny-qwen3-vl-8b-instruct.jsonl
+$M -m taibench.bench --data data --model qwen3.8:27b --rotate --every 2 --out runs/qwen3.8-27b.jsonl
+$M -m taibench.bench --data data --model qwen3.8:27b --rotate --every 2 --pack ny --out runs/ny-qwen3.8-27b.jsonl
+
+$M -m taibench.report --data data --rotate --sample qwen3.8:27b=2 --runs runs/qwen3-vl-8b-instruct.jsonl runs/qwen3.8-27b.jsonl --out docs/results.md --json docs/results.json
+$M -m taibench.report --data data --rotate --sample qwen3.8:27b=2 --pack ny --runs runs/ny-qwen3-vl-8b-instruct.jsonl runs/ny-qwen3.8-27b.jsonl --out docs/results-ny.md --json docs/results-ny.json
+$M -m pytest
 ```
+
+Without `--rotate` the bench reads all three qualities of every held-out document. `report --rotate --sample` scores only the rows the declared sample covers, so rows left in a log by a stopped run are not counted. Blank forms are downloaded on first use and checked against the SHA-256 in `taibench/blanks.json`; a different file means the issuer published a new revision.
 
 `data/`, `runs/` and `assets/` (blank IRS PDFs, downloaded on first use) stay out of git.
 
@@ -47,7 +60,7 @@ python3 -m venv --copies .venv && .venv/bin/pip install -e '.[test]'
 
 - **Schemas** (`schemas/`): one per form type, the contract the app reuses. Every box is a required key; a blank box is `null`. Amounts and identifiers are strings, because qwen3-vl:8b drops decimal points when asked for numbers.
 - **Ollama call**: schema as `format`, temperature 0, `think: false`. Use `qwen3-vl:8b-instruct`; the default `qwen3-vl:8b` tag is a thinking model that never answers.
-- **Core fields** are amounts, taxpayer identification numbers and codes. Names, addresses and check boxes are scored and reported but not gated.
+- **Core fields** are amounts, taxpayer identification numbers and codes. Names, addresses, other text and check boxes are scored and reported but are not in the core rate. A value invented in any blank box, text boxes included, counts toward the invented total that the gate requires to be zero; only check boxes are left out of that total.
 - **Pass gate**: at least 99.5% of filled core fields right on the held-out set and no value invented in a blank box. Every fifth document of every layout is held out (200 of 1,000).
 - **Licenses**: filling uses pypdf, rendering uses pdfium (pypdfium2) and Pillow; none is AGPL. Headless Chrome renders the HTML templates at build time and is never shipped.
 
@@ -57,9 +70,9 @@ Held-out documents, one image quality per document, amounts as text, temperature
 
 | Model | Set | Images | Core fields right | Invented | Gate |
 |---|---|---|---|---|---|
-| qwen3-vl:8b-instruct | federal | 215 | 90.23% | 212 | fail |
+| qwen3-vl:8b-instruct | federal | 200 | 89.33% | 206 | fail |
 | qwen3-vl:8b-instruct | New York | 71 | 98.44% | 11 | fail |
-| qwen3.8:27b | federal (every second held-out document) | 122 | 98.52% | 2 | fail |
+| qwen3.8:27b | federal (every second held-out document) | 100 | 98.12% | 2 | fail |
 | qwen3.8:27b | New York (every second held-out document) | 36 | 98.67% | 0 | fail |
 
 The 27B misses are concentrated: payroll W-2 sheets read from the fax copy, and the two-letter box 12 code in the IT-2 comb box. Scoring treats a bare `.00`, and on state forms a zero, in an empty amount box as blank because those forms print the cents themselves.

@@ -400,9 +400,9 @@ def _it201_values(t, meta, layout):
 
 
 def register():
-    forms.register_form("it2", "Form IT-2 Summary of W-2 Statements (New York State)", _it2_schema, _leaves(IT2_ITEM, "w2s"), None)
+    forms.register_form("it2", "Form IT-2 Summary of W-2 Statements (New York State)", _it2_schema, _leaves(IT2_ITEM, "w2s"), None, array=("w2s", IT2_ITEM))
     forms.register_form("it1099r", "Form IT-1099-R Summary of Federal Form 1099-R Statements (New York State)", _it1099r_schema,
-                        _leaves(IT1099R_ITEM, "records", IT1099R_TOP), None)
+                        _leaves(IT1099R_ITEM, "records", IT1099R_TOP), None, array=("records", IT1099R_ITEM))
     forms.register_form("it201", "Form IT-201 Resident Income Tax Return, lines 1 to 61 including New York City tax (New York State)", _it201_schema,
                         lambda t: ((f.key, t[f.key], f) for f in IT201), None, IT201)
     forms.ZERO_IS_BLANK.update({"it2", "it1099r", "it201"})

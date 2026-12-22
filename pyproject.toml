@@ -9,7 +9,10 @@ dependencies = ["pypdf", "pypdfium2", "pillow", "numpy", "jsonschema"]
 test = ["pytest"]
 
 [tool.setuptools]
-packages = ["taibench"]
+packages = ["taibench", "taibench.states"]
+
+[tool.setuptools.package-data]
+taibench = ["blanks.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

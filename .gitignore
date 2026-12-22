@@ -7,3 +7,4 @@ runs/
 adapters/
 assets/
 *.egg-info/
+build/
