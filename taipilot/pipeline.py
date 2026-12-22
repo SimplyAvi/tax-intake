@@ -36,6 +36,7 @@ LOCATE_PROMPT = """The image shows {title}. For each field below, give the bound
 with every number from 0 to 1000 relative to the image width and height (0,0 is the top left corner).
 Use null if you cannot find that value. The value read for each field is in its description."""
 
+BOX_PAD_X, BOX_PAD_Y = 8, 4  # thousandths of the page width and height
 AMOUNT_RE = re.compile(r"[^0-9.\-]")
 
 
@@ -144,9 +145,10 @@ def locate(s: Settings, form_type: str, image: bytes, fields: list[tuple[str, st
     for i, (path, _, _) in enumerate(fields):
         b = ans.get(f"f{i}")
         if isinstance(b, list) and len(b) == 4 and all(isinstance(n, int) for n in b):
-            x1, y1, x2, y2 = (max(0, min(1000, n)) for n in b)
+            x1, y1, x2, y2 = b
             if x2 > x1 and y2 > y1:
-                out[path] = [x1, y1, x2, y2]
+                # In the live check the model's boxes ran tight and clipped the last digit, so each is widened a little.
+                out[path] = [max(0, x1 - BOX_PAD_X), max(0, y1 - BOX_PAD_Y), min(1000, x2 + BOX_PAD_X), min(1000, y2 + BOX_PAD_Y)]
     return out
 
 

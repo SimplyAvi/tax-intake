@@ -57,8 +57,9 @@ def test_the_box_the_model_gives_is_stored_so_the_review_screen_can_outline_it(v
     w2 = synthetic("w2")
     model = ScriptedModel([{"form": "w2", "truth": w2["truth"]}])
     did = load_document(vault, settings, model, w2)
-    stored = [json.loads(r["bbox"]) for r in vault.q("SELECT bbox FROM fields WHERE doc_id=? AND bbox IS NOT NULL", (did,))]
+    stored = [json.loads(r["bbox"]) for r in vault.q("SELECT bbox FROM fields WHERE doc_id=? AND bbox IS NOT NULL ORDER BY ord", (did,))]
     assert stored and all(0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 1000 for x1, y1, x2, y2 in stored)
+    assert stored[0] == [92, 16, 408, 49]  # the stand-in answers [100, 20, 400, 45] for the first field; boxes are widened 8 and 4 thousandths
     model.close()
     none = ScriptedModel([{"form": "w2", "truth": w2["truth"]}], boxes=False)
     did = load_document(vault, settings, none, w2, client="Other client", name="again.png", quality="phone")
