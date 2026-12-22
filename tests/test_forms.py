@@ -116,7 +116,7 @@ def test_w2_box_4_taxes_box_3_and_box_7_tips_with_both_boxes_within_the_wage_bas
 
 
 # Treasury Tipped Occupation Codes listed at IRS.gov/TippedOccupations (101-110, 201-211, 301-304, 401-409, 501-510, 601-611, 701-706 and
-# 801-810), and "000", which box 14b must include when any tips came from an occupation not on that list.
+# 801-810), and "000", which W-2 box 14b and 1099-NEC box 1c must include when any tips came from an occupation not on that list.
 TTOCS = {f"{group}{n:02d}" for group, last in ((1, 10), (2, 11), (3, 4), (4, 9), (5, 10), (6, 11), (7, 6), (8, 10)) for n in range(1, last + 1)}
 TTOCS.add("000")
 
@@ -145,3 +145,18 @@ def test_w2_2026_code_tp_reports_the_box_7_tips_with_box_14b_occupation_codes_an
         assert amount(w["box5_medicare_wages"]) - amount(w["box1_wages"]) == codes.get("D", 0), w
         assert occupations and 1 <= len(occupations.split(", ")) <= 2 and set(occupations.split(", ")) <= TTOCS, w
     assert tipped >= 20 and full, "the fixed seeds must include tipped 2026 W-2s, one with all four box 12 slots taken"
+
+
+def test_nec_dec2026_box_1c_holds_only_treasury_tipped_occupation_codes():
+    """Intent: the Rev. December 2026 1099-NECs put only codes from the IRS list of tipped occupations in box 1c, so a check of box 1c
+    against that list holds on them (bug: box 1c drew 511, which is not on the list). Rule from the Instructions for Forms 1099-MISC and
+    1099-NEC (12/2026): box 1c takes up to two Treasury Tipped Occupation Codes for the occupations the tips were received in."""
+    filled = 0
+    for seed in range(400):
+        t, _ = forms.make_truth("1099nec", "nec_dec2026", random.Random(seed))
+        if t["box1c_ttoc"] is None:
+            continue
+        filled += 1
+        codes = t["box1c_ttoc"].split(", ")
+        assert 1 <= len(codes) <= 2 and set(codes) <= TTOCS, t
+    assert filled >= 20, "the fixed seeds must include Rev. December 2026 1099-NECs with box 1c filled"

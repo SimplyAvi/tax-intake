@@ -386,6 +386,12 @@ def _div_truth(rng, layout, fake):
     return t, {"recipient": per, "payer": payer}
 
 
+# Box 1c entries on the Rev. December 2026 1099-NEC: Treasury Tipped Occupation Codes from IRS.gov/TippedOccupations (402 home landscaping,
+# 407 home cleaning, 506 pet caretakers). Keep three, because rng.choice takes a different number of draws for another count and every
+# later value of a seed would change.
+NEC_TTOCS = ("402", "407", "506")
+
+
 def _nec_truth(rng, layout, fake):
     t = blank(NEC)
     per, r = _recipient(fake)
@@ -398,7 +404,7 @@ def _nec_truth(rng, layout, fake):
     if layout == "nec_dec2026":
         if _pick(rng, 0.2):
             t["box1b_cash_tips"] = m(rng.uniform(200, 9000))
-            t["box1c_ttoc"] = rng.choice(["402", "407", "511"])
+            t["box1c_ttoc"] = rng.choice(NEC_TTOCS)
         if _pick(rng, 0.15):
             t["box1d_overtime_compensation"] = m(rng.uniform(300, 12000))
     t["box2_direct_sales"] = _pick(rng, 0.05)
