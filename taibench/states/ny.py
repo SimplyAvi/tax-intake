@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import random
 import re
+from decimal import ROUND_HALF_UP, Decimal
 
 from .. import forms, render_pdf
 from ..forms import BOOL, CODE, MONEY, TEXT, TIN, F, m
@@ -113,6 +114,14 @@ IT2_FROM_W2 = {"employee_ssn": "employee_ssn", "employer_ein": "employer_ein", "
                "box18a_local_wages": "box18_local1_wages", "box19a_local_tax": "box19_local1_tax", "box20a_locality": "box20_locality1"}
 
 
+def _whole(item: dict, fields) -> dict:
+    """IT-2 and IT-1099-R take whole dollars (zeros are preprinted): drop under 50 cents, round 50 to 99 up."""
+    for f in fields:
+        if f.kind == MONEY and item[f.key]:
+            item[f.key] = str(int(Decimal(item[f.key].replace(",", "")).quantize(Decimal(1), rounding=ROUND_HALF_UP)))
+    return item
+
+
 def _it2_item(w2: dict, meta: dict) -> dict:
     it = forms.blank(IT2_ITEM)
     for k, src in IT2_FROM_W2.items():
@@ -124,7 +133,7 @@ def _it2_item(w2: dict, meta: dict) -> dict:
     for s, line in zip("abcd", (w2["box14a_other"] or "").split("\n")):
         desc, _, amt = line.rpartition(" ")
         it[f"box14{s}_description"], it[f"box14{s}_amount"] = desc, amt
-    return it
+    return _whole(it, IT2_ITEM)
 
 
 # ---------------------------------------------------------------- IT-1099-R (summary of federal 1099-R statements, two per page)
@@ -153,7 +162,7 @@ def _it1099r_item(r: dict) -> dict:
     it = forms.blank(IT1099R_ITEM)
     for k, src in IT1099R_FROM_R.items():
         it[k] = r[src]
-    return it
+    return _whole(it, IT1099R_ITEM)
 
 
 # ---------------------------------------------------------------- IT-201 lines 1 to 61
@@ -396,6 +405,7 @@ def register():
                         _leaves(IT1099R_ITEM, "records", IT1099R_TOP), None)
     forms.register_form("it201", "Form IT-201 Resident Income Tax Return, lines 1 to 61 including New York City tax (New York State)", _it201_schema,
                         lambda t: ((f.key, t[f.key], f) for f in IT201), None, IT201)
+    forms.ZERO_IS_BLANK.update({"it2", "it1099r", "it201"})
     render_pdf.register("ny_it2", URLS["it2"], [0], 1.0, _it2_values)
     render_pdf.register("ny_it1099r", URLS["it1099r"], [0], 1.0, _it1099r_values)
     render_pdf.register("ny_it201", URLS["it201"], [1, 2], 1.0, _it201_values)

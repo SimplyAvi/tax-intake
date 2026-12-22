@@ -59,6 +59,8 @@ def score_doc(form_type: str, truth: dict, answer: dict | None) -> list[dict]:
     for path, tv, f in forms.iter_leaves(form_type, truth):
         av = _get(answer, path) if answer is not None else None
         t, a = normalize(f.kind, tv), normalize(f.kind, av)
+        if form_type in forms.ZERO_IS_BLANK and f.kind == forms.MONEY:
+            t, a = (None if x in ("0.00", None) else x for x in (t, a))
         if f.kind == forms.BOOL:
             filled = bool(t)
             outcome = "right" if (a or False) == (t or False) else "wrong"

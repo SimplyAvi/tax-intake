@@ -55,17 +55,33 @@ def test_nyc_resident_tax_matches_the_published_schedule():
     assert ny.nys_tax(8500) == 340 and ny.nys_tax(20000, mfj=True) == round(17150 * 0.04 + 2850 * 0.045)
 
 
+def whole(v):
+    """Round half up to whole dollars, as the IT-2 and IT-1099-R instructions say."""
+    return str(int(money(v) + 0.5))
+
+
 def test_it2_repeats_each_w2_and_it1099r_each_1099r(households):
     for h in households:
         docs = {d["part"]: d for d in ny.household_docs(h)}
         w2s = [d["truth"] for d in h["docs"] if d["kind"] == "w2"]
-        assert [i["box1_wages"] for i in docs["it2"]["truth"]["w2s"]] == [w["box1_wages"] for w in w2s]
-        assert [i["box17a_nys_tax"] for i in docs["it2"]["truth"]["w2s"]] == [w["box17_state1_tax"] for w in w2s]
+        assert [i["box1_wages"] for i in docs["it2"]["truth"]["w2s"]] == [whole(w["box1_wages"]) for w in w2s]
+        assert [i["box17a_nys_tax"] for i in docs["it2"]["truth"]["w2s"]] == [whole(w["box17_state1_tax"]) for w in w2s]
         rs = [d["truth"] for d in h["docs"] if d["kind"] == "r"]
         if rs:
-            assert [i["box1_gross_distribution"] for i in docs["it1099r"]["truth"]["records"]] == [r["box1_gross_distribution"] for r in rs]
+            assert [i["box1_gross_distribution"] for i in docs["it1099r"]["truth"]["records"]] == [whole(r["box1_gross_distribution"]) for r in rs]
         else:
             assert "it1099r" not in docs
+
+
+def test_it2_and_it1099r_amounts_are_whole_dollars_because_the_form_prints_the_cents(households):
+    """IT-2 and IT-1099-R instructions: enter whole dollar amounts only (zeros are preprinted)."""
+    for h in households:
+        for d in ny.household_docs(h):
+            items = d["truth"].get("w2s") or d["truth"].get("records") or []
+            for it in items:
+                for f in (ny.IT2_ITEM if d["form_type"] == "it2" else ny.IT1099R_ITEM):
+                    if f.kind == forms.MONEY and it[f.key]:
+                        assert re.fullmatch(r"\d+", it[f.key]), (f.key, it[f.key])
 
 
 def test_every_new_york_truth_validates_against_its_schema_with_explicit_nulls(households):
@@ -137,3 +153,14 @@ def test_generate_builds_new_york_documents_in_all_three_qualities(tmp_path):
     assert spec["layout"] == "ny_it201" and len(row["images"]["clean"]) == 2
     assert set(row["images"]) == {"clean", "phone", "fax"}
     assert json.loads((tmp_path / row["truth"]).read_text())["form_type"] == "it201"
+
+
+def test_a_zero_read_from_an_empty_state_form_amount_box_is_blank_but_a_zero_on_a_federal_form_is_invented():
+    """qwen3.8:27b answered "0.00" or "00" in the empty IT-2 boxes whose cents the form prints itself. Federal forms print no such cents."""
+    it2 = {"w2s": [{**forms.blank(ny.IT2_ITEM), "box1_wages": "1,000.00"}]}
+    ans = {"w2s": [{**forms.blank(ny.IT2_ITEM), "box1_wages": "1,000.00", "box8_allocated_tips": "0.00", "box10_dependent_care": "00"}]}
+    outcomes = {r["box"]: r["outcome"] for r in score.score_doc("it2", it2, ans)}
+    assert outcomes["box8_allocated_tips"] == outcomes["box10_dependent_care"] == "blank_ok"
+    int_t = {**forms.blank(forms.INT)}
+    int_a = {**int_t, "box2_early_withdrawal_penalty": "0.00"}
+    assert {r["box"]: r["outcome"] for r in score.score_doc("1099int", int_t, int_a)}["box2_early_withdrawal_penalty"] == "invented"

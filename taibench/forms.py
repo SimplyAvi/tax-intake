@@ -150,6 +150,8 @@ def _obj(fields: list[F], title: str) -> dict:
             "properties": {f.key: _field_schema(f) for f in fields}, "required": [f.key for f in fields]}
 
 
+# Form types whose empty amount boxes print ".00" themselves: a model reading that as 0.00 or 00 has read an empty box.
+ZERO_IS_BLANK: set = set()
 SCHEMAS: dict = {}
 LEAVES: dict = {}
 
