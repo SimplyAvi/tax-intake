@@ -13,19 +13,7 @@ DOC_LAYOUTS = [(ft, layout) for ft, layout, _ in forms.LAYOUTS if ft in ("w2", "
 
 
 def clean(ft, layout, seed):
-    """A generated truth that follows the IRS rules the generator does not: it draws EIN prefixes at random, some of them unissued."""
-    t, _ = forms.make_truth(ft, layout, random.Random(seed))
-
-    def fix(node):
-        for k, v in list(node.items()) if isinstance(node, dict) else []:
-            if isinstance(v, dict):
-                fix(v)
-            elif isinstance(v, list):
-                [fix(i) for i in v]
-            elif k in ("employer_ein", "payer_tin", "lender_tin") and isinstance(v, str) and v[:2] not in checks.EIN_PREFIXES:
-                node[k] = "43" + v[2:]
-    fix(t)
-    return t
+    return forms.make_truth(ft, layout, random.Random(seed))[0]
 
 
 def codes(findings):
