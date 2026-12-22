@@ -178,11 +178,12 @@ def main(argv=None) -> int:
     ap.add_argument("--quality", default="clean", choices=["clean", "phone", "fax"])
     ap.add_argument("--host", default="http://localhost:11434")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--log", help="where the model reader keeps raw answers; default runs/taxsim-<model>-<quality>.jsonl")
     a = ap.parse_args(argv)
     out = Path(a.out)
     reader = None
     if a.reader == "ollama":
-        log = P.ROOT / "runs" / f"taxsim-{a.model.replace(':', '-').replace('/', '-')}-{a.quality}.jsonl"
+        log = Path(a.log) if a.log else P.ROOT / "runs" / f"taxsim-{a.model.replace(':', '-').replace('/', '-')}-{a.quality}.jsonl"
         log.parent.mkdir(parents=True, exist_ok=True)
         reader = OllamaReader(a.host, a.model, a.quality, out, log)
     failed = 0
