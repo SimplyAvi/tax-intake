@@ -9,7 +9,7 @@ import pytest
 
 from conftest import PASSPHRASE, PASSWORD, csrf_of, local, setup_firm, sign_in
 from taipilot import config
-from taipilot.__main__ import bind_host
+from taipilot.__main__ import listen_addresses
 from taipilot.vault import Vault, WrongPassphrase
 from taipilot.web import create_app
 
@@ -105,10 +105,12 @@ def test_only_this_computer_and_one_office_address_are_served(settings, tmp_path
     app.state.vault.lock()
 
 
-def test_without_an_office_address_the_server_listens_on_this_computer_only(settings):
-    assert bind_host(settings) == "127.0.0.1"
+def test_the_server_listens_on_this_computer_and_only_the_one_interface_facing_the_office_address(settings, capsys):
+    assert listen_addresses(settings) == ["127.0.0.1"]
     settings.office_address = "192.168.1.50"
-    assert bind_host(settings) == "0.0.0.0"
+    assert listen_addresses(settings, resolve=lambda office: "192.168.1.20") == ["127.0.0.1", "192.168.1.20"]
+    assert listen_addresses(settings, resolve=lambda office: None) == ["127.0.0.1"]
+    assert "no network route" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("addr", ["8.8.8.8", "192.168.1.0/24", "192.168.1.1, 192.168.1.2", "127.0.0.1", "0.0.0.0", "office.example.com"])

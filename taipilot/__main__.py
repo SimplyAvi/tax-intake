@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import socket
 import sys
 from pathlib import Path
 
@@ -10,9 +11,25 @@ from . import config, ollama, report
 from .vault import Vault, WrongPassphrase
 
 
-def bind_host(s: config.Settings) -> str:
-    """One office address means listening on the network interface; the page itself still refuses every other client address."""
-    return "0.0.0.0" if s.office_address else "127.0.0.1"
+def lan_address_toward(office_address: str) -> str | None:
+    """The address of this Mac's own network interface that reaches the office address (a UDP connect sends nothing)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect((office_address, 9))
+            return s.getsockname()[0]
+    except OSError:
+        return None
+
+
+def listen_addresses(s: config.Settings, resolve=lan_address_toward) -> list[str]:
+    """This Mac, plus the one network interface that faces the office address when one is set. Never every interface."""
+    if not s.office_address:
+        return ["127.0.0.1"]
+    lan = resolve(s.office_address)
+    if lan is None or lan.startswith("127."):
+        print(f"Warning: this Mac has no network route to {s.office_address}; serving this Mac only.", file=sys.stderr)
+        return ["127.0.0.1"]
+    return ["127.0.0.1", lan]
 
 
 def serve(s: config.Settings) -> None:
@@ -24,7 +41,13 @@ def serve(s: config.Settings) -> None:
     s.watch_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     if not ollama.alive(s.ollama_host):
         print(f"Warning: no model server answers at {s.ollama_host}; start Ollama before reading documents.", file=sys.stderr)
-    uvicorn.run(create_app(s), host=bind_host(s), port=s.port, log_level="warning", server_header=False, access_log=False)
+    socks = []
+    for addr in listen_addresses(s):
+        sk = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sk.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sk.bind((addr, s.port))
+        socks.append(sk)
+    uvicorn.Server(uvicorn.Config(create_app(s), log_level="warning", server_header=False, access_log=False)).run(sockets=socks)
 
 
 def main(argv=None) -> None:
