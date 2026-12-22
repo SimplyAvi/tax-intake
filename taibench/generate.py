@@ -72,7 +72,12 @@ def main(argv=None):
         render_pdf.blank_path(layout)  # download before the workers start
     with ProcessPoolExecutor(a.jobs) as pool:
         rows = list(pool.map(build_one, [(s, str(out), a.seed) for s in specs], chunksize=4))
-    with open(out / "manifest.jsonl", "w") as f:
+    manifest = out / "manifest.jsonl"
+    if a.only and manifest.exists():  # a partial rebuild replaces its own rows and keeps the rest
+        keep = {r["doc_id"]: r for r in map(json.loads, open(manifest))}
+        keep.update({r["doc_id"]: r for r in rows})
+        rows = [keep[k] for k in sorted(keep)]
+    with open(manifest, "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
     print(f"wrote {len(rows)} documents to {out}")

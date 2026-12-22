@@ -69,16 +69,7 @@ def _w2_values(t, meta, layout):
     _map(d, t, {"employee_ssn": "f2_01", "employer_ein": "f2_02", "control_number": "f2_04", "employee_first_name": "f2_05", "employee_last_name": "f2_06",
                 "box1_wages": "f2_09", "box2_federal_withheld": "f2_10", "box3_ss_wages": "f2_11", "box4_ss_tax": "f2_12", "box5_medicare_wages": "f2_13",
                 "box6_medicare_tax": "f2_14", "box7_ss_tips": "f2_15", "box8_allocated_tips": "f2_16", "box10_dependent_care": "f2_18",
-                "box11_nonqualified_plans": "f2_19" if layout == "w2_2025" else "f2_18"})
-    if layout == "w2_2026":
-        # 2026 layout: box 11 sits at f2_18 and box 10 at f2_17..., see the numbering below
-        d.pop("f2_18", None)
-        _put(d, "f2_18", t.get("box11_nonqualified_plans"))
-        _put(d, "f2_17", None)
-    if layout == "w2_2025":
-        d.pop("f2_18", None)
-        _put(d, "f2_18", t.get("box10_dependent_care"))
-        _put(d, "f2_19", t.get("box11_nonqualified_plans"))
+                "box11_nonqualified_plans": "f2_19"})
     for i, s in enumerate("abcd"):
         _put(d, f"f2_{20 + 2 * i}", t.get(f"box12{s}_code"))
         _put(d, f"f2_{21 + 2 * i}", t.get(f"box12{s}_amount"))
