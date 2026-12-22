@@ -233,10 +233,10 @@ def _ny(h: Household, fed: list[Need]) -> list[Need]:
     if files and h.nyc == "Part year":
         need("IT-360.1", "moved into or out of New York City during the year")
     rent_year = num(h.facts.get("rent_paid_year"))
-    household_income = fagi + h.social_security()
-    if resident and rent_year and household_income <= IT214_INCOME and rent_year / max(1, num(h.facts.get("months_at_residence")) or 12) <= IT214_RENT:
-        need("IT-214", "renter with household gross income of $18,000 or less")
-    if h.nyc_resident and not files and household_income <= NYC210_INCOME:
+    # IT-214 line 8 tests federal adjusted gross income alone, so untaxed Social Security does not count toward $18,000.
+    if resident and rent_year and fagi <= IT214_INCOME and rent_year / max(1, num(h.facts.get("months_at_residence")) or 12) <= IT214_RENT:
+        need("IT-214", "renter with federal adjusted gross income of $18,000 or less")
+    if h.nyc_resident and not files and fagi <= NYC210_INCOME:
         need("NYC-210", "New York City resident who does not file IT-201")
     return out
 

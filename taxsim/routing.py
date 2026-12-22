@@ -9,17 +9,19 @@ beyond these, such as mileage dollars, a business's net profit or the taxable pa
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 
 from taibench.forms import m
 
 from .household import MILEAGE, Household
-from .persona import num
+from .persona import YEAR, num
 from .rules import Need, forms_needed
 
 PENSION_EXCLUSION, PENSION_EXCLUSION_AGE = 20_000, 59.5
 MCTMT_THRESHOLD = 150_000
 MCTMT_ZONES = {1: ("New York", "Kings", "Queens", "Bronx", "Richmond"), 2: ("Dutchess", "Nassau", "Orange", "Putnam", "Rockland", "Suffolk", "Westchester")}
 NY_529_CAP = (5_000, 10_000)
+STUDENT_LOAN_CAP = 2_500
 
 
 @dataclass
@@ -334,6 +336,16 @@ def _itemized(h: Household, r: Routing, forms: set[str]):
         r.note("IT-196", "all", "federal itemized amounts without the SALT cap and without income taxes; 2026 form not yet posted")
 
 
+def _student_loan(h: Household, r: Routing):
+    # Married filing separately bars the deduction, so a separate filer's 1098-E lands on no line.
+    loans = [(f"{d.id}.box1", d.n("box1_student_loan_interest")) for d in h.of("1098e")]
+    if loans and h.status != "married_separate":
+        paid = sum(v for _, v in loans)
+        op = "cap" if paid > STUDENT_LOAN_CAP else "copy" if len(loans) == 1 else "sum"
+        r.put("Student loan interest worksheet", "1", min(paid, STUDENT_LOAN_CAP), op, [s for s, _ in loans])
+        r.note("Schedule 1", "21", "student loan interest deduction from the worksheet, phased out from MAGI of $85,000 ($175,000 joint)")
+
+
 def _credits(h: Household, r: Routing, forms: set[str]):
     if "2441" in forms:
         for n, d in enumerate(h.of("care_statement"), 1):
@@ -376,10 +388,32 @@ def _credits(h: Household, r: Routing, forms: set[str]):
             r.put("IT-201", "30", min(v, cap), "cap" if v > cap else "copy", ["facts.nys_529_contributions"])
         if "ny_estimated_payments" in h.facts:
             r.put("IT-201", "75", num(h.facts["ny_estimated_payments"]), "copy", ["facts.ny_estimated_payments"])
-    if "IT-214" in forms and "rent_paid_year" in h.facts:
-        r.put("IT-214", "11", num(h.facts["rent_paid_year"]), "copy", ["facts.rent_paid_year"])
+    if "IT-214" in forms:
+        # Line 7 lists each person 65 or older on January 1 of the next year; one such person raises the most the credit
+        # can be from $75 to $375.
+        for who in h.filers:
+            b = h.born(who)
+            if b <= date(YEAR + 1 - 65, 1, 1):
+                r.put("IT-214", "7 date of birth" if who == "taxpayer" else "7 spouse date of birth", f"{b.month:02d}{b.day:02d}{b.year}", "copy",
+                      [f"{who}.dob"])
+        r.note("IT-214", "8", "federal adjusted gross income under federal rules even with no federal return")
+        if "rent_paid_year" in h.facts:
+            r.put("IT-214", "11", num(h.facts["rent_paid_year"]), "copy", ["facts.rent_paid_year"])
     if "NYC-210" in forms and "months_at_residence" in h.facts:
         r.put("NYC-210", "2", str(h.facts["months_at_residence"]), "copy", ["facts.months_at_residence"])
+
+
+def _city(h: Household, r: Routing, forms: set[str]):
+    """City income taxes, all computed: where each lands on the 2026 IT-201 and IT-203 (their instructions name the lines).
+    A nonresident who only works in New York City owes no city tax, so a commuter's IT-203 has none of these lines."""
+    if "IT-201" in forms and h.nyc == "Full year":
+        r.note("IT-201", "47a", "New York City resident tax on New York City taxable income")
+    if h.nyc == "Part year":
+        for form, line in (("IT-201", "50"), ("IT-203", "51")):
+            if form in forms:
+                r.note(form, line, "part-year New York City resident tax from IT-360.1")
+    if "IT-201" in forms and h.yonkers == "Full year":
+        r.note("IT-201", "55", "Yonkers resident income tax surcharge, 16.75% of net New York State tax")
 
 
 def route(p: dict, docs: list[dict]) -> Routing:
@@ -396,5 +430,7 @@ def route(p: dict, docs: list[dict]) -> Routing:
         _farm(h, r, forms)
         _rental(h, r, forms)
         _itemized(h, r, forms)
+        _student_loan(h, r)
     _credits(h, r, forms)
+    _city(h, r, forms)
     return r

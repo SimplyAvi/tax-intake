@@ -66,6 +66,7 @@ forms = ["IT-214", "NYC-210"]
 conditional = []
 
 [expected.lines."IT-214"]
+"7 date of birth" = "02281952"
 "11" = "5,280.00"
 
 [expected.lines."NYC-210"]
