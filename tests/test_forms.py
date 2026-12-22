@@ -3,6 +3,7 @@
 import json
 import random
 import re
+from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
@@ -45,6 +46,37 @@ def test_all_ssns_are_in_the_reserved_advertising_range(truths):
         for path, v, f in forms.iter_leaves(ft, t):
             if f.kind == forms.TIN and "ssn" in f.key or f.key in ("recipient_tin", "borrower_tin"):
                 assert v is None or pat.fullmatch(v), (path, v)
+
+
+# Typed from irs.gov "How EINs are assigned and valid EIN prefixes" (updated 04-Nov-2026), campus by campus as the page lists them.
+IRS_EIN_PREFIXES_BY_CAMPUS = {
+    "Andover": "10, 12", "Atlanta": "60, 67", "Austin": "50, 53",
+    "Brookhaven": "01, 02, 03, 04, 05, 06, 11, 13, 14, 16, 21, 22, 23, 25, 34, 51, 52, 54, 55, 56, 57, 58, 59, 65",
+    "Cincinnati": "30, 32, 35, 36, 37, 38, 61", "Fresno": "15, 24", "Kansas City": "40, 44", "Memphis": "94, 95", "Ogden": "80, 90",
+    "Philadelphia": "33, 39, 41, 42, 43, 46, 48, 62, 63, 64, 66, 68, 71, 72, 73, 74, 75, 76, 77, 85, 86, 87, 88, 91, 92, 93, 98, 99",
+    "Internet": "20, 26, 27, 33, 39, 41, 42, 43, 45, 46, 47, 81, 82, 83, 84, 85, 86, 87, 88, 92, 93, 99",
+    "Small Business Administration (SBA)": "31",
+}
+IRS_EIN_PREFIXES = {p for listed in IRS_EIN_PREFIXES_BY_CAMPUS.values() for p in listed.split(", ")}
+
+
+def test_every_generated_ein_starts_with_a_prefix_the_irs_assigns():
+    """Intent: the generator's fake EINs start only with prefixes the IRS lists as valid, so an EIN prefix check finds nothing on generated
+    documents (bug: every prefix was drawn from 10 to 99, and the IRS assigns none of 17, 18, 19, 28, 29, 49, 69, 70, 78, 79, 89, 96 and 97).
+    Covers every federal layout and the New York pack, whose IT-2 and IT-1099-R copy the EINs of a household's W-2s and 1099-Rs."""
+    ny = states.load("NY")
+    docs = [(ft, layout, forms.make_truth(ft, layout, random.Random(seed))[0]) for ft, layout, _ in forms.LAYOUTS for seed in range(60)]
+    for k in range(40):
+        docs += [(d["form_type"], d["layout"], d["truth"]) for d in ny.household_docs(ny.make_household(random.Random(f"2026/hh{k}")))]
+    eins = Counter()
+    for ft, layout, t in docs:
+        for path, v, f in forms.iter_leaves(ft, t):
+            if f.kind == forms.TIN and v and not re.fullmatch(r"\d{3}-\d{2}-\d{4}", v):
+                assert re.fullmatch(r"\d{2}-\d{7}", v) and v[:2] in IRS_EIN_PREFIXES, (layout, path, v)
+                eins[layout] += 1
+    assert set(eins) == {"w2_2026", "w2_2025", "payroll_sheet", "irs_1099int", "irs_1099div", "irs_1099r", "nec_dec2026", "nec_apr2025",
+                         "irs_1098", "ny_it2", "ny_it1099r"}, "the fixed seeds must include EINs from every layout that prints one"
+    assert sum(eins.values()) >= 800, eins
 
 
 def test_committed_schema_files_match_the_catalog():

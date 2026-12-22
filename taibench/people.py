@@ -23,6 +23,10 @@ PENSIONS = ["State Teachers Retirement Fund", "Ironbridge Pension Trust", "Grani
 PAYROLL_COMPANIES = ["PayStream Solutions", "Ledgerline Payroll", "CrewPay Services", "Brightcheck Payroll"]
 NO_TAX_STATES = {"TX", "FL"}
 LOCALITY = {"NY": "NYC", "PA": "PITTSBURGH", "OH": "COLUMBUS"}
+# The first two digits of every EIN the IRS assigns, from irs.gov "How EINs are assigned and valid EIN prefixes" (updated 04-Nov-2026),
+# which leaves out 00, 07 to 09, 17 to 19, 28, 29, 49, 69, 70, 78, 79, 89, 96 and 97. Fake.ein relies on the ascending order.
+EIN_PREFIXES = (1, 2, 3, 4, 5, 6, *range(10, 17), *range(20, 28), *range(30, 49), *range(50, 69), *range(71, 78), *range(80, 89),
+                *range(90, 96), 98, 99)
 
 
 class Fake:
@@ -37,7 +41,11 @@ class Fake:
         return f"987-65-43{self.rng.randint(20, 29)}"
 
     def ein(self) -> str:
-        return f"{self.rng.randint(10, 99)}-{self.rng.randint(1000000, 9999999)}"
+        # A prefix the IRS never assigns moves up to the next one it does, rather than being drawn again: the draw stays randint(10, 99),
+        # so every later value of a seed is unchanged.
+        drawn = self.rng.randint(10, 99)
+        prefix = next(p for p in EIN_PREFIXES if p >= drawn)
+        return f"{prefix}-{self.rng.randint(1000000, 9999999)}"
 
     def address(self):
         city, st, zip_ = self.rng.choice(self.cities)
