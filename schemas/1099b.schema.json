@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/1099b",
+  "type": "object",
+  "title": "Form 1099-B Proceeds From Broker and Barter Exchange Transactions",
+  "additionalProperties": false,
+  "properties": {
+    "payer_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's name"
+    },
+    "payer_address": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's address, whole address on one line: street, city, state and ZIP code"
+    },
+    "payer_phone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's telephone number"
+    },
+    "payer_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's TIN"
+    },
+    "recipient_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's name"
+    },
+    "recipient_address": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's address, whole address on one line: street, city, state and ZIP code"
+    },
+    "recipient_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's TIN"
+    },
+    "account_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Account number"
+    },
+    "cusip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "CUSIP number"
+    },
+    "form_8949_box": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Applicable checkbox on Form 8949"
+    },
+    "box1a_description": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1a description of property"
+    },
+    "box1b_date_acquired": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1b date acquired"
+    },
+    "box1c_date_sold": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1c date sold or disposed"
+    },
+    "box1d_proceeds": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1d proceeds, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box1e_cost_basis": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1e cost or other basis, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box1f_accrued_market_discount": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1f accrued market discount, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box1g_wash_sale_disallowed": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1g wash sale loss disallowed, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box2_short_term": {
+      "type": "boolean",
+      "description": "Box 2 short-term gain or loss"
+    },
+    "box2_long_term": {
+      "type": "boolean",
+      "description": "Box 2 long-term gain or loss"
+    },
+    "box2_ordinary": {
+      "type": "boolean",
+      "description": "Box 2 ordinary"
+    },
+    "box3_collectibles": {
+      "type": "boolean",
+      "description": "Box 3 proceeds from collectibles"
+    },
+    "box3_qof": {
+      "type": "boolean",
+      "description": "Box 3 proceeds from QOF"
+    },
+    "box4_federal_withheld": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 4 federal income tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box5_noncovered": {
+      "type": "boolean",
+      "description": "Box 5 noncovered security"
+    },
+    "box6_gross_proceeds": {
+      "type": "boolean",
+      "description": "Box 6 reported to IRS: gross proceeds"
+    },
+    "box6_net_proceeds": {
+      "type": "boolean",
+      "description": "Box 6 reported to IRS: net proceeds"
+    },
+    "box7_loss_not_allowed": {
+      "type": "boolean",
+      "description": "Box 7 loss not allowed based on amount in 1d"
+    },
+    "box8_profit_closed_contracts": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 8 profit or (loss) realized on closed contracts, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box9_unrealized_prior": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 9 unrealized profit or (loss) on open contracts, prior year, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box10_unrealized_current": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 10 unrealized profit or (loss) on open contracts, this year, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box11_aggregate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 11 aggregate profit or (loss) on contracts, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box12_basis_reported": {
+      "type": "boolean",
+      "description": "Box 12 basis reported to IRS"
+    },
+    "box13_bartering": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 13 bartering, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box14_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 14 state name"
+    },
+    "box15_state_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 15 state identification number"
+    },
+    "box16_state_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 16 state tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    }
+  },
+  "required": [
+    "payer_name",
+    "payer_address",
+    "payer_phone",
+    "payer_tin",
+    "recipient_name",
+    "recipient_address",
+    "recipient_tin",
+    "account_number",
+    "cusip",
+    "form_8949_box",
+    "box1a_description",
+    "box1b_date_acquired",
+    "box1c_date_sold",
+    "box1d_proceeds",
+    "box1e_cost_basis",
+    "box1f_accrued_market_discount",
+    "box1g_wash_sale_disallowed",
+    "box2_short_term",
+    "box2_long_term",
+    "box2_ordinary",
+    "box3_collectibles",
+    "box3_qof",
+    "box4_federal_withheld",
+    "box5_noncovered",
+    "box6_gross_proceeds",
+    "box6_net_proceeds",
+    "box7_loss_not_allowed",
+    "box8_profit_closed_contracts",
+    "box9_unrealized_prior",
+    "box10_unrealized_current",
+    "box11_aggregate",
+    "box12_basis_reported",
+    "box13_bartering",
+    "box14_state",
+    "box15_state_id",
+    "box16_state_tax"
+  ]
+}

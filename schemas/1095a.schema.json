@@ -1,0 +1,643 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/1095a",
+  "type": "object",
+  "title": "Form 1095-A Health Insurance Marketplace Statement",
+  "additionalProperties": false,
+  "properties": {
+    "box1_marketplace_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 1 marketplace identifier"
+    },
+    "box2_policy_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 2 marketplace-assigned policy number"
+    },
+    "box3_issuer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 3 policy issuer's name"
+    },
+    "box4_recipient_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 4 recipient's name"
+    },
+    "box5_recipient_ssn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 5 recipient's SSN"
+    },
+    "box6_recipient_dob": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 6 recipient's date of birth"
+    },
+    "box7_spouse_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 7 recipient's spouse's name"
+    },
+    "box8_spouse_ssn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 8 recipient's spouse's SSN"
+    },
+    "box9_spouse_dob": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 9 recipient's spouse's date of birth"
+    },
+    "box10_policy_start": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 10 policy start date"
+    },
+    "box11_policy_end": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 11 policy termination date"
+    },
+    "box12_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 12 street address"
+    },
+    "box13_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 13 city or town"
+    },
+    "box14_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 14 state or province"
+    },
+    "box15_country_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 15 country and ZIP or foreign postal code"
+    },
+    "covered1_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 16 covered individual name"
+    },
+    "covered1_ssn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 16 covered individual SSN"
+    },
+    "covered1_dob": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 16 covered individual date of birth"
+    },
+    "covered1_start": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 16 coverage start date"
+    },
+    "covered1_end": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 16 coverage termination date"
+    },
+    "covered2_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 17 covered individual name"
+    },
+    "covered2_ssn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 17 covered individual SSN"
+    },
+    "covered2_dob": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 17 covered individual date of birth"
+    },
+    "covered2_start": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 17 coverage start date"
+    },
+    "covered2_end": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 17 coverage termination date"
+    },
+    "covered3_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 18 covered individual name"
+    },
+    "covered3_ssn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 18 covered individual SSN"
+    },
+    "covered3_dob": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 18 covered individual date of birth"
+    },
+    "covered3_start": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 18 coverage start date"
+    },
+    "covered3_end": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 18 coverage termination date"
+    },
+    "covered4_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 19 covered individual name"
+    },
+    "covered4_ssn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 19 covered individual SSN"
+    },
+    "covered4_dob": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 19 covered individual date of birth"
+    },
+    "covered4_start": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 19 coverage start date"
+    },
+    "covered4_end": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 19 coverage termination date"
+    },
+    "covered5_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 20 covered individual name"
+    },
+    "covered5_ssn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 20 covered individual SSN"
+    },
+    "covered5_dob": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 20 covered individual date of birth"
+    },
+    "covered5_start": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 20 coverage start date"
+    },
+    "covered5_end": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 20 coverage termination date"
+    },
+    "january_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 21 January column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "january_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 21 January column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "january_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 21 January column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "february_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 22 February column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "february_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 22 February column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "february_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 22 February column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "march_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 23 March column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "march_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 23 March column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "march_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 23 March column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "april_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 24 April column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "april_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 24 April column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "april_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 24 April column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "may_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 25 May column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "may_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 25 May column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "may_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 25 May column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "june_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 26 June column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "june_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 26 June column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "june_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 26 June column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "july_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 27 July column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "july_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 27 July column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "july_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 27 July column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "august_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 28 August column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "august_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 28 August column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "august_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 28 August column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "september_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 29 September column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "september_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 29 September column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "september_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 29 September column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "october_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 30 October column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "october_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 30 October column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "october_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 30 October column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "november_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 31 November column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "november_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 31 November column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "november_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 31 November column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "december_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 32 December column A monthly enrollment premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "december_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 32 December column B second lowest cost silver plan premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "december_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 32 December column C advance payment of premium tax credit, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "total_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 33 annual total, column A, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "total_slcsp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 33 annual total, column B, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "total_aptc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 33 annual total, column C, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    }
+  },
+  "required": [
+    "box1_marketplace_id",
+    "box2_policy_number",
+    "box3_issuer",
+    "box4_recipient_name",
+    "box5_recipient_ssn",
+    "box6_recipient_dob",
+    "box7_spouse_name",
+    "box8_spouse_ssn",
+    "box9_spouse_dob",
+    "box10_policy_start",
+    "box11_policy_end",
+    "box12_street",
+    "box13_city",
+    "box14_state",
+    "box15_country_zip",
+    "covered1_name",
+    "covered1_ssn",
+    "covered1_dob",
+    "covered1_start",
+    "covered1_end",
+    "covered2_name",
+    "covered2_ssn",
+    "covered2_dob",
+    "covered2_start",
+    "covered2_end",
+    "covered3_name",
+    "covered3_ssn",
+    "covered3_dob",
+    "covered3_start",
+    "covered3_end",
+    "covered4_name",
+    "covered4_ssn",
+    "covered4_dob",
+    "covered4_start",
+    "covered4_end",
+    "covered5_name",
+    "covered5_ssn",
+    "covered5_dob",
+    "covered5_start",
+    "covered5_end",
+    "january_premium",
+    "january_slcsp",
+    "january_aptc",
+    "february_premium",
+    "february_slcsp",
+    "february_aptc",
+    "march_premium",
+    "march_slcsp",
+    "march_aptc",
+    "april_premium",
+    "april_slcsp",
+    "april_aptc",
+    "may_premium",
+    "may_slcsp",
+    "may_aptc",
+    "june_premium",
+    "june_slcsp",
+    "june_aptc",
+    "july_premium",
+    "july_slcsp",
+    "july_aptc",
+    "august_premium",
+    "august_slcsp",
+    "august_aptc",
+    "september_premium",
+    "september_slcsp",
+    "september_aptc",
+    "october_premium",
+    "october_slcsp",
+    "october_aptc",
+    "november_premium",
+    "november_slcsp",
+    "november_aptc",
+    "december_premium",
+    "december_slcsp",
+    "december_aptc",
+    "total_premium",
+    "total_slcsp",
+    "total_aptc"
+  ]
+}

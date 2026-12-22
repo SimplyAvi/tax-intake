@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/1099sa",
+  "type": "object",
+  "title": "Form 1099-SA Distributions From an HSA, Archer MSA, or Medicare Advantage MSA",
+  "additionalProperties": false,
+  "properties": {
+    "payer_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Trustee's/payer's name"
+    },
+    "payer_address": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Trustee's/payer's address, whole address on one line: street, city, state and ZIP code"
+    },
+    "payer_phone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's telephone number"
+    },
+    "payer_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's TIN"
+    },
+    "recipient_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's name"
+    },
+    "recipient_address": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's address, whole address on one line: street, city, state and ZIP code"
+    },
+    "recipient_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's TIN"
+    },
+    "account_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Account number"
+    },
+    "box1_gross_distribution": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 gross distribution, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box2_earnings_on_excess": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 2 earnings on excess contributions, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box3_distribution_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 3 distribution code"
+    },
+    "box4_fmv_date_of_death": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 4 FMV on date of death, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box5_hsa": {
+      "type": "boolean",
+      "description": "Box 5 HSA"
+    },
+    "box5_archer_msa": {
+      "type": "boolean",
+      "description": "Box 5 Archer MSA"
+    },
+    "box5_ma_msa": {
+      "type": "boolean",
+      "description": "Box 5 MA MSA"
+    }
+  },
+  "required": [
+    "payer_name",
+    "payer_address",
+    "payer_phone",
+    "payer_tin",
+    "recipient_name",
+    "recipient_address",
+    "recipient_tin",
+    "account_number",
+    "box1_gross_distribution",
+    "box2_earnings_on_excess",
+    "box3_distribution_code",
+    "box4_fmv_date_of_death",
+    "box5_hsa",
+    "box5_archer_msa",
+    "box5_ma_msa"
+  ]
+}

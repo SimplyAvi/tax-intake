@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/farm_ledger",
+  "type": "object",
+  "title": "a farmer's yearly income and expense summary",
+  "additionalProperties": false,
+  "properties": {
+    "owner_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Owner's name"
+    },
+    "farm_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Farm name"
+    },
+    "principal_product": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Principal crop or activity"
+    },
+    "business_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Agricultural activity code"
+    },
+    "sales_raised": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Sales of livestock, produce and grain raised, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "custom_hire_income": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Custom hire (machine work) income, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "chemicals": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Chemicals, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "feed": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Feed, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "fertilizers": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Fertilizers and lime, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "freight": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Freight and trucking, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "fuel": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Gasoline, fuel and oil, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "insurance": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Insurance (other than health), as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "labor_hired": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Labor hired, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "repairs": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Repairs and maintenance, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "seeds": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Seeds and plants, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "supplies": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Supplies, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "taxes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Taxes, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "utilities": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Utilities, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "veterinary": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Veterinary, breeding and medicine, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "depreciation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Depreciation from the prior-year schedule, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "school_taxes_paid": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "School district property taxes paid on qualified agricultural property, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "qualified_acres": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Acres of qualified agricultural property"
+    }
+  },
+  "required": [
+    "owner_name",
+    "farm_name",
+    "principal_product",
+    "business_code",
+    "sales_raised",
+    "custom_hire_income",
+    "chemicals",
+    "feed",
+    "fertilizers",
+    "freight",
+    "fuel",
+    "insurance",
+    "labor_hired",
+    "repairs",
+    "seeds",
+    "supplies",
+    "taxes",
+    "utilities",
+    "veterinary",
+    "depreciation",
+    "school_taxes_paid",
+    "qualified_acres"
+  ]
+}
