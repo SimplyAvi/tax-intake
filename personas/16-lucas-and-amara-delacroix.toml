@@ -1,0 +1,150 @@
+id = 16
+slug = "lucas-and-amara-delacroix"
+name = "Lucas and Amara Delacroix"
+summary = "Syracuse HVAC technician and university staffer with a daughter in college: a 1098-T for the American opportunity credit and New York's tuition credit, a 529 deduction, and a mortgage too small to itemize."
+industry = "Building trades and higher education"
+income = ["wages"]
+situations = ["w2", "education", "dependents_credits", "mortgage"]
+filing_status = "married_joint"
+
+[taxpayer]
+first = "Lucas"
+last = "Delacroix"
+ssn = "987-65-4326"
+dob = "1976-05-19"
+occupation = "HVAC technician"
+
+[spouse]
+first = "Amara"
+last = "Delacroix"
+ssn = "987-65-4327"
+dob = "1978-12-01"
+occupation = "University financial aid counselor"
+
+[[dependents]]
+first = "Camille"
+last = "Delacroix"
+relationship = "daughter"
+dob = "2007-10-02"
+ssn = "987-65-4328"
+months_lived_with = 12
+student = true
+
+[address]
+street = "214 Westcott Street"
+city = "Syracuse"
+state = "NY"
+zip = "13210"
+county = "Onondaga"
+school_district = "Syracuse City SD"
+
+[residency]
+ny = "Full year"
+nyc = "None"
+
+[facts]
+nys_529_contributions = 6000
+health_coverage = "Amara's employer family plan"
+
+[orgs.saltcity]
+name = "Salt City Heating & Cooling Inc"
+ein = "16-5550137"
+phone = "315-555-0137"
+street = "900 Erie Boulevard East"
+city = "Syracuse"
+state = "NY"
+zip = "13210"
+
+[orgs.northgate]
+name = "Northgate University"
+ein = "15-5550138"
+phone = "315-555-0138"
+street = "1 University Place"
+city = "Syracuse"
+state = "NY"
+zip = "13244"
+
+[orgs.fingerlakes]
+name = "Finger Lakes State University"
+ein = "16-5550139"
+phone = "607-555-0139"
+street = "50 College Circle"
+city = "Geneva"
+state = "NY"
+zip = "14456"
+
+[orgs.onondagafcu]
+name = "Onondaga Community Federal Credit Union"
+ein = "15-5550140"
+phone = "315-555-0140"
+street = "4600 West Genesee Street"
+city = "Syracuse"
+state = "NY"
+zip = "13219"
+
+[[docs]]
+id = "w2-saltcity"
+type = "w2"
+payer = "saltcity"
+[docs.payroll]
+gross = 72000
+k401 = 3600
+fed = 6200
+nys = 3250
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "w2-northgate"
+type = "w2"
+payer = "northgate"
+owner = "spouse"
+[docs.payroll]
+gross = 58000
+k401 = 2900
+plan_code = "E"
+sec125 = 2400
+fed = 4300
+nys = 2600
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "1098t-fingerlakes"
+type = "1098t"
+payer = "fingerlakes"
+owner = "dependent:0"
+[docs.boxes]
+account_number = "FLSU-0702219"
+box1_payments = 14800
+box5_scholarships = 6500
+box8_half_time = true
+
+[[docs]]
+id = "1098-onondagafcu"
+type = "1098"
+payer = "onondagafcu"
+[docs.boxes]
+account_number = "OCFCU-55210"
+box1_mortgage_interest = 7900
+box2_outstanding_principal = 182000
+box3_origination_date = "10/14/2016"
+box7_same_address = true
+box9_number_of_properties = "1"
+box10_other = "REAL ESTATE TAX 5,400.00"
+
+[expected]
+forms = ["1040", "Schedule 3", "Schedule 3-A", "Schedule 8812", "8863", "IT-201", "IT-2", "IT-272"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "121,100.00"
+"25a" = "10,500.00"
+
+[expected.lines."8863"]
+"20" = "Camille Delacroix"
+"21" = "987-65-4328"
+"22a(1)" = "Finger Lakes State University"
+
+[expected.lines."IT-201"]
+"1" = "121,100.00"
+"30" = "6,000.00"
+"72" = "5,850.00"

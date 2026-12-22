@@ -1,0 +1,142 @@
+id = 5
+slug = "carlos-ibarra"
+name = "Carlos Ibarra"
+summary = "Queens rideshare and delivery driver, head of household with two children; a 1099-K and a 1099-NEC, mileage at both 2026 rates, and a marketplace plan reconciled on Form 8962."
+industry = "Rideshare and delivery"
+income = ["self_employment"]
+situations = ["gig_self_employed", "dependents_credits", "nyc_freelancer", "nyc_resident"]
+filing_status = "head_of_household"
+
+[taxpayer]
+first = "Carlos"
+middle = "Andres"
+last = "Ibarra"
+ssn = "987-65-4323"
+dob = "1986-02-17"
+occupation = "Rideshare and delivery driver"
+
+[[dependents]]
+first = "Diego"
+last = "Ibarra"
+relationship = "son"
+dob = "2017-06-08"
+ssn = "987-65-4324"
+months_lived_with = 12
+
+[[dependents]]
+first = "Lucia"
+last = "Ibarra"
+relationship = "daughter"
+dob = "2022-01-20"
+ssn = "987-65-4325"
+months_lived_with = 12
+
+[address]
+street = "35-42 82nd Street, Apt 3F"
+city = "Jackson Heights"
+state = "NY"
+zip = "11372"
+county = "Queens"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+business_in_nyc = true
+health_coverage = "Marketplace plan for Carlos; the children are on Child Health Plus"
+child_health_plus = true
+
+[orgs.rideloop]
+name = "RideLoop Technologies Inc"
+ein = "45-5550106"
+phone = "800-555-0106"
+street = "1 Market Plaza, Suite 900"
+city = "San Francisco"
+state = "CA"
+zip = "94105"
+
+[orgs.quickcrate]
+name = "QuickCrate Delivery LLC"
+ein = "82-5550107"
+phone = "646-555-0107"
+street = "300 Park Avenue, 12th Floor"
+city = "New York"
+state = "NY"
+zip = "10022"
+
+[[docs]]
+id = "1099k-rideloop"
+type = "1099k"
+payer = "rideloop"
+[docs.boxes]
+filer_is_pse = true
+third_party_network = true
+account_number = "RL-3318-2207"
+box1a_gross_amount = 86400
+box2_mcc = "4121"
+box3_number_of_transactions = "3140"
+
+[[docs]]
+id = "1099nec-quickcrate"
+type = "1099nec"
+payer = "quickcrate"
+[docs.boxes]
+box1_nonemployee_compensation = 31800
+
+[[docs]]
+id = "mileage-log"
+type = "mileage_log"
+[docs.boxes]
+vehicle = "2021 Toyota Camry Hybrid"
+placed_in_service = "02/01/2023"
+business_miles_jan_jun = "17,000"
+business_miles_jul_dec = "21,000"
+commuting_miles = "0"
+other_miles = "6,400"
+total_miles = "44,400"
+parking_tolls = 1400
+
+[[docs]]
+id = "ledger-driving"
+type = "business_ledger"
+[docs.boxes]
+business_name = "Carlos Ibarra"
+principal_activity = "Rideshare driving and delivery"
+business_code = "485990"
+commissions_fees = 12600
+phone_internet = 960
+supplies = 400
+
+[[docs]]
+id = "1095a-nysoh"
+type = "1095a"
+[docs.marketplace]
+marketplace_id = "NY-36-4417-2290"
+policy = "EHH-58120334"
+issuer = "Empire Harbor Health Plan"
+start = "01/01/2026"
+end = "12/31/2026"
+covered = ["taxpayer"]
+premium = 742
+slcsp = 768
+aptc = 268
+
+[expected]
+forms = ["1040", "Schedule 1", "Schedule 2", "Schedule C", "Schedule SE", "Schedule 8812", "8995", "8962", "IT-201", "IT-213", "NYC-202"]
+conditional = ["Schedule 3", "Schedule 3-A"]
+
+[expected.lines."Schedule C"]
+"1" = "118,200.00"
+"10" = "12,600.00"
+"22" = "400.00"
+"27b" = "960.00"
+"43" = "02/01/2023"
+"44a" = "38,000"
+"44c" = "6,400"
+
+[expected.lines."8962"]
+"11(a)" = "8,904.00"
+"11(b)" = "9,216.00"
+"11(f)" = "3,216.00"

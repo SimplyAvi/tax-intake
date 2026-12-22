@@ -1,0 +1,106 @@
+id = 20
+slug = "hannah-jankowski"
+name = "Hannah Jankowski"
+summary = "Ithaca science teacher, 56, with a health savings account: payroll and employer contributions on W-2 code W, her own deposit, a withdrawal for medical bills, and the age-55 catch-up on Form 8889."
+industry = "Education"
+income = ["wages"]
+situations = ["w2", "hsa"]
+filing_status = "single"
+
+[taxpayer]
+first = "Hannah"
+middle = "Rose"
+last = "Jankowski"
+ssn = "987-65-4327"
+dob = "1970-04-09"
+occupation = "High school science teacher"
+
+[address]
+street = "312 North Aurora Street"
+city = "Ithaca"
+state = "NY"
+zip = "14850"
+county = "Tompkins"
+school_district = "Ithaca City SD"
+
+[residency]
+ny = "Full year"
+nyc = "None"
+
+[facts]
+hsa_coverage = "Self-only high-deductible plan all year"
+hsa_personal_contributions = 1000
+hsa_qualified_medical = 2150
+health_coverage = "Employer high-deductible plan"
+
+[orgs.ithacacsd]
+name = "Ithaca Lakeside Central School District"
+ein = "15-5550149"
+phone = "607-555-0149"
+street = "400 Lake Street"
+city = "Ithaca"
+state = "NY"
+zip = "14850"
+
+[orgs.cayuga]
+name = "Cayuga Health Savings Trust Co"
+ein = "16-5550150"
+phone = "800-555-0150"
+street = "200 East Buffalo Street"
+city = "Ithaca"
+state = "NY"
+zip = "14850"
+
+[[docs]]
+id = "w2-ithacacsd"
+type = "w2"
+payer = "ithacacsd"
+[docs.payroll]
+gross = 71000
+k401 = 5000
+plan_code = "E"
+h414 = 2485
+hsa = 3200
+hsa_employer = 1200
+fed = 6300
+nys = 3050
+
+[[docs]]
+id = "1099sa-cayuga"
+type = "1099sa"
+payer = "cayuga"
+[docs.boxes]
+account_number = "CHS-118204"
+box1_gross_distribution = 2150
+box3_distribution_code = "1"
+box5_hsa = true
+
+[[docs]]
+id = "5498sa-cayuga"
+type = "5498sa"
+payer = "cayuga"
+[docs.boxes]
+account_number = "CHS-118204"
+box2_total_contributions = 5400
+box5_fmv = 11860
+box6_hsa = true
+
+[expected]
+forms = ["1040", "Schedule 1", "8889", "IT-201", "IT-2"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "60,315.00"
+"25a" = "6,300.00"
+
+[expected.lines."8889"]
+"1" = "Self-only"
+"2" = "1,000.00"
+"9" = "4,400.00"
+"14a" = "2,150.00"
+"15" = "2,150.00"
+
+[expected.lines."IT-201"]
+"1" = "60,315.00"
+"21" = "2,485.00"
+"72" = "3,050.00"

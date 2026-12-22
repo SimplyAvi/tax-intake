@@ -1,0 +1,107 @@
+id = 15
+slug = "nadia-petrovic"
+name = "Nadia Petrovic"
+summary = "Rochester machinist laid off in April: two W-2s, then unemployment benefits from the New York Department of Labor on a 1099-G with federal and state tax withheld."
+industry = "Manufacturing"
+income = ["wages", "unemployment"]
+situations = ["w2", "unemployment"]
+filing_status = "single"
+
+[taxpayer]
+first = "Nadia"
+last = "Petrovic"
+ssn = "987-65-4325"
+dob = "1979-04-26"
+occupation = "CNC machinist"
+
+[address]
+street = "118 Rockingham Street"
+city = "Rochester"
+state = "NY"
+zip = "14620"
+county = "Monroe"
+school_district = "Rochester City SD"
+
+[residency]
+ny = "Full year"
+nyc = "None"
+
+[facts]
+health_coverage = "Employer plan to April, then Essential Plan, then employer plan from September"
+
+[orgs.genesee]
+name = "Genesee Precision Machining Inc"
+ein = "16-5550135"
+phone = "585-555-0135"
+street = "1200 University Avenue"
+city = "Rochester"
+state = "NY"
+zip = "14607"
+
+[orgs.lakeview]
+name = "Lakeview Tool & Die LLC"
+ein = "16-5550136"
+phone = "585-555-0136"
+street = "75 Lake Avenue"
+city = "Rochester"
+state = "NY"
+zip = "14608"
+
+[orgs.nydol]
+name = "New York State Department of Labor"
+ein = "14-5550118"
+phone = "888-555-0118"
+street = "Building 12, State Office Campus"
+city = "Albany"
+state = "NY"
+zip = "12240"
+
+[[docs]]
+id = "w2-genesee"
+type = "w2"
+payer = "genesee"
+[docs.payroll]
+gross = 19800
+k401 = 800
+fed = 1450
+nys = 760
+box14a = "NYSDI 10.20"
+
+[[docs]]
+id = "w2-lakeview"
+type = "w2"
+payer = "lakeview"
+[docs.payroll]
+gross = 18400
+fed = 1380
+nys = 700
+box14a = "NYSDI 9.60"
+
+[[docs]]
+id = "1099g-nydol"
+type = "1099g"
+payer = "nydol"
+[docs.boxes]
+account_number = "UI-2026-88104471"
+box1_unemployment = 10080
+box4_federal_withheld = 1008
+box11a_state = "NY"
+box11b_state_id = "14-5550118"
+box12_state_tax = 252
+
+[expected]
+forms = ["1040", "Schedule 1", "IT-201", "IT-2"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "37,400.00"
+"25a" = "2,830.00"
+"25b" = "1,008.00"
+
+[expected.lines."Schedule 1"]
+"7" = "10,080.00"
+
+[expected.lines."IT-201"]
+"1" = "37,400.00"
+"14" = "10,080.00"
+"72" = "1,712.00"

@@ -1,0 +1,159 @@
+id = 19
+slug = "rafael-and-gina-silvestri"
+name = "Rafael and Gina Silvestri"
+summary = "Nassau County home renovation contractor and public school teacher: Schedule C with a card-processor 1099-K, section 179 on Form 4562, a SEP-IRA, quarterly estimates, and self-employment income under the MCTMT threshold."
+industry = "Construction and education"
+income = ["self_employment", "wages"]
+situations = ["gig_self_employed", "w2", "estimated_payments"]
+filing_status = "married_joint"
+
+[taxpayer]
+first = "Rafael"
+last = "Silvestri"
+ssn = "987-65-4325"
+dob = "1979-01-25"
+occupation = "Home renovation contractor"
+
+[spouse]
+first = "Gina"
+last = "Silvestri"
+ssn = "987-65-4326"
+dob = "1981-06-11"
+occupation = "Middle school teacher"
+
+[address]
+street = "1880 Hewlett Avenue"
+city = "Merrick"
+state = "NY"
+zip = "11566"
+county = "Nassau"
+school_district = "Merrick UFSD"
+
+[residency]
+ny = "Full year"
+nyc = "None"
+
+[facts]
+federal_estimated_payments = 12000
+ny_estimated_payments = 3600
+health_coverage = "Gina's employer family plan"
+
+[orgs.bellmore]
+name = "Bellmore Builders Inc"
+ein = "11-5550146"
+phone = "516-555-0146"
+street = "2700 Jerusalem Avenue"
+city = "North Bellmore"
+state = "NY"
+zip = "11710"
+
+[orgs.keystone]
+name = "Keystone Card Processing LLC"
+ein = "23-5550147"
+phone = "800-555-0147"
+street = "1500 Market Street"
+city = "Philadelphia"
+state = "PA"
+zip = "19102"
+
+[orgs.bellmoreharbor]
+name = "Bellmore Harbor Union Free School District"
+ein = "11-5550148"
+phone = "516-555-0148"
+street = "580 Winthrop Avenue"
+city = "Bellmore"
+state = "NY"
+zip = "11710"
+
+[[docs]]
+id = "1099nec-bellmore"
+type = "1099nec"
+payer = "bellmore"
+[docs.boxes]
+box1_nonemployee_compensation = 38000
+
+[[docs]]
+id = "1099k-keystone"
+type = "1099k"
+payer = "keystone"
+[docs.boxes]
+filer_is_pse = true
+payment_card = true
+account_number = "KCP-M-0412287"
+box1a_gross_amount = 64000
+box1b_card_not_present = 9800
+box2_mcc = "1520"
+box3_number_of_transactions = "118"
+
+[[docs]]
+id = "ledger-renovation"
+type = "business_ledger"
+[docs.boxes]
+business_name = "Silvestri Home Renovation"
+principal_activity = "Residential remodeling"
+business_code = "236118"
+receipts_not_on_1099 = 92000
+contract_labor = 22000
+insurance = 6800
+legal_professional = 1800
+supplies = 46500
+taxes_licenses = 1200
+phone_internet = 900
+equipment_purchases = 18500
+sep_contribution = 14500
+
+[[docs]]
+id = "mileage-log"
+type = "mileage_log"
+[docs.boxes]
+vehicle = "2022 Ram 1500"
+placed_in_service = "05/01/2022"
+business_miles_jan_jun = "6,500"
+business_miles_jul_dec = "7,500"
+commuting_miles = "0"
+other_miles = "4,000"
+total_miles = "18,000"
+
+[[docs]]
+id = "w2-bellmoreharbor"
+type = "w2"
+payer = "bellmoreharbor"
+owner = "spouse"
+[docs.payroll]
+gross = 96000
+k401 = 8000
+plan_code = "E"
+h414 = 2880
+fed = 8200
+nys = 4100
+
+[expected]
+forms = ["1040", "Schedule 1", "Schedule 2", "Schedule C", "Schedule SE", "4562", "8995", "IT-201", "IT-2"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "85,120.00"
+"25a" = "8,200.00"
+"26" = "12,000.00"
+
+[expected.lines."Schedule C"]
+"1" = "194,000.00"
+"11" = "22,000.00"
+"15" = "6,800.00"
+"17" = "1,800.00"
+"22" = "46,500.00"
+"23" = "1,200.00"
+"27b" = "900.00"
+
+[expected.lines."4562"]
+"2" = "18,500.00"
+"30(a)" = "14,000"
+
+[expected.lines."Schedule 1"]
+"16" = "14,500.00"
+
+[expected.lines."IT-201"]
+"1" = "85,120.00"
+"21" = "2,880.00"
+"72" = "4,100.00"
+"75" = "3,600.00"

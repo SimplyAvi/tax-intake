@@ -1,0 +1,128 @@
+id = 12
+slug = "ethan-and-sara-lindqvist"
+name = "Ethan and Sara Lindqvist"
+summary = "Stamford couple with a child of five: Ethan works for a Manhattan insurer three days a week and from home the rest, so New York's convenience rule counts his home days; Sara works in Connecticut."
+industry = "Insurance and pediatrics"
+income = ["wages"]
+situations = ["w2", "dependents_credits", "multi_state", "nyc_commuter"]
+filing_status = "married_joint"
+
+[taxpayer]
+first = "Ethan"
+last = "Lindqvist"
+ssn = "987-65-4324"
+dob = "1986-09-14"
+occupation = "Actuary"
+
+[spouse]
+first = "Sara"
+last = "Lindqvist"
+ssn = "987-65-4325"
+dob = "1988-02-03"
+occupation = "Pediatric nurse practitioner"
+
+[[dependents]]
+first = "Nora"
+last = "Lindqvist"
+relationship = "daughter"
+dob = "2021-04-12"
+ssn = "987-65-4326"
+months_lived_with = 12
+
+[address]
+street = "41 Ocean Drive West"
+city = "Stamford"
+state = "CT"
+zip = "06902"
+county = "Fairfield"
+
+[residency]
+ny = "Nonresident"
+nyc = "None"
+other_state_income = ["CT"]
+
+[facts]
+total_workdays = 230
+ny_office_days = 138
+home_days = 86
+outside_ny_days = 6
+health_coverage = "Ethan's employer family plan"
+
+[orgs.granary]
+name = "Granary Mutual Life Insurance Co"
+ein = "13-5550128"
+phone = "212-555-0128"
+street = "51 West 52nd Street"
+city = "New York"
+state = "NY"
+zip = "10019"
+
+[orgs.harborpoint]
+name = "Harborpoint Pediatric Associates PC"
+ein = "06-5550129"
+phone = "203-555-0129"
+street = "1 Landmark Square"
+city = "Stamford"
+state = "CT"
+zip = "06901"
+state_id = "5550129-000"
+
+[orgs.shippan]
+name = "Shippan Point Kids Club LLC"
+ein = "06-5550130"
+phone = "203-555-0130"
+street = "190 Elm Street"
+city = "Stamford"
+state = "CT"
+zip = "06902"
+
+[[docs]]
+id = "w2-granary"
+type = "w2"
+payer = "granary"
+[docs.payroll]
+gross = 168000
+k401 = 18000
+sec125 = 3000
+dcap = 5000
+health_cost = 16200
+fed = 22100
+nys = 8450
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "w2-harborpoint"
+type = "w2"
+payer = "harborpoint"
+owner = "spouse"
+[docs.payroll]
+gross = 64000
+k401 = 3000
+fed = 5900
+states = [{ code = "CT", tax = 2300 }]
+
+[[docs]]
+id = "care-shippan"
+type = "care_statement"
+payer = "shippan"
+[docs.boxes]
+care_recipient = "Nora Lindqvist"
+care_period = "January 5 to December 18, 2026"
+amount_paid = 9200
+
+[expected]
+forms = ["1040", "Schedule 8812", "2441", "IT-203", "IT-203-B", "IT-2", "CT-1040"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "203,000.00"
+"25a" = "28,000.00"
+
+[expected.lines."2441"]
+"1a provider 1" = "Shippan Point Kids Club LLC"
+"1e provider 1" = "9,200.00"
+"12" = "5,000.00"
+
+[expected.lines."IT-203"]
+"1 federal" = "203,000.00"
+"62" = "8,450.00"

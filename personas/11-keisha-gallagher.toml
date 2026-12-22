@@ -1,0 +1,67 @@
+id = 11
+slug = "keisha-gallagher"
+name = "Keisha Gallagher"
+summary = "Jersey City paralegal who works every day at a Manhattan law firm: a New York nonresident return with no New York City tax, and New Jersey's credit for tax paid to New York."
+industry = "Legal services"
+income = ["wages"]
+situations = ["w2", "multi_state", "nyc_commuter"]
+filing_status = "single"
+
+[taxpayer]
+first = "Keisha"
+middle = "Renee"
+last = "Gallagher"
+ssn = "987-65-4323"
+dob = "1995-01-17"
+occupation = "Paralegal"
+
+[address]
+street = "88 Wayne Street, Apt 3"
+city = "Jersey City"
+state = "NJ"
+zip = "07302"
+county = "Hudson"
+
+[residency]
+ny = "Nonresident"
+nyc = "None"
+
+[facts]
+total_workdays = 236
+ny_office_days = 236
+home_days = 0
+outside_ny_days = 0
+health_coverage = "Employer plan"
+
+[orgs.whitfield]
+name = "Whitfield & Crane LLP"
+ein = "13-5550127"
+phone = "212-555-0127"
+street = "One Battery Park Plaza, 18th Floor"
+city = "New York"
+state = "NY"
+zip = "10004"
+
+[[docs]]
+id = "w2-whitfield"
+type = "w2"
+payer = "whitfield"
+[docs.payroll]
+gross = 74000
+k401 = 4000
+fed = 7300
+nys = 3550
+box14a = "NYSDI 31.20"
+
+[expected]
+forms = ["1040", "IT-203", "IT-2", "NJ-1040", "Schedule NJ-COJ"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "70,000.00"
+"25a" = "7,300.00"
+
+[expected.lines."IT-203"]
+"1 federal" = "70,000.00"
+"1 New York State" = "70,000.00"
+"62" = "3,550.00"

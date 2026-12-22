@@ -1,0 +1,152 @@
+id = 7
+slug = "tomas-and-ingrid-eriksen"
+name = "Tomas and Ingrid Eriksen"
+summary = "Buffalo retirees, 72 and 69: a private pension and an IRA payout with New York tax withheld, two Social Security statements, fund dividends, and New York's $20,000 pension exclusion for each."
+industry = "Retired, manufacturing and nursing"
+income = ["pension", "ira", "social_security", "dividends"]
+situations = ["retiree", "investor", "new_2026_deductions"]
+filing_status = "married_joint"
+
+[taxpayer]
+first = "Tomas"
+last = "Eriksen"
+ssn = "987-65-4320"
+dob = "1954-03-02"
+occupation = "Retired steelworker"
+
+[spouse]
+first = "Ingrid"
+last = "Eriksen"
+ssn = "987-65-4321"
+dob = "1957-08-19"
+occupation = "Retired nurse"
+
+[address]
+street = "142 Lincoln Parkway"
+city = "Buffalo"
+state = "NY"
+zip = "14222"
+county = "Erie"
+school_district = "Buffalo City SD"
+
+[residency]
+ny = "Full year"
+nyc = "None"
+
+[facts]
+health_coverage = "Medicare for both"
+
+[orgs.lakeshore]
+name = "Lakeshore Steel Pension Trust"
+ein = "16-5550118"
+phone = "716-555-0118"
+street = "1 Seneca Tower, Suite 2200"
+city = "Buffalo"
+state = "NY"
+zip = "14203"
+state_id = "16-5550118"
+
+[orgs.niagara]
+name = "Niagara Trust IRA Custodian"
+ein = "16-5550119"
+phone = "716-555-0119"
+street = "50 Fountain Plaza"
+city = "Buffalo"
+state = "NY"
+zip = "14202"
+state_id = "16-5550119"
+
+[orgs.greatlakes]
+name = "Great Lakes Index Funds"
+ein = "23-5550120"
+phone = "800-555-0120"
+street = "100 Vanguard Way"
+city = "Valley Forge"
+state = "PA"
+zip = "19482"
+
+[[docs]]
+id = "1099r-lakeshore"
+type = "1099r"
+payer = "lakeshore"
+[docs.boxes]
+account_number = "LSPT-20417"
+box1_gross_distribution = 38400
+box2a_taxable_amount = 38400
+box4_federal_withheld = 3800
+box7a_distribution_codes = "7"
+box14_state_tax = 1200
+box15_state_id = "NY 16-5550118"
+box16_state_distribution = 38400
+
+[[docs]]
+id = "1099r-niagara-ira"
+type = "1099r"
+payer = "niagara"
+owner = "spouse"
+[docs.boxes]
+account_number = "NTI-778102"
+box1_gross_distribution = 15000
+box2a_taxable_amount = 15000
+box2b_taxable_amount_not_determined = true
+box4_federal_withheld = 1500
+box7a_distribution_codes = "7"
+box7b_ira_sep_simple = true
+box14_state_tax = 600
+box15_state_id = "NY 16-5550119"
+box16_state_distribution = 15000
+
+[[docs]]
+id = "ssa1099-tomas"
+type = "ssa1099"
+[docs.boxes]
+box3_benefits_paid = 31200
+box5_net_benefits = 31200
+claim_number = "987-65-4320A"
+
+[[docs]]
+id = "ssa1099-ingrid"
+type = "ssa1099"
+owner = "spouse"
+[docs.boxes]
+box3_benefits_paid = 19800
+box5_net_benefits = 19800
+claim_number = "987-65-4321A"
+
+[[docs]]
+id = "1099div-greatlakes"
+type = "1099div"
+payer = "greatlakes"
+[docs.boxes]
+account_number = "GLI-0034-55821"
+box1a_ordinary_dividends = 6200
+box1b_qualified_dividends = 4900
+box2a_capital_gain = 1100
+
+[expected]
+forms = ["1040", "Schedule 1-A", "Schedule B", "IT-201", "IT-1099-R"]
+conditional = []
+
+[expected.lines."1040"]
+"3a" = "4,900.00"
+"3b" = "6,200.00"
+"4a" = "15,000.00"
+"4b" = "15,000.00"
+"5a" = "38,400.00"
+"5b" = "38,400.00"
+"6a" = "51,000.00"
+"7a" = "1,100.00"
+"25b" = "5,300.00"
+
+[expected.lines."Schedule B"]
+"5 payer 1" = "Great Lakes Index Funds"
+"5 amount 1" = "6,200.00"
+"6" = "6,200.00"
+
+[expected.lines."IT-201"]
+"3" = "6,200.00"
+"7" = "1,100.00"
+"9" = "15,000.00"
+"10" = "38,400.00"
+"29" = "35,000.00"
+"72" = "1,800.00"

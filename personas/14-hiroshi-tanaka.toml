@@ -1,0 +1,87 @@
+id = 14
+slug = "hiroshi-tanaka"
+name = "Hiroshi Tanaka"
+summary = "Yonkers architect filing separately from his wife: Yonkers resident tax withheld at work, and student loan interest on a 1098-E that separate filers cannot deduct."
+industry = "Architecture"
+income = ["wages"]
+situations = ["w2", "education", "yonkers_resident"]
+filing_status = "married_separate"
+
+[taxpayer]
+first = "Hiroshi"
+last = "Tanaka"
+ssn = "987-65-4324"
+dob = "1989-12-11"
+occupation = "Architect"
+
+[address]
+street = "640 Palisade Avenue, Apt 7"
+city = "Yonkers"
+state = "NY"
+zip = "10703"
+county = "Westchester"
+school_district = "Yonkers City SD"
+
+[residency]
+ny = "Full year"
+nyc = "None"
+yonkers = "Full year"
+
+[facts]
+mfs_spouse_name = "Keiko Tanaka"
+mfs_spouse_ssn = "987-65-4325"
+health_coverage = "Employer plan"
+
+[orgs.hudsonridge]
+name = "Hudson Ridge Architects PC"
+ein = "13-5550133"
+phone = "212-555-0133"
+street = "330 West 34th Street, 9th Floor"
+city = "New York"
+state = "NY"
+zip = "10001"
+
+[orgs.clearwater]
+name = "Clearwater Student Loan Servicing"
+ein = "31-5550134"
+phone = "888-555-0134"
+street = "600 Vine Street"
+city = "Cincinnati"
+state = "OH"
+zip = "45202"
+
+[[docs]]
+id = "w2-hudsonridge"
+type = "w2"
+payer = "hudsonridge"
+[docs.payroll]
+gross = 104000
+k401 = 6000
+health_cost = 7400
+fed = 14200
+nys = 5050
+local = 845
+locality = "YONKERS"
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "1098e-clearwater"
+type = "1098e"
+payer = "clearwater"
+[docs.boxes]
+account_number = "CW-4471-0098"
+box1_student_loan_interest = 2900
+
+[expected]
+forms = ["1040", "IT-201", "IT-2"]
+conditional = []
+not_routed = ["1098e-clearwater"]
+
+[expected.lines."1040"]
+"1a" = "98,000.00"
+"25a" = "14,200.00"
+
+[expected.lines."IT-201"]
+"1" = "98,000.00"
+"72" = "5,050.00"
+"74" = "845.00"

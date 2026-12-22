@@ -1,0 +1,97 @@
+id = 17
+slug = "rosa-delgado"
+name = "Rosa Delgado"
+summary = "Astoria restaurant server: a 2026 W-2 with tip code TP and occupation code in box 14b, catering work on a 1099-NEC with cash tips in box 1b, the new tips deduction, and New York's matching tips subtraction."
+industry = "Restaurants"
+income = ["wages", "tips", "self_employment"]
+situations = ["w2", "gig_self_employed", "nyc_freelancer", "nyc_resident", "new_2026_deductions"]
+filing_status = "single"
+
+[taxpayer]
+first = "Rosa"
+middle = "Maria"
+last = "Delgado"
+ssn = "987-65-4320"
+dob = "1997-07-07"
+occupation = "Restaurant server"
+
+[address]
+street = "23-15 31st Street, Apt 2"
+city = "Astoria"
+state = "NY"
+zip = "11105"
+county = "Queens"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+business_in_nyc = true
+health_coverage = "Essential Plan"
+
+[orgs.calderone]
+name = "Trattoria Calderone LLC"
+ein = "11-5550141"
+phone = "718-555-0141"
+street = "30-12 Ditmars Boulevard"
+city = "Astoria"
+state = "NY"
+zip = "11105"
+
+[orgs.bayside]
+name = "Bayside Events Catering Inc"
+ein = "11-5550142"
+phone = "718-555-0142"
+street = "212-40 26th Avenue"
+city = "Bayside"
+state = "NY"
+zip = "11360"
+
+[[docs]]
+id = "w2-calderone"
+type = "w2"
+payer = "calderone"
+[docs.payroll]
+gross = 46000
+tips = 24000
+tp = 24000
+ttoc = "102"
+fed = 3100
+nys = 2050
+local = 1480
+locality = "NYC"
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "1099nec-bayside"
+type = "1099nec"
+payer = "bayside"
+[docs.boxes]
+box1_nonemployee_compensation = 4700
+box1b_cash_tips = 900
+box1c_ttoc = "102"
+
+[expected]
+forms = ["1040", "Schedule 1", "Schedule 1-A", "Schedule 2", "Schedule C", "Schedule SE", "8995", "IT-201", "IT-2", "IT-225"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "46,000.00"
+"25a" = "3,100.00"
+
+[expected.lines."Schedule 1-A"]
+"4a(i)" = "Trattoria Calderone LLC"
+"4a(ii)" = "11-5550141"
+"4a(iii)" = "24,000.00"
+"6a(vi)" = "11-5550142"
+"6a(vii)" = "900.00"
+
+[expected.lines."Schedule C"]
+"1" = "4,700.00"
+
+[expected.lines."IT-201"]
+"1" = "46,000.00"
+"72" = "2,050.00"
+"73" = "1,480.00"

@@ -1,0 +1,141 @@
+id = 25
+slug = "henry-and-ruth-van-dusen"
+name = "Henry and Ruth Van Dusen"
+summary = "Jefferson County dairy farmers: Schedule F from the farm's own books, a Farm Service Agency 1099-G for program payments, Ruth's school district W-2 with 414(h), and New York's refundable farmers' school tax credit."
+industry = "Dairy farming"
+income = ["farm", "wages"]
+situations = ["farm", "w2"]
+filing_status = "married_joint"
+
+[taxpayer]
+first = "Henry"
+last = "Van Dusen"
+ssn = "987-65-4322"
+dob = "1968-10-17"
+occupation = "Dairy farmer"
+
+[spouse]
+first = "Ruth"
+last = "Van Dusen"
+ssn = "987-65-4323"
+dob = "1971-04-04"
+occupation = "School cafeteria manager and farm partner"
+
+[address]
+street = "21448 County Route 47"
+city = "Carthage"
+state = "NY"
+zip = "13619"
+county = "Jefferson"
+school_district = "Carthage CSD"
+
+[residency]
+ny = "Full year"
+nyc = "None"
+
+[facts]
+milk_buyer = "Seaway Valley Dairy Processors LLC (not a cooperative)"
+ag_coop_patron = false
+farm_assets_placed_in_service_2026 = false
+health_coverage = "Ruth's employer family plan"
+
+[orgs.fsa]
+name = "Farm Service Agency, Jefferson County Office"
+ein = "53-5550147"
+phone = "315-555-0158"
+street = "21168 State Route 232"
+city = "Watertown"
+state = "NY"
+zip = "13601"
+
+[orgs.blackriver]
+name = "Black River Valley Central School District"
+ein = "15-5550159"
+phone = "315-555-0159"
+street = "36500 State Route 26"
+city = "Carthage"
+state = "NY"
+zip = "13619"
+
+[[docs]]
+id = "ledger-farm"
+type = "farm_ledger"
+[docs.boxes]
+farm_name = "Van Dusen Hillside Dairy"
+principal_product = "Milk"
+business_code = "112120"
+sales_raised = 412000
+custom_hire_income = 8500
+chemicals = 6200
+feed = 168000
+fertilizers = 21000
+freight = 4200
+fuel = 18400
+insurance = 9600
+labor_hired = 58000
+repairs = 24800
+seeds = 14500
+supplies = 9800
+taxes = 18700
+utilities = 11200
+veterinary = 15400
+depreciation = 38000
+school_taxes_paid = 12400
+qualified_acres = "480"
+
+[[docs]]
+id = "1099g-fsa"
+type = "1099g"
+payer = "fsa"
+[docs.boxes]
+account_number = "FSA-36045-0177"
+box7_agriculture_payments = 14600
+
+[[docs]]
+id = "w2-blackriver"
+type = "w2"
+payer = "blackriver"
+owner = "spouse"
+[docs.payroll]
+gross = 24800
+h414 = 744
+fed = 1100
+nys = 820
+
+[expected]
+forms = ["1040", "Schedule 1", "Schedule 2", "Schedule F", "Schedule SE", "8995", "IT-201", "IT-2", "IT-201-ATT", "IT-217"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "24,056.00"
+"25a" = "1,100.00"
+
+[expected.lines."Schedule F"]
+"A" = "Milk"
+"B" = "112120"
+"2" = "412,000.00"
+"4a" = "14,600.00"
+"4b" = "14,600.00"
+"7" = "8,500.00"
+"11" = "6,200.00"
+"14" = "38,000.00"
+"16" = "168,000.00"
+"17" = "21,000.00"
+"18" = "4,200.00"
+"19" = "18,400.00"
+"20" = "9,600.00"
+"22" = "58,000.00"
+"25" = "24,800.00"
+"26" = "14,500.00"
+"28" = "9,800.00"
+"29" = "18,700.00"
+"30" = "11,200.00"
+"31" = "15,400.00"
+
+[expected.lines."IT-201"]
+"1" = "24,056.00"
+"21" = "744.00"
+"72" = "820.00"
+
+[expected.lines."IT-217"]
+"10" = "12,400.00"

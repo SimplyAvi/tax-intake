@@ -1,0 +1,126 @@
+id = 2
+slug = "james-brennan"
+name = "James Brennan"
+summary = "Brooklyn software engineer with stock units: the 1099-B shows a $0 basis for vested shares he sold, fixed on Form 8949 with code B."
+industry = "Software"
+income = ["wages", "interest", "capital_gains"]
+situations = ["w2", "investor", "nyc_resident"]
+filing_status = "single"
+
+[taxpayer]
+first = "James"
+middle = "Patrick"
+last = "Brennan"
+ssn = "987-65-4326"
+dob = "1993-03-29"
+occupation = "Software engineer"
+
+[address]
+street = "418 Prospect Place, Apt 2"
+city = "Brooklyn"
+state = "NY"
+zip = "11238"
+county = "Kings"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+rsu_basis_adjustment = 13684
+health_coverage = "Employer plan"
+
+[orgs.kestrel]
+name = "Kestrel Data Systems Inc"
+ein = "46-5550108"
+phone = "212-555-0108"
+street = "11 Madison Avenue, 20th Floor"
+city = "New York"
+state = "NY"
+zip = "10010"
+
+[orgs.lantern]
+name = "Lantern Online Bank NA"
+ein = "88-5550109"
+phone = "877-555-0109"
+street = "2200 Market Street"
+city = "Wilmington"
+state = "DE"
+zip = "19801"
+
+[orgs.orchard]
+name = "Orchard Row Brokerage LLC"
+ein = "36-5550110"
+phone = "800-555-0110"
+street = "77 West Wacker Drive"
+city = "Chicago"
+state = "IL"
+zip = "60601"
+
+[[docs]]
+id = "w2-kestrel"
+type = "w2"
+payer = "kestrel"
+[docs.payroll]
+gross = 196000
+k401 = 24500
+health_cost = 9800
+fed = 34200
+nys = 9300
+local = 5900
+locality = "NYC"
+box14a = "RSU 13,684.00\nNYSDI 31.20"
+control = "KDS-22871"
+
+[[docs]]
+id = "1099int-lantern"
+type = "1099int"
+payer = "lantern"
+[docs.boxes]
+account_number = "LOB-5531907"
+box1_interest_income = 1240
+
+[[docs]]
+id = "1099b-orchard"
+type = "1099b"
+payer = "orchard"
+[docs.boxes]
+account_number = "ORB-60412278"
+form_8949_box = "A"
+box1a_description = "110 SH KESTREL DATA SYSTEMS INC"
+box1b_date_acquired = "03/16/2026"
+box1c_date_sold = "06/18/2026"
+box1d_proceeds = 14520
+box1e_cost_basis = "0.00"
+box2_short_term = true
+box12_basis_reported = true
+
+[expected]
+forms = ["1040", "Schedule D", "8949", "IT-201", "IT-2"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "171,500.00"
+"2b" = "1,240.00"
+"25a" = "34,200.00"
+
+[expected.lines."8949"]
+"A1(a)" = "110 SH KESTREL DATA SYSTEMS INC"
+"A1(b)" = "03/16/2026"
+"A1(c)" = "06/18/2026"
+"A1(d)" = "14,520.00"
+"A1(e)" = "0.00"
+"A1(f)" = "B"
+"A1(g)" = "-13,684.00"
+
+[expected.lines."Schedule D"]
+"1b(d)" = "14,520.00"
+"1b(e)" = "0.00"
+"1b(g)" = "-13,684.00"
+
+[expected.lines."IT-201"]
+"1" = "171,500.00"
+"2" = "1,240.00"
+"72" = "9,300.00"
+"73" = "5,900.00"

@@ -1,0 +1,117 @@
+id = 8
+slug = "daniel-marchetti"
+name = "Daniel Marchetti"
+summary = "Staten Island union electrician who rents out the second unit of his two-family house: one 1098 split between Schedule A and Schedule E."
+industry = "Construction trades"
+income = ["wages", "rental"]
+situations = ["w2", "landlord", "mortgage", "nyc_resident"]
+filing_status = "single"
+
+[taxpayer]
+first = "Daniel"
+middle = "Joseph"
+last = "Marchetti"
+ssn = "987-65-4328"
+dob = "1982-12-05"
+occupation = "Electrician"
+
+[address]
+street = "56 Delafield Place, Unit 1"
+city = "Staten Island"
+state = "NY"
+zip = "10310"
+county = "Richmond"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+rental_share_percent = 40
+health_coverage = "Union health plan"
+
+[orgs.harborline]
+name = "Harborline Electrical Contractors Inc"
+ein = "13-5550121"
+phone = "718-555-0121"
+street = "2900 Richmond Terrace"
+city = "Staten Island"
+state = "NY"
+zip = "10303"
+
+[orgs.narrows]
+name = "Narrows Federal Savings Bank"
+ein = "13-5550122"
+phone = "718-555-0122"
+street = "8700 Fourth Avenue"
+city = "Brooklyn"
+state = "NY"
+zip = "11209"
+
+[[docs]]
+id = "w2-harborline"
+type = "w2"
+payer = "harborline"
+[docs.payroll]
+gross = 118000
+k401 = 6000
+fed = 14800
+nys = 5850
+local = 3900
+locality = "NYC"
+box14a = "NYSDI 31.20\nUNION DUES 1,420.00"
+
+[[docs]]
+id = "1098-narrows"
+type = "1098"
+payer = "narrows"
+use = { kind = "mixed", rental_share = 40 }
+[docs.boxes]
+account_number = "NFS-310-22871"
+box1_mortgage_interest = 18000
+box2_outstanding_principal = 512000
+box3_origination_date = "06/03/2019"
+box7_same_address = true
+box9_number_of_properties = "1"
+box10_other = "REAL ESTATE TAX 9,600.00"
+
+[[docs]]
+id = "rent-unit2"
+type = "rent_ledger"
+[docs.boxes]
+property_address = "56 Delafield Place, Unit 2, Staten Island, NY 10310"
+rented_days = "365"
+personal_days = "0"
+rents_received = 33600
+insurance = 1200
+repairs = 1850
+depreciation = 4364
+
+[expected]
+forms = ["1040", "Schedule 1", "Schedule A", "Schedule E", "IT-201", "IT-2", "IT-196"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "112,000.00"
+"25a" = "14,800.00"
+
+[expected.lines."Schedule E"]
+"1a" = "56 Delafield Place, Unit 2, Staten Island, NY 10310"
+"2 fair rental days" = "365"
+"3" = "33,600.00"
+"9" = "1,200.00"
+"12" = "7,200.00"
+"14" = "1,850.00"
+"16" = "3,840.00"
+"18" = "4,364.00"
+
+[expected.lines."Schedule A"]
+"5a" = "9,750.00"
+"5b" = "5,760.00"
+"8a" = "10,800.00"
+
+[expected.lines."IT-201"]
+"1" = "112,000.00"
+"72" = "5,850.00"
+"73" = "3,900.00"

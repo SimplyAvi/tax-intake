@@ -1,0 +1,118 @@
+id = 9
+slug = "olivia-fontaine"
+name = "Olivia Fontaine"
+summary = "Manhattan marketing director who rents out a condo she owns in Hoboken: Schedule E, a New Jersey nonresident return, and New York's credit for tax paid to New Jersey."
+industry = "Media and marketing"
+income = ["wages", "rental"]
+situations = ["w2", "landlord", "multi_state", "nyc_resident"]
+filing_status = "single"
+
+[taxpayer]
+first = "Olivia"
+middle = "Claire"
+last = "Fontaine"
+ssn = "987-65-4329"
+dob = "1984-06-30"
+occupation = "Marketing director"
+
+[address]
+street = "301 West 57th Street, Apt 22B"
+city = "New York"
+state = "NY"
+zip = "10019"
+county = "New York"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+other_state_income = ["NJ"]
+
+[facts]
+health_coverage = "Employer plan"
+
+[orgs.meridian]
+name = "Meridian Street Media Group LLC"
+ein = "13-5550123"
+phone = "212-555-0123"
+street = "1290 Avenue of the Americas"
+city = "New York"
+state = "NY"
+zip = "10104"
+
+[orgs.palisade]
+name = "Palisade Home Loans Inc"
+ein = "22-5550124"
+phone = "201-555-0124"
+street = "30 Montgomery Street"
+city = "Jersey City"
+state = "NJ"
+zip = "07302"
+
+[[docs]]
+id = "w2-meridian"
+type = "w2"
+payer = "meridian"
+[docs.payroll]
+gross = 182000
+k401 = 23000
+sec125 = 4200
+health_cost = 12600
+fed = 30500
+nys = 9250
+local = 6050
+locality = "NYC"
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "1098-palisade"
+type = "1098"
+payer = "palisade"
+use = { kind = "rental" }
+[docs.boxes]
+account_number = "PHL-7710395"
+box1_mortgage_interest = 11800
+box2_outstanding_principal = 389000
+box3_origination_date = "04/22/2020"
+box7_same_address = false
+box8_property_address = "1100 Hudson St, Unit 5B, Hoboken, NJ 07030"
+box9_number_of_properties = "1"
+box10_other = "REAL ESTATE TAX 7,900.00"
+
+[[docs]]
+id = "rent-hoboken"
+type = "rent_ledger"
+[docs.boxes]
+property_address = "1100 Hudson St, Unit 5B, Hoboken, NJ 07030"
+rented_days = "365"
+personal_days = "0"
+rents_received = 42000
+insurance = 900
+management_fees = 2300
+repairs = 1200
+hoa_fees = 6600
+depreciation = 7600
+
+[expected]
+forms = ["1040", "Schedule 1", "Schedule E", "IT-201", "IT-2", "IT-112-R", "NJ-1040NR"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "154,800.00"
+"25a" = "30,500.00"
+
+[expected.lines."Schedule E"]
+"1a" = "1100 Hudson St, Unit 5B, Hoboken, NJ 07030"
+"3" = "42,000.00"
+"9" = "900.00"
+"11" = "2,300.00"
+"12" = "11,800.00"
+"14" = "1,200.00"
+"16" = "7,900.00"
+"18" = "7,600.00"
+"19" = "6,600.00"
+
+[expected.lines."IT-201"]
+"1" = "154,800.00"
+"72" = "9,250.00"
+"73" = "6,050.00"

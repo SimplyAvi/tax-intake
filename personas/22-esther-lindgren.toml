@@ -1,0 +1,72 @@
+id = 22
+slug = "esther-lindgren"
+name = "Esther Lindgren"
+summary = "Bronx retired garment worker, 74, renting a rent-frozen apartment: too little income to file a federal return, but she claims New York's real property tax credit and New York City's school tax credit on their own."
+industry = "Retired, garment manufacturing"
+income = ["social_security", "pension"]
+situations = ["retiree", "nyc_resident", "renter_credit"]
+filing_status = "single"
+
+[taxpayer]
+first = "Esther"
+last = "Lindgren"
+ssn = "987-65-4329"
+dob = "1952-02-28"
+occupation = "Retired sewing machine operator"
+
+[address]
+street = "2830 Kingsbridge Terrace, Apt 3G"
+city = "Bronx"
+state = "NY"
+zip = "10463"
+county = "Bronx"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+rent_monthly = 440
+rent_paid_year = 5280
+months_at_residence = 12
+rent_scrie = true
+no_federal_return = true
+health_coverage = "Medicare and Medicaid"
+
+[orgs.garment]
+name = "Garment Trades Retirement Fund"
+ein = "13-5550152"
+phone = "212-555-0152"
+street = "275 Seventh Avenue"
+city = "New York"
+state = "NY"
+zip = "10001"
+
+[[docs]]
+id = "ssa1099"
+type = "ssa1099"
+[docs.boxes]
+box3_benefits_paid = 15600
+box5_net_benefits = 15600
+claim_number = "987-65-4329A"
+
+[[docs]]
+id = "1099r-garment"
+type = "1099r"
+payer = "garment"
+[docs.boxes]
+account_number = "GTRF-104472"
+box1_gross_distribution = 2100
+box2a_taxable_amount = 2100
+box7a_distribution_codes = "7"
+
+[expected]
+forms = ["IT-214", "NYC-210"]
+conditional = []
+
+[expected.lines."IT-214"]
+"11" = "5,280.00"
+
+[expected.lines."NYC-210"]
+"2" = "12"

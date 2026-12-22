@@ -1,0 +1,128 @@
+id = 24
+slug = "kwame-mensah"
+name = "Kwame Mensah"
+summary = "Harlem emergency physician who also moonlights at an urgent care: a W-2 over the additional Medicare threshold, a 1099-NEC for a specified service business on Form 8995-A, and a backdoor Roth conversion on Form 8606."
+industry = "Medicine"
+income = ["wages", "self_employment", "ira"]
+situations = ["w2", "gig_self_employed", "nyc_freelancer", "nyc_resident"]
+filing_status = "single"
+
+[taxpayer]
+first = "Kwame"
+last = "Mensah"
+ssn = "987-65-4321"
+dob = "1984-02-02"
+occupation = "Emergency physician"
+
+[address]
+street = "2280 Frederick Douglass Boulevard, Apt 14C"
+city = "New York"
+state = "NY"
+zip = "10027"
+county = "New York"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+ira_nondeductible_contribution = 7500
+ira_basis_prior = 0
+ira_value_year_end = 0
+roth_conversion = true
+business_in_nyc = true
+business_is_sstb = true
+health_coverage = "Employer plan"
+
+[orgs.riverside]
+name = "Riverside Metropolitan Hospital Center"
+ein = "13-5550155"
+phone = "212-555-0155"
+street = "1000 Tenth Avenue"
+city = "New York"
+state = "NY"
+zip = "10019"
+
+[orgs.lenox]
+name = "Lenox Urgent Care Associates PLLC"
+ein = "13-5550156"
+phone = "212-555-0156"
+street = "136 Lenox Avenue"
+city = "New York"
+state = "NY"
+zip = "10026"
+
+[orgs.bluestem]
+name = "Bluestem IRA Services Co"
+ein = "41-5550157"
+phone = "800-555-0157"
+street = "80 South Eighth Street"
+city = "Minneapolis"
+state = "MN"
+zip = "55402"
+
+[[docs]]
+id = "w2-riverside"
+type = "w2"
+payer = "riverside"
+[docs.payroll]
+gross = 235000
+k401 = 24500
+plan_code = "E"
+sec125 = 3600
+health_cost = 13800
+fed = 46500
+nys = 12300
+local = 7900
+locality = "NYC"
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "1099nec-lenox"
+type = "1099nec"
+payer = "lenox"
+[docs.boxes]
+box1_nonemployee_compensation = 48000
+
+[[docs]]
+id = "1099r-bluestem"
+type = "1099r"
+payer = "bluestem"
+[docs.boxes]
+account_number = "BIS-IRA-330871"
+box1_gross_distribution = 7512.40
+box2a_taxable_amount = 7512.40
+box2b_taxable_amount_not_determined = true
+box7a_distribution_codes = "2"
+box7b_ira_sep_simple = true
+
+[expected]
+forms = ["1040", "Schedule 1", "Schedule 2", "Schedule C", "Schedule A", "Schedule SE", "8995-A", "8959", "8606", "IT-201", "IT-2"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "206,900.00"
+"4a" = "7,512.40"
+"25a" = "46,500.00"
+
+[expected.lines."8606"]
+"1" = "7,500.00"
+"2" = "0.00"
+"6" = "0.00"
+"8" = "7,512.40"
+
+[expected.lines."8959"]
+"1" = "231,400.00"
+"19" = "3,637.90"
+
+[expected.lines."Schedule A"]
+"5a" = "20,200.00"
+
+[expected.lines."Schedule C"]
+"1" = "48,000.00"
+
+[expected.lines."IT-201"]
+"1" = "206,900.00"
+"72" = "12,300.00"
+"73" = "7,900.00"

@@ -1,0 +1,189 @@
+id = 3
+slug = "priya-and-arjun-chowdhury"
+name = "Priya and Arjun Chowdhury"
+summary = "Queens nurse and teacher with children of two and seven: dependent care benefits on a W-2, two care providers, a condo mortgage, and itemized deductions on both returns."
+industry = "Health care and education"
+income = ["wages"]
+situations = ["w2", "dependents_credits", "mortgage", "nyc_resident"]
+filing_status = "married_joint"
+
+[taxpayer]
+first = "Priya"
+last = "Chowdhury"
+ssn = "987-65-4320"
+dob = "1989-07-12"
+occupation = "ICU nurse"
+
+[spouse]
+first = "Arjun"
+last = "Chowdhury"
+ssn = "987-65-4321"
+dob = "1987-01-30"
+occupation = "Teacher"
+
+[[dependents]]
+first = "Rohan"
+last = "Chowdhury"
+relationship = "son"
+dob = "2024-02-11"
+ssn = "987-65-4322"
+months_lived_with = 12
+
+[[dependents]]
+first = "Anika"
+last = "Chowdhury"
+relationship = "daughter"
+dob = "2019-09-03"
+ssn = "987-65-4323"
+months_lived_with = 12
+
+[address]
+street = "108-20 71st Avenue, Apt 6D"
+city = "Forest Hills"
+state = "NY"
+zip = "11375"
+county = "Queens"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+charity_cash = 2400
+health_coverage = "Priya's employer family plan"
+
+[orgs.flushing]
+name = "Flushing Bay Medical Center"
+ein = "11-5550111"
+phone = "718-555-0111"
+street = "45-10 Main Street"
+city = "Flushing"
+state = "NY"
+zip = "11355"
+
+[orgs.eastview]
+name = "Eastview Charter School"
+ein = "20-5550112"
+phone = "718-555-0112"
+street = "62-15 Woodhaven Boulevard"
+city = "Rego Park"
+state = "NY"
+zip = "11374"
+
+[orgs.northbridge]
+name = "Northbridge Mortgage Corp"
+ein = "52-5550113"
+phone = "800-555-0113"
+street = "1500 Broadway"
+city = "New York"
+state = "NY"
+zip = "10036"
+
+[orgs.littlemaple]
+name = "Little Maple Early Learning Center"
+ein = "27-5550114"
+phone = "718-555-0114"
+street = "70-30 Austin Street"
+city = "Forest Hills"
+state = "NY"
+zip = "11375"
+
+[orgs.afterschool]
+name = "Austin Street After-School Program Inc"
+ein = "83-5550115"
+phone = "718-555-0115"
+street = "71-11 Austin Street"
+city = "Forest Hills"
+state = "NY"
+zip = "11375"
+
+[[docs]]
+id = "w2-flushing"
+type = "w2"
+payer = "flushing"
+[docs.payroll]
+gross = 128000
+k401 = 12000
+plan_code = "E"
+sec125 = 3600
+dcap = 7500
+health_cost = 18400
+fed = 13100
+nys = 5900
+local = 3950
+locality = "NYC"
+box14a = "NYSDI 31.20"
+control = "FBMC-80211"
+
+[[docs]]
+id = "w2-eastview"
+type = "w2"
+payer = "eastview"
+owner = "spouse"
+[docs.payroll]
+gross = 92000
+k401 = 6000
+plan_code = "E"
+fed = 7400
+nys = 4300
+local = 2950
+locality = "NYC"
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "1098-northbridge"
+type = "1098"
+payer = "northbridge"
+[docs.boxes]
+account_number = "NBM-4400918"
+box1_mortgage_interest = 21400
+box2_outstanding_principal = 618000
+box3_origination_date = "08/19/2021"
+box7_same_address = true
+box9_number_of_properties = "1"
+box10_other = "REAL ESTATE TAX 7,800.00"
+
+[[docs]]
+id = "care-littlemaple"
+type = "care_statement"
+payer = "littlemaple"
+[docs.boxes]
+care_recipient = "Rohan Chowdhury"
+care_period = "January 1 to December 31, 2026"
+amount_paid = 21600
+
+[[docs]]
+id = "care-afterschool"
+type = "care_statement"
+payer = "afterschool"
+[docs.boxes]
+care_recipient = "Anika Chowdhury"
+care_period = "January 1 to June 26 and September 9 to December 18, 2026"
+amount_paid = 5200
+
+[expected]
+forms = ["1040", "Schedule A", "Schedule 8812", "2441", "IT-201", "IT-2", "IT-196", "IT-213", "IT-216"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "190,900.00"
+"25a" = "20,500.00"
+
+[expected.lines."Schedule A"]
+"5a" = "17,100.00"
+"5b" = "7,800.00"
+"8a" = "21,400.00"
+"11" = "2,400.00"
+
+[expected.lines."2441"]
+"1a provider 1" = "Little Maple Early Learning Center"
+"1e provider 1" = "21,600.00"
+"1a provider 2" = "Austin Street After-School Program Inc"
+"1e provider 2" = "5,200.00"
+"12" = "7,500.00"
+
+[expected.lines."IT-201"]
+"1" = "190,900.00"
+"72" = "10,200.00"
+"73" = "6,900.00"

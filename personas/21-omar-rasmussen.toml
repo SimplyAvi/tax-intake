@@ -1,0 +1,94 @@
+id = 21
+slug = "omar-rasmussen"
+name = "Omar Rasmussen"
+summary = "Bronx pharmacy cashier who resells vintage clothing online: sales under the 1099-K threshold, so no form arrives, but every sale is still reported on Schedule C with cost of goods sold."
+industry = "Retail and online resale"
+income = ["wages", "self_employment"]
+situations = ["w2", "gig_self_employed", "nyc_freelancer", "nyc_resident"]
+filing_status = "single"
+
+[taxpayer]
+first = "Omar"
+last = "Rasmussen"
+ssn = "987-65-4328"
+dob = "2000-09-21"
+occupation = "Pharmacy cashier and online reseller"
+
+[address]
+street = "2385 Valentine Avenue, Apt 5B"
+city = "Bronx"
+state = "NY"
+zip = "10458"
+county = "Bronx"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+online_sales_orders = 150
+no_1099k_received = true
+business_in_nyc = true
+health_coverage = "Essential Plan"
+
+[orgs.fordham]
+name = "Fordham Road Pharmacy Inc"
+ein = "13-5550151"
+phone = "718-555-0151"
+street = "410 East Fordham Road"
+city = "Bronx"
+state = "NY"
+zip = "10458"
+
+[[docs]]
+id = "w2-fordham"
+type = "w2"
+payer = "fordham"
+[docs.payroll]
+gross = 18600
+fed = 620
+nys = 610
+local = 430
+locality = "NYC"
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "ledger-vintage"
+type = "business_ledger"
+[docs.boxes]
+business_name = "Second Spin Vintage"
+principal_activity = "Online resale of used clothing"
+business_code = "454110"
+receipts_not_on_1099 = 16400
+returns_allowances = 300
+inventory_begin = 2800
+purchases = 7200
+inventory_end = 3100
+commissions_fees = 1640
+supplies = 1780
+software_subscriptions = 240
+
+[expected]
+forms = ["1040", "Schedule 1", "Schedule 2", "Schedule C", "Schedule SE", "8995", "IT-201", "IT-2"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "18,600.00"
+"25a" = "620.00"
+
+[expected.lines."Schedule C"]
+"C" = "Second Spin Vintage"
+"1" = "16,400.00"
+"2" = "300.00"
+"10" = "1,640.00"
+"22" = "1,780.00"
+"27b" = "240.00"
+"35" = "2,800.00"
+"36" = "7,200.00"
+"41" = "3,100.00"
+
+[expected.lines."IT-201"]
+"1" = "18,600.00"
+"72" = "610.00"
+"73" = "430.00"

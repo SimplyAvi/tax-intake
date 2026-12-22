@@ -1,0 +1,98 @@
+id = 6
+slug = "grace-okonkwo"
+name = "Grace Okonkwo"
+summary = "Albany retired teacher, 68: a New York public pension that New York does not tax, Social Security, bank interest, and the new senior deduction."
+industry = "Retired, public education"
+income = ["pension", "social_security", "interest"]
+situations = ["retiree", "new_2026_deductions"]
+filing_status = "single"
+
+[taxpayer]
+first = "Grace"
+middle = "Adaeze"
+last = "Okonkwo"
+ssn = "987-65-4327"
+dob = "1958-05-21"
+occupation = "Retired teacher"
+
+[address]
+street = "27 Westerlo Street"
+city = "Albany"
+state = "NY"
+zip = "12202"
+county = "Albany"
+school_district = "Albany City SD"
+
+[residency]
+ny = "Full year"
+nyc = "None"
+
+[facts]
+health_coverage = "Medicare and a retiree plan"
+
+[orgs.cdtrp]
+name = "Capital District Teachers' Retirement Plan"
+ein = "14-5550116"
+phone = "518-555-0116"
+street = "10 Corporate Woods Boulevard"
+city = "Albany"
+state = "NY"
+zip = "12211"
+
+[orgs.hudsonmohawk]
+name = "Hudson Mohawk Savings Bank"
+ein = "14-5550117"
+phone = "518-555-0117"
+street = "400 Broadway"
+city = "Albany"
+state = "NY"
+zip = "12207"
+
+[[docs]]
+id = "1099r-cdtrp"
+type = "1099r"
+payer = "cdtrp"
+use = { kind = "ny_public_pension" }
+[docs.boxes]
+account_number = "TR-0088142"
+box1_gross_distribution = 46800
+box2a_taxable_amount = 46800
+box4_federal_withheld = 3900
+box7a_distribution_codes = "7"
+
+[[docs]]
+id = "ssa1099"
+type = "ssa1099"
+[docs.boxes]
+box3_benefits_paid = 21600
+box5_net_benefits = 21600
+claim_number = "987-65-4327A"
+
+[[docs]]
+id = "1099int-hudsonmohawk"
+type = "1099int"
+payer = "hudsonmohawk"
+[docs.boxes]
+account_number = "HMS-1180-447"
+box1_interest_income = 2180
+
+[expected]
+forms = ["1040", "Schedule 1-A", "Schedule B", "IT-201"]
+conditional = []
+
+[expected.lines."1040"]
+"2b" = "2,180.00"
+"5a" = "46,800.00"
+"5b" = "46,800.00"
+"6a" = "21,600.00"
+"25b" = "3,900.00"
+
+[expected.lines."Schedule B"]
+"1 payer 1" = "Hudson Mohawk Savings Bank"
+"1 amount 1" = "2,180.00"
+"2" = "2,180.00"
+
+[expected.lines."IT-201"]
+"2" = "2,180.00"
+"10" = "46,800.00"
+"26" = "46,800.00"

@@ -1,0 +1,89 @@
+id = 13
+slug = "sofia-quintero"
+name = "Sofia Quintero"
+summary = "Store manager who moved from Philadelphia to Brooklyn in July: two W-2s from two states, a part-year New York return with part-year New York City tax, and a Pennsylvania return."
+industry = "Retail"
+income = ["wages"]
+situations = ["w2", "multi_state", "nyc_part_year"]
+filing_status = "single"
+
+[taxpayer]
+first = "Sofia"
+middle = "Isabel"
+last = "Quintero"
+ssn = "987-65-4327"
+dob = "1990-11-02"
+occupation = "Store manager"
+
+[address]
+street = "583 Union Street, Apt 2R"
+city = "Brooklyn"
+state = "NY"
+zip = "11215"
+county = "Kings"
+school_district = "New York City"
+
+[residency]
+ny = "Part year"
+nyc = "Part year"
+moved_into_ny = "2026-07-12"
+moved_into_nyc = "2026-07-12"
+prior_state = "PA"
+
+[facts]
+health_coverage = "Employer plans at both jobs"
+
+[orgs.libertybell]
+name = "Liberty Bell Outfitters Inc"
+ein = "23-5550131"
+phone = "215-555-0131"
+street = "1625 Chestnut Street"
+city = "Philadelphia"
+state = "PA"
+zip = "19103"
+state_id = "5550131"
+
+[orgs.fulton]
+name = "Fulton Street Goods Co"
+ein = "11-5550132"
+phone = "718-555-0132"
+street = "415 Fulton Street"
+city = "Brooklyn"
+state = "NY"
+zip = "11201"
+
+[[docs]]
+id = "w2-libertybell"
+type = "w2"
+payer = "libertybell"
+[docs.payroll]
+gross = 31500
+fed = 2450
+states = [{ code = "PA", tax = 967.05 }]
+local = 1178.10
+locality = "PHILADELPHIA"
+
+[[docs]]
+id = "w2-fulton"
+type = "w2"
+payer = "fulton"
+[docs.payroll]
+gross = 36800
+fed = 2900
+nys = 1740
+local = 1230
+locality = "NYC"
+box14a = "NYSDI 13.20"
+
+[expected]
+forms = ["1040", "IT-203", "IT-2", "IT-360.1", "PA-40"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "68,300.00"
+"25a" = "5,350.00"
+
+[expected.lines."IT-203"]
+"1 federal" = "68,300.00"
+"62" = "1,740.00"
+"63" = "1,230.00"

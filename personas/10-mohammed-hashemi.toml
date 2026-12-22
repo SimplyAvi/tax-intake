@@ -1,0 +1,153 @@
+id = 10
+slug = "mohammed-hashemi"
+name = "Mohammed Hashemi"
+summary = "Manhattan investment banker: a brokerage statement with Treasury interest and foreign tax, a wash sale and a long-term sale on 1099-B, the additional Medicare and investment income taxes, and New York's high-income brackets."
+industry = "Investment banking"
+income = ["wages", "interest", "dividends", "capital_gains"]
+situations = ["w2", "investor", "nyc_resident"]
+filing_status = "single"
+
+[taxpayer]
+first = "Mohammed"
+last = "Hashemi"
+ssn = "987-65-4322"
+dob = "1985-10-08"
+occupation = "Investment banker"
+
+[address]
+street = "425 East 58th Street, Apt 31F"
+city = "New York"
+state = "NY"
+zip = "10022"
+county = "New York"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+charity_cash = 30000
+foreign_tax_holding_period_met = true
+health_coverage = "Employer plan"
+
+[orgs.ashgrove]
+name = "Ashgrove Capital Partners LP"
+ein = "13-5550125"
+phone = "212-555-0125"
+street = "745 Seventh Avenue, 30th Floor"
+city = "New York"
+state = "NY"
+zip = "10019"
+
+[orgs.stoneleigh]
+name = "Stoneleigh Wealth Securities LLC"
+ein = "13-5550126"
+phone = "800-555-0126"
+street = "200 Liberty Street"
+city = "New York"
+state = "NY"
+zip = "10281"
+
+[[docs]]
+id = "w2-ashgrove"
+type = "w2"
+payer = "ashgrove"
+[docs.payroll]
+gross = 640000
+k401 = 24500
+health_cost = 14200
+fed = 158000
+nys = 41000
+local = 23800
+locality = "NYC"
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "statement-stoneleigh"
+type = "statement"
+payer = "stoneleigh"
+account = "SW-40718823"
+positions = [["US TREASURY NOTE 4.25% 05/15/2031", 160.0], ["STONELEIGH TOTAL MARKET INDEX FD", 1480.512], ["STONELEIGH INTL DEVELOPED MKTS FD", 2210.75], ["ORIONIX SEMICONDUCTOR CORP", 300.0], ["STONELEIGH MUNI SHORT TERM FD", 640.2]]
+[docs.int]
+box1_interest_income = 6900
+box3_us_savings_bond_interest = 2400
+[docs.div]
+box1a_ordinary_dividends = 18400
+box1b_qualified_dividends = 15600
+box2a_capital_gain = 2300
+box7_foreign_tax_paid = 820
+box8_foreign_country = "Various"
+
+[[docs]]
+id = "1099b-orionix"
+type = "1099b"
+payer = "stoneleigh"
+[docs.boxes]
+account_number = "SW-40718823"
+form_8949_box = "A"
+box1a_description = "300 SH ORIONIX SEMICONDUCTOR CORP"
+box1b_date_acquired = "02/03/2026"
+box1c_date_sold = "05/11/2026"
+box1d_proceeds = 41500
+box1e_cost_basis = 47800
+box1g_wash_sale_disallowed = 3200
+box2_short_term = true
+box12_basis_reported = true
+
+[[docs]]
+id = "1099b-tallgrass"
+type = "1099b"
+payer = "stoneleigh"
+[docs.boxes]
+account_number = "SW-40718823"
+form_8949_box = "D"
+box1a_description = "150 SH TALLGRASS RAIL HOLDINGS"
+box1b_date_acquired = "01/14/2021"
+box1c_date_sold = "09/22/2026"
+box1d_proceeds = 96000
+box1e_cost_basis = 61000
+box2_long_term = true
+box12_basis_reported = true
+
+[expected]
+forms = ["1040", "Schedule 2", "Schedule 3", "Schedule A", "Schedule B", "Schedule D", "8949", "1116", "8959", "8960", "IT-201", "IT-2", "IT-196"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "615,500.00"
+"2b" = "9,300.00"
+"3a" = "15,600.00"
+"3b" = "18,400.00"
+"25a" = "158,000.00"
+
+[expected.lines."8949"]
+"A1(a)" = "300 SH ORIONIX SEMICONDUCTOR CORP"
+"A1(d)" = "41,500.00"
+"A1(e)" = "47,800.00"
+"A1(f)" = "W"
+"A1(g)" = "3,200.00"
+
+[expected.lines."Schedule D"]
+"1b(d)" = "41,500.00"
+"1b(e)" = "47,800.00"
+"1b(g)" = "3,200.00"
+"8a(d)" = "96,000.00"
+"8a(e)" = "61,000.00"
+"13" = "2,300.00"
+
+[expected.lines."Schedule A"]
+"5a" = "64,800.00"
+"11" = "30,000.00"
+
+[expected.lines."8959"]
+"1" = "640,000.00"
+"19" = "13,240.00"
+
+[expected.lines."IT-201"]
+"1" = "615,500.00"
+"2" = "9,300.00"
+"3" = "18,400.00"
+"28" = "2,400.00"
+"72" = "41,000.00"
+"73" = "23,800.00"

@@ -1,0 +1,153 @@
+id = 4
+slug = "wei-nakamura"
+name = "Wei Nakamura"
+summary = "Manhattan freelance designer: three 1099-NECs, a 1099-K and unreported receipts on Schedule C, a home office, quarterly estimates, and the NYC unincorporated business tax."
+industry = "Graphic design"
+income = ["self_employment"]
+situations = ["gig_self_employed", "nyc_freelancer", "nyc_resident", "estimated_payments"]
+filing_status = "single"
+
+[taxpayer]
+first = "Wei"
+last = "Nakamura"
+ssn = "987-65-4322"
+dob = "1988-11-14"
+occupation = "Graphic designer"
+
+[address]
+street = "212 East 7th Street, Apt 5R"
+city = "New York"
+state = "NY"
+zip = "10009"
+county = "New York"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+business_in_nyc = true
+federal_estimated_payments = 38000
+ny_estimated_payments = 15200
+health_coverage = "Individual plan bought directly from the insurer, no subsidy"
+
+[orgs.lumen]
+name = "Lumen & Ash Creative LLC"
+ein = "26-5550102"
+phone = "212-555-0102"
+street = "88 Pine Street, 14th Floor"
+city = "New York"
+state = "NY"
+zip = "10005"
+
+[orgs.greenpoint]
+name = "Greenpoint Ferments Co"
+ein = "47-5550103"
+phone = "718-555-0103"
+street = "61 Franklin Street"
+city = "Brooklyn"
+state = "NY"
+zip = "11222"
+
+[orgs.halvorsen]
+name = "Halvorsen Publishing Group Inc"
+ein = "13-5550104"
+phone = "212-555-0104"
+street = "450 Park Avenue South"
+city = "New York"
+state = "NY"
+zip = "10016"
+
+[orgs.brightpay]
+name = "Brightpay Online Payments Inc"
+ein = "94-5550105"
+phone = "888-555-0105"
+street = "500 Howard Street"
+city = "San Francisco"
+state = "CA"
+zip = "94105"
+
+[[docs]]
+id = "1099nec-lumen"
+type = "1099nec"
+payer = "lumen"
+[docs.boxes]
+box1_nonemployee_compensation = 68000
+
+[[docs]]
+id = "1099nec-greenpoint"
+type = "1099nec"
+payer = "greenpoint"
+[docs.boxes]
+box1_nonemployee_compensation = 54500
+
+[[docs]]
+id = "1099nec-halvorsen"
+type = "1099nec"
+payer = "halvorsen"
+[docs.boxes]
+box1_nonemployee_compensation = 41200
+
+[[docs]]
+id = "1099k-brightpay"
+type = "1099k"
+payer = "brightpay"
+[docs.boxes]
+filer_is_pse = true
+third_party_network = true
+account_number = "BP-77104392"
+box1a_gross_amount = 49800
+box3_number_of_transactions = "262"
+
+[[docs]]
+id = "ledger-studio"
+type = "business_ledger"
+[docs.boxes]
+business_name = "Nakamura Studio"
+principal_activity = "Graphic design"
+business_code = "541430"
+receipts_not_on_1099 = 21500
+advertising = 2400
+commissions_fees = 1650
+contract_labor = 14000
+insurance = 1900
+legal_professional = 3200
+office_expense = 2100
+supplies = 2600
+travel = 3100
+software_subscriptions = 4800
+phone_internet = 1440
+health_insurance = 7800
+home_total_sqft = "900"
+office_sqft = "250"
+
+[expected]
+forms = ["1040", "Schedule 1", "Schedule 2", "Schedule C", "Schedule SE", "8995", "IT-201", "IT-201-ATT", "IT-219", "NYC-202"]
+conditional = []
+
+[expected.lines."Schedule C"]
+"C" = "Nakamura Studio"
+"A" = "Graphic design"
+"B" = "541430"
+"1" = "235,000.00"
+"8" = "2,400.00"
+"10" = "1,650.00"
+"11" = "14,000.00"
+"15" = "1,900.00"
+"17" = "3,200.00"
+"18" = "2,100.00"
+"22" = "2,600.00"
+"24a" = "3,100.00"
+"27b" = "6,240.00"
+"30(a)" = "900"
+"30(b)" = "250"
+
+[expected.lines."Schedule 1"]
+"17" = "7,800.00"
+
+[expected.lines."1040"]
+"26" = "38,000.00"
+
+[expected.lines."IT-201"]
+"75" = "15,200.00"

@@ -1,0 +1,109 @@
+id = 23
+slug = "fatima-rahman"
+name = "Fatima Rahman"
+summary = "Bronx pharmacist supporting her mother, 79, who lives with her and attends adult day care: head of household with a dependent parent, Form 2441 and New York's child and dependent care credit; the mother's own Social Security statement stays off the return."
+industry = "Pharmacy"
+income = ["wages"]
+situations = ["w2", "dependents_credits", "nyc_resident"]
+filing_status = "head_of_household"
+
+[taxpayer]
+first = "Fatima"
+last = "Rahman"
+ssn = "987-65-4320"
+dob = "1980-11-30"
+occupation = "Pharmacist"
+
+[[dependents]]
+first = "Amina"
+last = "Rahman"
+relationship = "mother"
+dob = "1947-03-08"
+ssn = "987-65-4321"
+months_lived_with = 12
+incapable_of_self_care = true
+
+[address]
+street = "3333 Henry Hudson Parkway, Apt 9K"
+city = "Bronx"
+state = "NY"
+zip = "10463"
+county = "Bronx"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+health_coverage = "Employer plan; her mother has Medicare"
+
+[orgs.concourse]
+name = "Concourse Community Pharmacy Inc"
+ein = "13-5550153"
+phone = "718-555-0153"
+street = "1 East 167th Street"
+city = "Bronx"
+state = "NY"
+zip = "10452"
+
+[orgs.mosholu]
+name = "Mosholu Adult Day Health Center"
+ein = "13-5550154"
+phone = "718-555-0154"
+street = "3450 Dekalb Avenue"
+city = "Bronx"
+state = "NY"
+zip = "10467"
+
+[[docs]]
+id = "w2-concourse"
+type = "w2"
+payer = "concourse"
+[docs.payroll]
+gross = 138000
+k401 = 12000
+sec125 = 2800
+health_cost = 11400
+fed = 19600
+nys = 6600
+local = 4500
+locality = "NYC"
+box14a = "NYSDI 31.20"
+
+[[docs]]
+id = "care-mosholu"
+type = "care_statement"
+payer = "mosholu"
+[docs.boxes]
+care_recipient = "Amina Rahman"
+care_period = "January 1 to December 31, 2026"
+amount_paid = 14400
+
+[[docs]]
+id = "ssa1099-amina"
+type = "ssa1099"
+owner = "dependent:0"
+[docs.boxes]
+box3_benefits_paid = 9600
+box5_net_benefits = 9600
+claim_number = "987-65-4321A"
+
+[expected]
+forms = ["1040", "Schedule 3", "Schedule 8812", "2441", "IT-201", "IT-2", "IT-216"]
+conditional = []
+not_routed = ["ssa1099-amina"]
+
+[expected.lines."1040"]
+"1a" = "123,200.00"
+"25a" = "19,600.00"
+
+[expected.lines."2441"]
+"1a provider 1" = "Mosholu Adult Day Health Center"
+"1c provider 1" = "13-5550154"
+"1e provider 1" = "14,400.00"
+
+[expected.lines."IT-201"]
+"1" = "123,200.00"
+"72" = "6,600.00"
+"73" = "4,500.00"

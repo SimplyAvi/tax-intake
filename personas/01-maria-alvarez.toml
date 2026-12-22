@@ -1,0 +1,78 @@
+id = 1
+slug = "maria-alvarez"
+name = "Maria Alvarez"
+summary = "Bronx home health aide, head of household with a son of six; one W-2, the earned income and child credits, and New York's low-income credits."
+industry = "Home health care"
+income = ["wages"]
+situations = ["w2", "dependents_credits", "nyc_resident"]
+filing_status = "head_of_household"
+
+[taxpayer]
+first = "Maria"
+middle = "Luz"
+last = "Alvarez"
+ssn = "987-65-4320"
+dob = "1991-08-23"
+occupation = "Home health aide"
+
+[[dependents]]
+first = "Mateo"
+last = "Alvarez"
+relationship = "son"
+dob = "2020-05-02"
+ssn = "987-65-4321"
+months_lived_with = 12
+
+[address]
+street = "1460 Grand Concourse, Apt 4C"
+city = "Bronx"
+state = "NY"
+zip = "10457"
+county = "Bronx"
+school_district = "New York City"
+
+[residency]
+ny = "Full year"
+nyc = "Full year"
+
+[facts]
+months_at_residence = 12
+health_coverage = "Medicaid (Maria and Mateo)"
+
+[orgs.agency]
+name = "Bronx Riverside Home Care Agency Inc"
+ein = "13-5550101"
+phone = "718-555-0101"
+street = "2100 Westchester Ave, Suite 300"
+city = "Bronx"
+state = "NY"
+zip = "10462"
+state_id = "13-5550101"
+
+[[docs]]
+id = "w2-agency"
+type = "w2"
+payer = "agency"
+
+[docs.payroll]
+gross = 31400
+fed = 410
+nys = 690
+local = 520
+locality = "NYC"
+box14a = "NYSDI 31.20"
+control = "BRH-0417"
+
+[expected]
+forms = ["1040", "Schedule EIC", "Schedule 8812", "Schedule 3-A", "IT-201", "IT-2", "IT-213", "IT-215", "IT-270"]
+conditional = []
+
+[expected.lines."1040"]
+"1a" = "31,400.00"
+"1z" = "31,400.00"
+"25a" = "410.00"
+
+[expected.lines."IT-201"]
+"1" = "31,400.00"
+"72" = "690.00"
+"73" = "520.00"
