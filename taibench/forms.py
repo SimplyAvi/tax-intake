@@ -45,6 +45,10 @@ def _money(prefix: str, label: str, n: int = 1):
 
 
 # ---------------------------------------------------------------- W-2
+SS_WAGE_BASE = 184500  # 2026 social security wage base
+SS_RATE = 0.062
+
+
 def _w2_state_rows():
     out = []
     for i in (1, 2):
@@ -202,15 +206,20 @@ def _w2_truth(rng: random.Random, layout: str, fake: Fake) -> tuple[dict, dict]:
     wages = round(rng.uniform(18000, 240000), 2)
     k401 = round(min(wages * rng.uniform(0.02, 0.12), 24500), 2) if _pick(rng, 0.6) else 0
     b1 = round(wages - k401, 2)
-    ss = round(min(wages, 184500), 2)
     t.update(employee_ssn=per["ssn"], employer_ein=emp["ein"], employer_name=emp["name"],
              **addr_truth("employer", emp), control_number=str(rng.randint(10000, 99999)) if _pick(rng, 0.7) else None,
              employee_first_name=per["first"] + (f" {per['middle']}" if per["middle"] else ""), employee_last_name=per["last"],
              **addr_truth("employee", per), box1_wages=m(b1), box2_federal_withheld=m(b1 * rng.uniform(0.07, 0.22)),
-             box3_ss_wages=m(ss), box4_ss_tax=m(ss * 0.062), box5_medicare_wages=m(wages), box6_medicare_tax=m(wages * 0.0145))
+             box5_medicare_wages=m(wages), box6_medicare_tax=m(wages * 0.0145))
     t["box13_retirement_plan"] = bool(k401)
-    if _pick(rng, 0.08):
-        t["box7_ss_tips"] = m(rng.uniform(800, 9000))
+    # `wages` already holds the reported tips, as boxes 1 and 5 must, so box 3 is the pay without them. Boxes 3 and 7 together stop at the
+    # wage base; the tips are counted first so box 7 shows every reported tip, and box 4 is the tax on both.
+    # The tips draw keeps this place in the random stream, so a seed's other values stay as they were generated.
+    tips = round(rng.uniform(800, 9000), 2) if _pick(rng, 0.08) else 0
+    box3 = round(min(wages - tips, SS_WAGE_BASE - tips), 2)
+    t.update(box3_ss_wages=m(box3), box4_ss_tax=m(round(box3 + tips, 2) * SS_RATE))
+    if tips:
+        t["box7_ss_tips"] = m(tips)
     if _pick(rng, 0.05):
         t["box8_allocated_tips"] = m(rng.uniform(300, 4000))
     if _pick(rng, 0.12):

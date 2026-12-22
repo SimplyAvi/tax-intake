@@ -75,6 +75,6 @@ Held-out documents, one image quality per document, amounts as text, temperature
 | qwen3.8:27b | federal (every second held-out document) | 100 | 98.12% | 2 | fail |
 | qwen3.8:27b | New York (every second held-out document) | 36 | 98.67% | 0 | fail |
 
-These results were measured before addresses were split into street, city, state and ZIP keys: the models were asked for each federal address on one line, so the `*_address` rows in `docs/results.md` and `docs/results-ny.md` are not comparable with the current schemas. Only the answers' address keys differ; the images are unchanged, and address scores need the next model run.
+These results were measured before addresses were split into street, city, state and ZIP keys: the models were asked for each federal address on one line, so the `*_address` rows in `docs/results.md` and `docs/results-ny.md` are not comparable with the current schemas. Only the answers' address keys differ; the images are unchanged, and address scores need the next model run. They were also measured before box 3 of a W-2 with box 7 tips stopped counting those tips a second time: three held-out W-2s now print a lower box 3, and no other printed value changed.
 
 The 27B misses are concentrated: payroll W-2 sheets read from the fax copy, and the two-letter box 12 code in the IT-2 comb box. Scoring treats a bare `.00`, and on state forms a zero, in an empty amount box as blank because those forms print the cents themselves.
