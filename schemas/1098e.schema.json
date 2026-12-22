@@ -12,12 +12,33 @@
       ],
       "description": "Recipient's/lender's name"
     },
-    "lender_address": {
+    "lender_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Recipient's/lender's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Recipient's/lender's street address (number and street name only)"
+    },
+    "lender_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's/lender's city"
+    },
+    "lender_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's/lender's two-letter state abbreviation"
+    },
+    "lender_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's/lender's ZIP code"
     },
     "lender_phone": {
       "type": [
@@ -40,12 +61,33 @@
       ],
       "description": "Borrower's name"
     },
-    "borrower_address": {
+    "borrower_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Borrower's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Borrower's street address (number and street name only)"
+    },
+    "borrower_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Borrower's city"
+    },
+    "borrower_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Borrower's two-letter state abbreviation"
+    },
+    "borrower_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Borrower's ZIP code"
     },
     "borrower_tin": {
       "type": [
@@ -75,11 +117,17 @@
   },
   "required": [
     "lender_name",
-    "lender_address",
+    "lender_street",
+    "lender_city",
+    "lender_state",
+    "lender_zip",
     "lender_phone",
     "lender_tin",
     "borrower_name",
-    "borrower_address",
+    "borrower_street",
+    "borrower_city",
+    "borrower_state",
+    "borrower_zip",
     "borrower_tin",
     "account_number",
     "box1_student_loan_interest",

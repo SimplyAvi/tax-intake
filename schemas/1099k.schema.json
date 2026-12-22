@@ -12,12 +12,33 @@
       ],
       "description": "Filer's name"
     },
-    "filer_address": {
+    "filer_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Filer's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Filer's street address (number and street name only)"
+    },
+    "filer_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Filer's city"
+    },
+    "filer_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Filer's two-letter state abbreviation"
+    },
+    "filer_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Filer's ZIP code"
     },
     "filer_phone": {
       "type": [
@@ -56,12 +77,33 @@
       ],
       "description": "Payee's name"
     },
-    "payee_address": {
+    "payee_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Payee's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Payee's street address (number and street name only)"
+    },
+    "payee_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payee's city"
+    },
+    "payee_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payee's two-letter state abbreviation"
+    },
+    "payee_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payee's ZIP code"
     },
     "payee_tin": {
       "type": [
@@ -241,7 +283,10 @@
   },
   "required": [
     "filer_name",
-    "filer_address",
+    "filer_street",
+    "filer_city",
+    "filer_state",
+    "filer_zip",
     "filer_phone",
     "filer_tin",
     "filer_is_pse",
@@ -249,7 +294,10 @@
     "payment_card",
     "third_party_network",
     "payee_name",
-    "payee_address",
+    "payee_street",
+    "payee_city",
+    "payee_state",
+    "payee_zip",
     "payee_tin",
     "pse_name_phone",
     "account_number",

@@ -8,19 +8,19 @@ from __future__ import annotations
 import random
 
 from taibench import forms, render_html, render_pdf
-from taibench.forms import BOOL, CODE, MONEY, TIN, F
+from taibench.forms import BOOL, CODE, MONEY, TIN, F, addr_fields
 
 IRS = render_pdf.IRS
 
-PAYER = [F("payer_name", "Payer's name"), F("payer_address", "Payer's address"), F("payer_phone", "Payer's telephone number"), F("payer_tin", "Payer's TIN", TIN)]
-RECIP = [F("recipient_name", "Recipient's name"), F("recipient_address", "Recipient's address"), F("recipient_tin", "Recipient's TIN", TIN)]
+PAYER = [F("payer_name", "Payer's name"), *addr_fields("payer", "Payer's"), F("payer_phone", "Payer's telephone number"), F("payer_tin", "Payer's TIN", TIN)]
+RECIP = [F("recipient_name", "Recipient's name"), *addr_fields("recipient", "Recipient's"), F("recipient_tin", "Recipient's TIN", TIN)]
 ACCT = [F("account_number", "Account number")]
 MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
 
-K1099 = [F("filer_name", "Filer's name"), F("filer_address", "Filer's address"), F("filer_phone", "Filer's telephone number"), F("filer_tin", "Filer's TIN", TIN),
+K1099 = [F("filer_name", "Filer's name"), *addr_fields("filer", "Filer's"), F("filer_phone", "Filer's telephone number"), F("filer_tin", "Filer's TIN", TIN),
          F("filer_is_pse", "Filer is a payment settlement entity (PSE)", BOOL), F("filer_is_epf", "Filer is an electronic payment facilitator (EPF) or other third party", BOOL),
          F("payment_card", "Transactions reported are payment card", BOOL), F("third_party_network", "Transactions reported are third party network", BOOL),
-         F("payee_name", "Payee's name"), F("payee_address", "Payee's address"), F("payee_tin", "Payee's TIN", TIN), F("pse_name_phone", "PSE's name and telephone number"),
+         F("payee_name", "Payee's name"), *addr_fields("payee", "Payee's"), F("payee_tin", "Payee's TIN", TIN), F("pse_name_phone", "PSE's name and telephone number"),
          F("account_number", "Account number"), F("box1a_gross_amount", "Box 1a gross amount of payment card/third party network transactions", MONEY),
          F("box1b_card_not_present", "Box 1b card not present transactions", MONEY), F("box1c_cash_tips", "Box 1c cash tips", MONEY), F("box1d_ttoc", "Box 1d TTOC"),
          F("box2_mcc", "Box 2 merchant category code", CODE), F("box3_number_of_transactions", "Box 3 number of payment transactions"),
@@ -52,26 +52,26 @@ G1099 = PAYER + RECIP + ACCT + [
     F("box10_family_leave", "Box 10 family leave benefits", MONEY), F("box11a_state", "Box 11a state"), F("box11b_state_id", "Box 11b state identification number"),
     F("box12_state_tax", "Box 12 state income tax withheld", MONEY)]
 
-T1098 = [F("filer_name", "Filer's name"), F("filer_address", "Filer's address"), F("filer_phone", "Filer's telephone number"), F("filer_ein", "Filer's employer identification number", TIN),
-         F("student_name", "Student's name"), F("student_address", "Student's address"), F("student_tin", "Student's TIN", TIN), F("account_number", "Service provider/account number"),
+T1098 = [F("filer_name", "Filer's name"), *addr_fields("filer", "Filer's"), F("filer_phone", "Filer's telephone number"), F("filer_ein", "Filer's employer identification number", TIN),
+         F("student_name", "Student's name"), *addr_fields("student", "Student's"), F("student_tin", "Student's TIN", TIN), F("account_number", "Service provider/account number"),
          F("box1_payments", "Box 1 payments received for qualified tuition and related expenses", MONEY), F("box4_prior_year_adjustments", "Box 4 adjustments made for a prior year", MONEY),
          F("box5_scholarships", "Box 5 scholarships or grants", MONEY), F("box6_prior_year_scholarship_adjustments", "Box 6 adjustments to scholarships or grants for a prior year", MONEY),
          F("box7_next_year_period", "Box 7 box 1 includes amounts for an academic period beginning January-March of next year", BOOL),
          F("box8_half_time", "Box 8 at least half-time student", BOOL), F("box9_graduate", "Box 9 graduate student", BOOL),
          F("box10_insurance_refund", "Box 10 insurance contract reimbursement/refund", MONEY)]
 
-E1098 = [F("lender_name", "Recipient's/lender's name"), F("lender_address", "Recipient's/lender's address"), F("lender_phone", "Lender's telephone number"),
-         F("lender_tin", "Recipient's TIN", TIN), F("borrower_name", "Borrower's name"), F("borrower_address", "Borrower's address"), F("borrower_tin", "Borrower's TIN", TIN),
+E1098 = [F("lender_name", "Recipient's/lender's name"), *addr_fields("lender", "Recipient's/lender's"), F("lender_phone", "Lender's telephone number"),
+         F("lender_tin", "Recipient's TIN", TIN), F("borrower_name", "Borrower's name"), *addr_fields("borrower", "Borrower's"), F("borrower_tin", "Borrower's TIN", TIN),
          F("account_number", "Account number"), F("box1_student_loan_interest", "Box 1 student loan interest received by lender", MONEY),
          F("box2_excludes_fees", "Box 2 box 1 does not include loan origination fees and/or capitalized interest", BOOL)]
 
-SA1099 = [F("payer_name", "Trustee's/payer's name"), F("payer_address", "Trustee's/payer's address"), F("payer_phone", "Payer's telephone number"), F("payer_tin", "Payer's TIN", TIN)] + RECIP + ACCT + [
+SA1099 = [F("payer_name", "Trustee's/payer's name"), *addr_fields("payer", "Trustee's/payer's"), F("payer_phone", "Payer's telephone number"), F("payer_tin", "Payer's TIN", TIN)] + RECIP + ACCT + [
     F("box1_gross_distribution", "Box 1 gross distribution", MONEY), F("box2_earnings_on_excess", "Box 2 earnings on excess contributions", MONEY),
     F("box3_distribution_code", "Box 3 distribution code", CODE), F("box4_fmv_date_of_death", "Box 4 FMV on date of death", MONEY),
     F("box5_hsa", "Box 5 HSA", BOOL), F("box5_archer_msa", "Box 5 Archer MSA", BOOL), F("box5_ma_msa", "Box 5 MA MSA", BOOL)]
 
-SA5498 = [F("trustee_name", "Trustee's name"), F("trustee_address", "Trustee's address"), F("trustee_phone", "Trustee's telephone number"), F("trustee_tin", "Trustee's TIN", TIN),
-          F("participant_name", "Participant's name"), F("participant_address", "Participant's address"), F("participant_tin", "Participant's TIN", TIN), F("account_number", "Account number"),
+SA5498 = [F("trustee_name", "Trustee's name"), *addr_fields("trustee", "Trustee's"), F("trustee_phone", "Trustee's telephone number"), F("trustee_tin", "Trustee's TIN", TIN),
+          F("participant_name", "Participant's name"), *addr_fields("participant", "Participant's"), F("participant_tin", "Participant's TIN", TIN), F("account_number", "Account number"),
           F("box1_archer_contributions", "Box 1 employee's or self-employed person's Archer MSA contributions", MONEY),
           F("box2_total_contributions", "Box 2 total contributions made in the calendar year", MONEY),
           F("box3_next_year_contributions", "Box 3 total contributions made in the subsequent year for the calendar year", MONEY),
@@ -93,8 +93,8 @@ for _i, _m in enumerate(MONTHS):
               F(f"{_m}_aptc", f"Line {21 + _i} {_m.title()} column C advance payment of premium tax credit", MONEY)]
 A1095 += [F("total_premium", "Line 33 annual total, column A", MONEY), F("total_slcsp", "Line 33 annual total, column B", MONEY), F("total_aptc", "Line 33 annual total, column C", MONEY)]
 
-VLI1098 = [F("lender_name", "Recipient's/lender's name"), F("lender_address", "Lender's address"), F("lender_phone", "Lender's telephone number"), F("lender_tin", "Lender's TIN", TIN),
-           F("payer_name", "Payer of record's name"), F("payer_address", "Payer of record's address"), F("payer_tin", "Payer of record's TIN", TIN), F("account_number", "Account number"),
+VLI1098 = [F("lender_name", "Recipient's/lender's name"), *addr_fields("lender", "Lender's"), F("lender_phone", "Lender's telephone number"), F("lender_tin", "Lender's TIN", TIN),
+           F("payer_name", "Payer of record's name"), *addr_fields("payer", "Payer of record's"), F("payer_tin", "Payer of record's TIN", TIN), F("account_number", "Account number"),
            F("box1_interest", "Box 1 vehicle loan interest received by lender", MONEY), F("box2a_year", "Box 2a vehicle year"), F("box2b_make", "Box 2b make"),
            F("box2c_model", "Box 2c model"), F("box2d_vin", "Box 2d VIN", CODE), F("box3a_origination_date", "Box 3a loan origination date"),
            F("box3b_acquisition_date", "Box 3b loan acquisition date"), F("box4_outstanding_principal", "Box 4 outstanding principal", MONEY),

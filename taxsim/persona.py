@@ -110,9 +110,10 @@ def _fill_identity(ft: str, t: dict, org: dict | None, per: dict):
     for prefix, side in ROLES.get(ft, {}).items():
         party = org if side == "org" else per
         tin = party.get("ein") or party.get("ssn")
-        for suffix, val in (("name", party["name"]), ("address", one_line(party)), ("tin", tin), ("ein", tin), ("ssn", tin), ("phone", party.get("phone"))):
+        for suffix, val in (("name", party["name"]), ("tin", tin), ("ein", tin), ("ssn", tin), ("phone", party.get("phone"))):
             if f"{prefix}_{suffix}" in t and val:
                 t[f"{prefix}_{suffix}"] = val
+        t.update({k: v for k, v in forms.addr_truth(prefix, party).items() if k in t})
 
 
 def _w2(p: dict, d: dict, emp: dict, per: dict) -> dict:
@@ -131,9 +132,9 @@ def _w2(p: dict, d: dict, emp: dict, per: dict) -> dict:
     box7 = min(tips, SS_WAGE_BASE - box3)
     box6 = round(box5 * 0.0145, 2) + round(max(0, box5 - ADDITIONAL_MEDICARE_WITHHOLDING_OVER) * 0.009, 2)
     t = forms.blank(forms.W2)
-    t.update(employee_ssn=per["ssn"], employer_ein=emp["ein"], employer_name=emp["name"], employer_address=one_line(emp),
+    t.update(employee_ssn=per["ssn"], employer_ein=emp["ein"], employer_name=emp["name"], **forms.addr_truth("employer", emp),
              control_number=pay.get("control"), employee_first_name=per["first"] + (f" {per['middle']}" if per.get("middle") else ""),
-             employee_last_name=per["last"], employee_address=one_line(per), box1_wages=m(box1), box2_federal_withheld=m(pay["fed"]),
+             employee_last_name=per["last"], **forms.addr_truth("employee", per), box1_wages=m(box1), box2_federal_withheld=m(pay["fed"]),
              box3_ss_wages=m(box3), box4_ss_tax=m(round((box3 + box7) * 0.062, 2)), box5_medicare_wages=m(box5), box6_medicare_tax=m(box6))
     if box7:
         t["box7_ss_tips"] = m(box7)

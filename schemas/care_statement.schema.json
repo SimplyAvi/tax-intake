@@ -17,7 +17,7 @@
         "string",
         "null"
       ],
-      "description": "Care provider's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Care provider's address"
     },
     "provider_tin": {
       "type": [

@@ -12,12 +12,33 @@
       ],
       "description": "Trustee's name"
     },
-    "trustee_address": {
+    "trustee_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Trustee's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Trustee's street address (number and street name only)"
+    },
+    "trustee_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Trustee's city"
+    },
+    "trustee_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Trustee's two-letter state abbreviation"
+    },
+    "trustee_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Trustee's ZIP code"
     },
     "trustee_phone": {
       "type": [
@@ -40,12 +61,33 @@
       ],
       "description": "Participant's name"
     },
-    "participant_address": {
+    "participant_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Participant's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Participant's street address (number and street name only)"
+    },
+    "participant_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Participant's city"
+    },
+    "participant_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Participant's two-letter state abbreviation"
+    },
+    "participant_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Participant's ZIP code"
     },
     "participant_tin": {
       "type": [
@@ -111,11 +153,17 @@
   },
   "required": [
     "trustee_name",
-    "trustee_address",
+    "trustee_street",
+    "trustee_city",
+    "trustee_state",
+    "trustee_zip",
     "trustee_phone",
     "trustee_tin",
     "participant_name",
-    "participant_address",
+    "participant_street",
+    "participant_city",
+    "participant_state",
+    "participant_zip",
     "participant_tin",
     "account_number",
     "box1_archer_contributions",

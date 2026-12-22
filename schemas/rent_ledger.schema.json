@@ -17,7 +17,7 @@
         "string",
         "null"
       ],
-      "description": "Rental property address, whole address on one line: street, city, state and ZIP code"
+      "description": "Rental property address"
     },
     "rented_days": {
       "type": [
