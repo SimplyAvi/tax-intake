@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from .config import SS_WAGE_BASE
-from .forms import leaves
+from .forms import TITLES, leaves
 
 SS_RATE = Decimal("0.062")
 MEDICARE_RATE = Decimal("0.0145")
@@ -24,7 +24,9 @@ STATES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA 
 # W-2 box 12 codes. TA, TP and TT are the 2026 codes for tax-favored tips, overtime pay and the like.
 BOX12 = set("A B C D E F G H J K L M N P Q R S T V W Y Z AA BB DD EE FF GG HH II TA TP TT".split())
 # 1099-R box 7 codes.
-R_CODES = set("1 2 3 4 5 6 7 8 9 A B D E F G H J K L M N P Q R S T U W".split())
+R_CODES = set("1 2 3 4 5 6 7 8 9 A B C D E F G H J K L M N P Q R S T U W Y".split())
+# Treasury tipped occupation codes (irs.gov/TTOC, 71 codes), printed in W-2 box 14b and 1099-NEC box 1c.
+TTOC = {f"{c}{n:02d}" for c, last in ((1, 10), (2, 11), (3, 4), (4, 9), (5, 10), (6, 11), (7, 6), (8, 10)) for n in range(1, last + 1)}
 EIN_PREFIXES = {f"{n:02d}" for n in (*range(1, 7), *range(10, 17), *range(20, 28), *range(30, 49), *range(50, 69), *range(71, 78), *range(80, 89), *range(90, 96), 98, 99)}
 ITIN_GROUPS = {f"{n:02d}" for n in (*range(50, 66), *range(70, 89), *range(90, 93), *range(94, 100))}
 
@@ -100,18 +102,20 @@ def check_w2(p: str, w: dict) -> list[Finding]:
         except ValueError:
             return None
 
-    box3, box4, box5, box6 = (val(k) for k in ("box3_ss_wages", "box4_ss_tax", "box5_medicare_wages", "box6_medicare_tax"))
+    box3, box4, box5, box6, box7 = (val(k) for k in ("box3_ss_wages", "box4_ss_tax", "box5_medicare_wages", "box6_medicare_tax", "box7_ss_tips"))
     base = Decimal(SS_WAGE_BASE)
-    if box3 is not None and box3 > base:
-        f("box3_ss_wages", "error", "ss_wages_over_base", f"box 3 is above the 2026 social security wage base of {base:,.2f}")
-    if box3 is not None and box4 is not None:
-        want = _cents(SS_RATE * min(box3, base))
+    # Social security tax covers wages and reported tips together, and the two together stop at the base.
+    ss_pay = None if box3 is None and box7 is None else (box3 or Decimal(0)) + (box7 or Decimal(0))
+    if ss_pay is not None and ss_pay > base:
+        f("box3_ss_wages", "error", "ss_wages_over_base", f"boxes 3 and 7 together are above the 2026 social security wage base of {base:,.2f}")
+    if ss_pay is not None and box4 is not None:
+        want = _cents(SS_RATE * min(ss_pay, base))
         if abs(box4 - want) > TOLERANCE:
-            f("box4_ss_tax", "error", "ss_tax_rate", f"box 4 should be 6.2% of box 3 (up to {base:,.2f}), which is {want:,.2f}; read {box4:,.2f}")
-    elif box3 is not None and box3 > 0 and box4 is None:
-        f("box4_ss_tax", "warn", "ss_tax_missing", "box 3 has wages but box 4 is blank")
-    elif box4 is not None and box3 is None:
-        f("box3_ss_wages", "warn", "ss_wages_missing", "box 4 has tax but box 3 is blank")
+            f("box4_ss_tax", "error", "ss_tax_rate", f"box 4 should be 6.2% of boxes 3 and 7 together (up to {base:,.2f}), which is {want:,.2f}; read {box4:,.2f}")
+    elif ss_pay is not None and ss_pay > 0 and box4 is None:
+        f("box4_ss_tax", "warn", "ss_tax_missing", "box 3 or 7 has an amount but box 4 is blank")
+    elif box4 is not None and ss_pay is None:
+        f("box3_ss_wages", "warn", "ss_wages_missing", "box 4 has tax but boxes 3 and 7 are blank")
     if box5 is not None and box6 is not None:
         want = _cents(MEDICARE_RATE * box5)
         want_addl = want + _cents(ADDL_MEDICARE_RATE * max(box5 - ADDL_MEDICARE_THRESHOLD, Decimal(0)))
@@ -129,11 +133,14 @@ def check_w2(p: str, w: dict) -> list[Finding]:
             f(f"box12{s}_amount", "warn", "box12_amount_missing", f"box 12{s} has code {code} but no amount")
         elif amt not in (None, "") and not code:
             f(f"box12{s}_code", "warn", "box12_code_missing", f"box 12{s} has an amount but no code")
-    for n in (1, 2):
-        c = w.get(f"state{n}_code")
-        if c and str(c).strip().upper() not in STATES:
-            f(f"state{n}_code", "error", "state_code", f"'{c}' is not a state or territory code")
+    check_ttoc(out, p + "box14b_tipped_occupation_codes", w.get("box14b_tipped_occupation_codes"))
     return out
+
+
+def check_ttoc(out: list[Finding], path: str, value) -> None:
+    for code in re.split(r"[,;\s]+", str(value or "").strip()):
+        if code and code not in TTOC:
+            out.append(Finding(path, "warn", "ttoc_code", f"'{code}' is not a Treasury tipped occupation code"))
 
 
 def check_r(d: dict) -> list[Finding]:
@@ -187,7 +194,7 @@ def format_findings(form_type: str, data: dict) -> list[Finding]:
                 out.append(Finding(path, "error", "amount_format", f"'{val}' is not an amount like 1,234.56"))
         elif key.endswith("_zip") and not re.fullmatch(r"\d{5}(-\d{4})?", str(val).strip()):
             out.append(Finding(path, "error", "zip_format", f"'{val}' is not a ZIP code"))
-        elif (key.endswith("_state") or key in ("state1_code", "state2_code")) and len(str(val)) <= 2 and str(val).strip().upper() not in STATES:
+        elif (key in ("state1_code", "state2_code") or key.endswith("_state") and len(str(val)) <= 2) and str(val).strip().upper() not in STATES:
             out.append(Finding(path, "error", "state_code", f"'{val}' is not a state or territory code"))
     return out
 
@@ -201,6 +208,8 @@ def check_document(form_type: str, data: dict) -> list[Finding]:
             out.append(Finding(path, f.level, f.code, f.message))
     for prefix, w in _each_w2(form_type, data):
         out += check_w2(prefix, w)
+    if form_type == "1099nec":
+        check_ttoc(out, "box1c_ttoc", data.get("box1c_ttoc"))
     if form_type == "1099r":
         out += check_r(data)
     elif form_type == "1099div":
@@ -213,23 +222,19 @@ def check_document(form_type: str, data: dict) -> list[Finding]:
             if sub and sec == "form_1099_div":
                 out += [Finding(f"{sec}.{f.path}", f.level, f.code, f.message) for f in
                         check_pair(sub, "box1a_ordinary_dividends", "box1b_qualified_dividends", "qualified dividends are more than total ordinary dividends")]
-    # An amount that the format check already rejected is reported once.
-    seen, unique = set(), []
-    for f in out:
-        if (f.path, f.code) not in seen:
-            seen.add((f.path, f.code))
-            unique.append(f)
-    return unique
+    return out
 
 
 def form_counts(docs: list[dict]) -> Counter:
-    """Count each form type; a payroll sheet counts as the W-2s it holds, a brokerage statement as its 1099 sections."""
+    """Count each form type; a payroll sheet also counts as the W-2s it holds, a brokerage statement as its 1099 sections, and each under its own type."""
     c: Counter = Counter()
     for d in docs:
         t, data = d["form_type"], d["data"]
         if t == "w2_sheet":
             c["w2"] += len(data.get("w2s") or [])
+            c[t] += 1
         elif t == "statement":
+            c[t] += 1
             for sec, name in (("form_1099_int", "1099int"), ("form_1099_div", "1099div")):
                 if any(v not in (None, False, "") for v in (data.get(sec) or {}).values()):
                     c[name] += 1
@@ -244,7 +249,7 @@ def client_findings(docs: list[dict], expected: dict, other_pages: int) -> list[
     have = form_counts(docs)
     for t, n in sorted(expected.items()):
         if have[t] < n:
-            out.append(Finding(None, "error", "missing_form", f"expected {n} of {t.upper()}, received {have[t]}"))
+            out.append(Finding(None, "error", "missing_form", f"expected {n} of {TITLES.get(t, t)}, received {have[t]}"))
     if other_pages:
         out.append(Finding(None, "warn", "manual_entry", f"{other_pages} page(s) could not be classified and need manual entry"))
     keys = Counter()

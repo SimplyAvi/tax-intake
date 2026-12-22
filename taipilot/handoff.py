@@ -6,10 +6,11 @@ import io
 import json
 from datetime import datetime
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
@@ -17,8 +18,28 @@ from .forms import TITLES, box_of
 from .review import effective
 from .vault import Vault
 
-PROFILES = json.loads((Path(__file__).parent / "profiles.json").read_text())
-SOFTWARE = {k: v["name"] for k, v in PROFILES.items() if not k.startswith("_")}
+_BASE = json.loads((Path(__file__).parent / "profiles.json").read_text())
+PROFILES: dict = {}
+SOFTWARE: dict = {}
+
+
+def use_profiles(override: Path | None = None) -> None:
+    """Load the shipped screen orders, then the firm's own file from the data folder when there is one. An override replaces the listed
+    form lists of a software and may add a software; it lives outside the app folder so a reinstall keeps it. Changed in place so
+    modules holding these dicts see the new orders."""
+    merged = json.loads(json.dumps(_BASE))
+    if override and override.is_file():
+        for k, v in json.loads(override.read_text()).items():
+            if k.startswith("_") or not isinstance(v, dict):
+                continue
+            mine = merged.setdefault(k, {"name": v.get("name", k), "first": {}})
+            mine["name"] = v.get("name", mine["name"])
+            mine["first"].update(v.get("first", {}))
+    PROFILES.clear(); PROFILES.update(merged)
+    SOFTWARE.clear(); SOFTWARE.update({k: v["name"] for k, v in PROFILES.items() if not k.startswith("_")})
+
+
+use_profiles()
 
 
 def screen_order(software: str, form_type: str, paths: list[str]) -> list[str]:
@@ -76,7 +97,9 @@ def to_pdf(client: str, software: str, preparer: str, sh: dict) -> bytes:
              Spacer(1, 10)]
     for d in sh["docs"]:
         story.append(Paragraph(f"{d['form']} #{d['number']}", st["Heading2"]))
-        rows = [["#", "Field", "Value"]] + [[str(i), f["label"], f["value"]] for i, f in enumerate(d["fields"], 1)]
+        # A plain string in a table cell never wraps, so a long label would print over its value; a Paragraph wraps inside the column.
+        cell = ParagraphStyle("cell", parent=st["Normal"], fontSize=9, leading=11)
+        rows = [["#", "Field", "Value"]] + [[str(i), Paragraph(escape(f["label"]), cell), f["value"]] for i, f in enumerate(d["fields"], 1)]
         t = Table(rows, colWidths=[0.4 * inch, 4.0 * inch, 2.6 * inch], repeatRows=1)
         t.setStyle(TableStyle([("FONTSIZE", (0, 0), (-1, -1), 9), ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey), ("GRID", (0, 0), (-1, -1), 0.25, colors.grey),
                                ("FONTNAME", (2, 1), (2, -1), "Courier"), ("VALIGN", (0, 0), (-1, -1), "TOP")]))

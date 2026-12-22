@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Settings{% endblock %}{% block main %}
+<h1>Settings</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if saved %}<p class="ok" role="status">Saved. The app is restarting with these settings. Wait a few seconds, then open this page again and type the database passphrase.</p>{% endif %}
+<section class="card"><form method="post" action="/admin/settings" autocomplete="off">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Office computer address (one private address such as 192.168.1.50; empty means this Mac only)<input name="office_address" value="{{ st.office_address or '' }}"></label>
+<label>Watched folder (full path)<input name="watch_dir" value="{{ st.watch_dir }}"></label>
+<label>Model<input name="model" value="{{ st.model }}"></label>
+<label>Port<input name="port" value="{{ st.port }}" inputmode="numeric"></label>
+<p class="muted">Saving restarts the app. The database passphrase is asked for again, and everyone signs in again. This page opens on this Mac only.</p>
+<button class="primary">Save and restart</button></form></section>{% endblock %}

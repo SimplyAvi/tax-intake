@@ -130,3 +130,29 @@ def test_a_file_still_being_written_is_not_taken(vault, settings, synthetic):
     f.write_bytes(data)  # the copy finishes between two scans
     assert worker.scan_inbox() == 0 and f.exists()
     assert worker.scan_inbox() == 1
+
+
+def test_a_watched_file_that_vanishes_before_it_is_read_does_not_end_the_worker(vault, settings, synthetic, monkeypatch):
+    """Review finding: an OSError between listing and reading used to end the background thread for good."""
+    root = settings.watch_dir
+    root.mkdir(parents=True)
+    gone, kept = root / "a-gone.png", root / "b-kept.png"
+    data = synthetic("w2")["path"].read_bytes()
+    gone.write_bytes(data)
+    kept.write_bytes(data[:-1] + b"\x00")
+    real = type(gone).read_bytes
+
+    def read_bytes(self):
+        if self.name == "a-gone.png":
+            raise FileNotFoundError(self.name)
+        return real(self)
+
+    monkeypatch.setattr(type(gone), "read_bytes", read_bytes)
+    worker = Worker(vault, settings, settle_seconds=0)
+    worker.scan_inbox()
+    assert worker.scan_inbox() == 1 and "a-gone.png" in worker.last_error and not kept.exists()
+    monkeypatch.setattr(pipeline, "process_file", lambda *a: (_ for _ in ()).throw(OSError("disk")))
+    vault.x("UPDATE files SET status='queued'")
+    assert worker.tick() is True and worker.last_error == "disk"
+    monkeypatch.setattr(worker, "scan_inbox", lambda: (_ for _ in ()).throw(RuntimeError("odd")))
+    assert worker.tick() is False and worker.last_error == "odd"

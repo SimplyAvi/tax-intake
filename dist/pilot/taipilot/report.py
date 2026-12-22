@@ -5,7 +5,7 @@ import json
 import time
 from datetime import datetime
 
-from .forms import TITLES
+from .forms import TITLES, box_of
 from .vault import Vault
 
 WEEK = 7 * 24 * 3600
@@ -20,6 +20,15 @@ def weekly(vault: Vault, now: float | None = None) -> dict:
 
     by_type = {r["form_type"]: r["n"] for r in vault.q("SELECT form_type, count(*) n FROM docs WHERE created>=? GROUP BY form_type", (since,))}
     actions = {r["action"]: r["n"] for r in vault.q("SELECT action, count(*) n FROM audit WHERE ts>=? GROUP BY action", (since,))}
+    corrected = {}
+    for r in vault.q("SELECT d.form_type, a.path FROM audit a JOIN docs d ON d.id=a.doc_id WHERE a.action='correct_field' AND a.ts>=?", (since,)):
+        key = f"{TITLES[r['form_type']]} {box_of(r['path'])}"
+        corrected[key] = corrected.get(key, 0) + 1
+    # Minutes from a client's first upload this week to their last approval, listed longest first with no name or number to tell clients apart.
+    spans = sorted(((r["last"] - r["first"]) / 60 for r in vault.q(
+        """SELECT (SELECT min(created) FROM files f WHERE f.client_id=d.client_id AND f.created>=?) first, max(a.ts) last
+           FROM audit a JOIN docs d ON d.id=a.doc_id WHERE a.action='approve_document' AND a.ts>=? GROUP BY d.client_id""", (since, since))
+        if r["first"] is not None), reverse=True)
     return {
         "week_ending": datetime.fromtimestamp(now).strftime("%Y-%m-%d"),
         "files_received": n("SELECT count(*) FROM files WHERE created>=?", since),
@@ -29,6 +38,8 @@ def weekly(vault: Vault, now: float | None = None) -> dict:
         "fields_read": n("SELECT count(*) FROM fields f JOIN docs d ON d.id=f.doc_id WHERE d.created>=? AND f.value_read IS NOT NULL", since),
         "fields_flagged": n("SELECT count(*) FROM fields f JOIN docs d ON d.id=f.doc_id WHERE d.created>=? AND f.flags!='[]'", since),
         "fields_corrected": actions.get("correct_field", 0),
+        "fields_corrected_by_form_and_box": dict(sorted(corrected.items())),
+        "minutes_per_approved_client": {f"client {i}": max(0, round(m)) for i, m in enumerate(spans, 1)},
         "fields_approved": actions.get("approve_field", 0),
         "documents_approved": actions.get("approve_document", 0),
         "files_failed": n("SELECT count(*) FROM files WHERE created>=? AND status='error'", since),

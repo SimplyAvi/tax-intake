@@ -11,6 +11,7 @@ import pytest
 
 from conftest import LiveServer, PASSPHRASE, PASSWORD
 from model_stub import ScriptedModel
+from taipilot import review
 from taipilot.web import create_app
 
 playwright = pytest.importorskip("playwright.sync_api")
@@ -150,4 +151,63 @@ def test_approve_by_keyboard_is_refused_while_a_flagged_field_is_unconfirmed(sta
         page.click("#approve")
         expect(page.locator("#msg")).to_contain_text("flagged field")
         assert app.state.vault.one("SELECT status FROM docs")["status"] == "review"
+        browser.close()
+
+
+@pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
+def test_copy_works_on_a_plain_http_page_and_review_keys_act_only_on_field_rows(stack):
+    """Review findings: the office computer reaches the page over plain http where navigator.clipboard does not exist, so Copy needs a fallback;
+    Escape must put back the stored value, and Enter on a header link must follow the link, not approve."""
+    server, app, w2 = stack
+    with playwright.sync_playwright() as p:
+        browser = p.chromium.launch(channel="chrome", headless=True)
+        ctx = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url)
+        ctx.add_init_script("""
+            Object.defineProperty(navigator, 'clipboard', {value: undefined});
+            const real = document.execCommand.bind(document);
+            document.execCommand = c => { if (c === 'copy') window.__copied = document.activeElement.value; return real(c); };
+        """)
+        page = ctx.new_page()
+        page.goto("/setup")
+        page.fill("[name=passphrase]", PASSPHRASE)
+        page.fill("[name=passphrase2]", PASSPHRASE)
+        page.fill("[name=username]", "avery")
+        page.fill("[name=password]", PASSWORD)
+        page.click("text=Create database")
+        secret = page.locator("code").inner_text().strip()
+        page.goto("/login")
+        page.fill("[name=username]", "avery")
+        page.fill("[name=password]", PASSWORD)
+        page.fill("[name=code]", pyotp.TOTP(secret).now())
+        page.click("button.primary")
+        page.set_input_files("#pick", str(w2["path"]))
+        deadline = time.time() + 30
+        while time.time() < deadline and not app.state.vault.q("SELECT 1 FROM docs WHERE status='review'"):
+            time.sleep(0.2)
+        page.goto("/doc/1")
+        page.wait_for_selector("tr.field.current")
+
+        row = page.locator("tr.field[data-path=employer_name]")
+        stored = row.locator(".val").input_value()
+        row.focus()
+        page.keyboard.press("f")
+        page.keyboard.type("Typed then abandoned")
+        page.keyboard.press("Escape")
+        assert row.locator(".val").input_value() == stored
+
+        page.locator(".bar a").first.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/client/1")
+        assert app.state.vault.one("SELECT status FROM docs")["status"] == "review"
+
+        v = app.state.vault
+        for f in v.q("SELECT * FROM fields WHERE doc_id=1"):
+            if review.needs_confirm(f):
+                review.confirm_field(v, "avery", 1, f["path"])
+        review.approve_doc(v, "avery", 1)
+        page.goto("/client/1/handoff?software=lacerte")
+        first = page.locator("table.sheet tr").first
+        first.locator("button.copy").click()
+        expect(first.locator("button.copy")).to_have_text("Copied")
+        assert page.evaluate("() => window.__copied") == w2["truth"]["employee_ssn"]
         browser.close()

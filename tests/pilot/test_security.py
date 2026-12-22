@@ -89,10 +89,9 @@ def test_the_database_key_is_dropped_after_the_key_idle_limit(settings):
     app = create_app(settings, filevault_check=lambda: True, start_worker=False)
     c = local(app)
     setup_firm(c)
-    assert not app.state.watchdog_check()
+    assert not app.state.watchdog_step() and app.state.vault.unlocked
     time.sleep(0.1)
-    assert app.state.watchdog_check()
-    app.state.lock_all()
+    assert app.state.watchdog_step()
     assert not app.state.vault.unlocked and c.get("/").headers["location"] == "/unlock"
 
 
@@ -170,3 +169,96 @@ def test_a_file_the_lock_interrupted_mid_read_is_queued_again_when_the_database_
     signed_in.app.state.lock_all()
     signed_in.post("/unlock", data={"passphrase": PASSPHRASE})
     assert v.one("SELECT status FROM files")["status"] == "queued"
+
+
+def _preparer(admin, username):
+    csrf = csrf_of(admin)
+    r = admin.post("/admin/preparers", data={"username": username, "password": PASSWORD, "csrf": csrf})
+    assert r.status_code == 200, r.text
+    return admin.app.state.vault.one("SELECT id, totp_secret FROM preparers WHERE username=?", (username,))
+
+
+def test_a_post_from_another_web_page_is_refused_before_setup_unlock_and_sign_in(client):
+    """Review finding: any page open in the browser could post to 127.0.0.1 and create the database or lock preparers out."""
+    evil = {"origin": "http://evil.example"}
+    form = {"passphrase": PASSPHRASE, "passphrase2": PASSPHRASE, "username": "mallory", "password": PASSWORD}
+    assert client.post("/setup", data=form, headers=evil).status_code == 403
+    assert client.post("/setup", data=form, headers={"origin": "null"}).status_code == 403
+    assert client.post("/setup", data=form, headers={"sec-fetch-site": "cross-site"}).status_code == 403
+    assert client.post("/setup", data=form, headers={"sec-fetch-site": "same-site"}).status_code == 403
+    assert not client.app.state.vault.exists
+    own = {"origin": "http://127.0.0.1", "sec-fetch-site": "same-origin"}
+    assert client.post("/setup", data=form, headers=own).status_code == 200
+    client.app.state.vault.lock()
+    assert client.post("/unlock", data={"passphrase": PASSPHRASE}, headers=evil).status_code == 403
+    assert not client.app.state.vault.unlocked
+    assert client.post("/unlock", data={"passphrase": PASSPHRASE}, headers=own).status_code == 303
+
+
+def test_an_administrator_turns_a_preparer_off_and_on_and_issues_a_new_one_time_code_key(signed_in):
+    admin = signed_in
+    app, v = admin.app, admin.app.state.vault
+    row = _preparer(admin, "blake")
+    blake = local(app)
+    sign_in(blake, row["totp_secret"], "blake")
+    assert blake.get("/").status_code == 200
+    assert blake.get("/admin").status_code == 403
+
+    admin.post(f"/admin/preparers/{row['id']}/active", data={"active": "0", "csrf": csrf_of(admin)})
+    assert blake.get("/").headers["location"] == "/login"
+    assert local(app).post("/login", data={"username": "blake", "password": PASSWORD, "code": pyotp.TOTP(row["totp_secret"]).now()}).status_code == 401
+    own = v.one("SELECT id FROM preparers WHERE username='avery'")["id"]
+    assert admin.post(f"/admin/preparers/{own}/active", data={"active": "0", "csrf": csrf_of(admin)}).status_code == 400
+
+    admin.post(f"/admin/preparers/{row['id']}/active", data={"active": "1", "csrf": csrf_of(admin)})
+    r = admin.post(f"/admin/preparers/{row['id']}/newkey", data={"csrf": csrf_of(admin)})
+    new_secret = v.one("SELECT totp_secret FROM preparers WHERE id=?", (row["id"],))["totp_secret"]
+    assert r.status_code == 200 and new_secret != row["totp_secret"] and new_secret in r.text
+    stale = local(app).post("/login", data={"username": "blake", "password": PASSWORD, "code": pyotp.TOTP(row["totp_secret"]).now()})
+    assert stale.status_code == 401
+    sign_in(local(app), new_secret, "blake")
+    assert [a["action"] for a in v.q("SELECT action FROM audit WHERE action IN ('preparer_off','preparer_on','new_one_time_code_key') ORDER BY id")] == \
+        ["preparer_off", "preparer_on", "new_one_time_code_key"]
+    assert admin.post(f"/admin/preparers/{row['id']}/active", data={"active": "0"}).status_code == 403  # no token
+
+
+def test_settings_are_changed_on_a_page_served_to_this_mac_only_and_restart_the_app(settings):
+    calls = []
+    settings.office_address = "192.168.1.50"
+    app = create_app(settings, filevault_check=lambda: True, start_worker=False, restart=lambda: calls.append(1))
+    admin = local(app)
+    sign_in(admin, setup_firm(admin))
+    form = {"csrf": csrf_of(admin), "office_address": "192.168.1.60", "watch_dir": str(settings.home / "drop"), "model": "qwen3.8:27b", "port": "8800"}
+    assert "Save and restart" in admin.get("/admin/settings").text
+    bad = admin.post("/admin/settings", data={**form, "office_address": "8.8.8.8"})
+    assert bad.status_code == 400 and "private office address" in bad.text and not calls and not settings.config_path.exists()
+    assert admin.post("/admin/settings", data={**form, "port": "80"}).status_code == 400
+    assert admin.post("/admin/settings", data={**form, "watch_dir": "relative/inbox"}).status_code == 400
+    ok = admin.post("/admin/settings", data=form)
+    assert ok.status_code == 200 and calls == [1]
+    saved = config.load(settings.home)
+    assert (saved.office_address, saved.port, saved.watch_dir) == ("192.168.1.60", 8800, settings.home / "drop")
+    office = __import__("fastapi.testclient", fromlist=["TestClient"]).TestClient(app, base_url="http://192.168.1.20", client=("192.168.1.50", 5000))
+    assert office.get("/admin/settings").status_code == 403
+    app.state.vault.lock()
+
+
+def test_a_slow_unlock_does_not_stall_other_pages(app, client):
+    """Review finding: unlock, sign-in and upload ran on the server's single event loop, so every other page waited behind them."""
+    import threading
+
+    import httpx
+    from conftest import LiveServer
+    setup_firm(client)
+    app.state.vault.lock()
+    server = LiveServer(app)
+    try:
+        slow = threading.Thread(target=lambda: httpx.post(server.url + "/unlock", data={"passphrase": "wrong passphrase here"}, timeout=10))
+        slow.start()
+        time.sleep(0.2)  # the wrong passphrase now spends a second refusing
+        started = time.monotonic()
+        assert httpx.get(server.url + "/health", timeout=10).status_code == 200
+        assert time.monotonic() - started < 0.5
+        slow.join()
+    finally:
+        server.close()

@@ -1,9 +1,12 @@
 """The local web page. Served to this computer and at most one allowlisted office address; nothing here calls out to the internet."""
 from __future__ import annotations
 
+import dataclasses
 import ipaddress
 import json
+import os
 import re
+import signal
 import subprocess
 import threading
 import time
@@ -11,10 +14,12 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import auth, handoff, imaging, pipeline, report, review
+from . import config
 from .config import Settings
 from .forms import FORM_TYPES, TITLES
 from .vault import Vault, WrongPassphrase
@@ -22,7 +27,7 @@ from .worker import Worker
 
 HERE = Path(__file__).parent
 LOOPBACK = {"127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost"}
-LOCAL_ONLY = ("/setup", "/unlock")
+LOCAL_ONLY = ("/setup", "/unlock", "/admin/settings")
 
 
 def filevault_on() -> bool:
@@ -31,6 +36,21 @@ def filevault_on() -> bool:
     except (OSError, subprocess.SubprocessError):
         return False
     return "FileVault is On" in out
+
+
+def restart_process() -> None:
+    """Ends the app a moment after the answer is sent; the login service starts it again with the saved settings, and it asks for the passphrase."""
+    threading.Timer(1.5, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()
+
+
+def same_origin(headers: dict) -> bool:
+    """A page on another site can make the browser post to this address, so a change request must come from this app's own pages.
+    Requests with neither header come from programs, not from a web page's script, and pass. The Referrer-Policy is same-origin, not
+    no-referrer, because under no-referrer Chrome sends "Origin: null" even on this app's own forms."""
+    origin, site = headers.get("origin"), headers.get("sec-fetch-site")
+    if site not in (None, "same-origin", "none"):
+        return False
+    return origin is None or origin.split("://", 1)[-1] == headers.get("host")
 
 
 def host_ok(host_header: str) -> bool:
@@ -60,21 +80,24 @@ class Guard:
         headers = {k.decode(): v.decode() for k, v in scope["headers"]}
         if not allowed or not host_ok(headers.get("host", "")):
             return await Response("Not allowed", status_code=403)(scope, receive, send)
+        if scope["method"] not in ("GET", "HEAD") and not same_origin(headers):
+            return await Response("Not allowed from another site", status_code=403)(scope, receive, send)
         if scope["path"].startswith(LOCAL_ONLY) and client not in LOOPBACK:
             return await Response("Open this page on the office computer itself", status_code=403)(scope, receive, send)
 
         async def send_with(msg):
             if msg["type"] == "http.response.start":
                 h = msg.setdefault("headers", [])
-                h += [(b"cache-control", b"no-store"), (b"x-frame-options", b"DENY"), (b"referrer-policy", b"no-referrer"), (b"x-content-type-options", b"nosniff"),
+                h += [(b"cache-control", b"no-store"), (b"x-frame-options", b"DENY"), (b"referrer-policy", b"same-origin"), (b"x-content-type-options", b"nosniff"),
                       (b"content-security-policy", b"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; form-action 'self'")]
             await send(msg)
 
         await self.app(scope, receive, send_with)
 
 
-def create_app(settings: Settings, vault: Vault | None = None, filevault_check=filevault_on, start_worker=True) -> FastAPI:
+def create_app(settings: Settings, vault: Vault | None = None, filevault_check=filevault_on, start_worker=True, restart=restart_process) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    handoff.use_profiles(settings.home / "profiles.json")
     v = vault or Vault(settings)
     sessions = auth.Sessions(v, settings.session_idle_minutes * 60)
     worker = Worker(v, settings)
@@ -88,14 +111,20 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         sessions.clear()
         v.lock()
 
+    def watchdog_step() -> bool:
+        """Drops the database key when nothing has used it for the key idle limit. Returns whether it did."""
+        if v.unlocked and time.monotonic() - max(activity["t"], v.last_use) > settings.key_idle_minutes * 60:
+            lock_all()
+            return True
+        return False
+
     def watchdog():
         while True:
             time.sleep(5)
-            if v.unlocked and time.monotonic() - max(activity["t"], v.last_use) > settings.key_idle_minutes * 60:
-                lock_all()
+            watchdog_step()
 
     app.state.lock_all = lock_all
-    app.state.watchdog_check = lambda: v.unlocked and time.monotonic() - max(activity["t"], v.last_use) > settings.key_idle_minutes * 60
+    app.state.watchdog_step = watchdog_step
     if start_worker:
         threading.Thread(target=watchdog, daemon=True, name="taipilot-autolock").start()
         worker.start()
@@ -138,7 +167,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         return page(request, "setup.html", filevault=filevault_check() or not settings.require_filevault, error=None)
 
     @app.post("/setup")
-    async def setup_post(request: Request, passphrase: str = Form(...), passphrase2: str = Form(...), username: str = Form(...), password: str = Form(...)):
+    def setup_post(request: Request, passphrase: str = Form(...), passphrase2: str = Form(...), username: str = Form(...), password: str = Form(...)):
         if v.exists:
             return RedirectResponse("/", 303)
         err = None
@@ -170,7 +199,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         return page(request, "unlock.html", error=None)
 
     @app.post("/unlock")
-    async def unlock_post(request: Request, passphrase: str = Form(...)):
+    def unlock_post(request: Request, passphrase: str = Form(...)):
         if settings.require_filevault and not filevault_check():
             return page(request, "unlock.html", status=400, error="FileVault is off. Turn it on before opening client data.")
         try:
@@ -188,7 +217,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         return r or page(request, "login.html", error=None)
 
     @app.post("/login")
-    async def login_post(request: Request, username: str = Form(...), password: str = Form(...), code: str = Form(...)):
+    def login_post(request: Request, username: str = Form(...), password: str = Form(...), code: str = Form(...)):
         if not v.unlocked:
             return RedirectResponse("/", 303)
         try:
@@ -238,8 +267,10 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         cid = int(client_id) if client_id.isdigit() and v.one("SELECT 1 FROM clients WHERE id=?", (int(client_id),)) else pipeline.client_id_for(v, new_client or "Unassigned")
         notes = []
         for f in files:
+            data = await f.read()
             try:
-                _, note = pipeline.ingest(v, cid, f.filename or "upload", await f.read(), "upload", who)
+                # Splitting a large PDF renders every page; off the event loop so other pages keep answering.
+                _, note = await run_in_threadpool(pipeline.ingest, v, cid, f.filename or "upload", data, "upload", who)
             except imaging.IntakeError as e:
                 note = str(e)
             notes.append(note)
@@ -411,28 +442,103 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         path, rep = report.write(v, settings.reports_dir)
         return page(request, "report.html", rep=rep, text=report.render(rep), csrf=request.state.session.csrf, saved=str(path))
 
+    def admin_page(request, status=200, error=None, notice=None):
+        rows = v.q("SELECT id, username, is_admin, active, locked_until FROM preparers ORDER BY username")
+        audit = v.q("SELECT * FROM audit ORDER BY id DESC LIMIT 100")
+        return page(request, "admin.html", status=status, preparers=rows, audit=audit, intact=v.audit_intact(), csrf=request.state.session.csrf,
+                    error=error, notice=notice, now=time.time())
+
+    async def admin_post(request: Request):
+        """The signed-in administrator and the form, or the refusal to send back."""
+        if (r := gate(request)):
+            return r, None
+        form = await request.form()
+        if not request.state.session.is_admin or not await csrf_ok(request, form):
+            return PlainTextResponse("Not allowed", 403), None
+        return None, form
+
     @app.get("/admin")
     def admin(request: Request):
         if (r := gate(request)):
             return r
         if not request.state.session.is_admin:
             return PlainTextResponse("Administrators only", 403)
-        rows = v.q("SELECT id, username, is_admin, active, locked_until FROM preparers ORDER BY username")
-        audit = v.q("SELECT * FROM audit ORDER BY id DESC LIMIT 100")
-        return page(request, "admin.html", preparers=rows, audit=audit, intact=v.audit_intact(), csrf=request.state.session.csrf, enroll=None, error=None, now=time.time())
+        return admin_page(request)
 
     @app.post("/admin/preparers")
-    async def add_preparer(request: Request, username: str = Form(...), password: str = Form(...), csrf: str = Form("")):
-        if (r := gate(request)):
+    async def add_preparer(request: Request):
+        r, form = await admin_post(request)
+        if r:
             return r
         s = request.state.session
-        if not s.is_admin or csrf != s.csrf:
-            return PlainTextResponse("Not allowed", 403)
+        username, password = str(form.get("username", "")), str(form.get("password", ""))
         try:
-            secret = auth.add_preparer(v, username, password)
+            secret = await run_in_threadpool(auth.add_preparer, v, username, password)
         except auth.AuthError as e:
-            return page(request, "admin.html", status=400, preparers=[], audit=[], intact=True, csrf=s.csrf, enroll=None, error=str(e), now=time.time())
-        v.audit(s.username, "add_preparer", new=username)
-        return page(request, "enroll.html", username=username, secret=secret, qr=auth.qr_svg(auth.provisioning_uri(username, secret)))
+            return admin_page(request, 400, error=str(e))
+        v.audit(s.username, "add_preparer", new=username.strip())
+        return page(request, "enroll.html", username=username.strip(), secret=secret, qr=auth.qr_svg(auth.provisioning_uri(username.strip(), secret)))
+
+    @app.post("/admin/preparers/{pid}/active")
+    async def preparer_active(request: Request, pid: int):
+        r, form = await admin_post(request)
+        if r:
+            return r
+        s = request.state.session
+        row, on = v.one("SELECT * FROM preparers WHERE id=?", (pid,)), form.get("active") == "1"
+        if row is None:
+            return PlainTextResponse("No such preparer", 404)
+        if row["id"] == s.preparer_id and not on:
+            return admin_page(request, 400, error="You cannot turn off the account you are signed in with.")
+        v.x("UPDATE preparers SET active=? WHERE id=?", (int(on), pid))
+        if not on:
+            sessions.drop_user(pid)
+        v.audit(s.username, "preparer_on" if on else "preparer_off", new=row["username"])
+        return RedirectResponse("/admin", 303)
+
+    @app.post("/admin/preparers/{pid}/newkey")
+    async def preparer_new_key(request: Request, pid: int):
+        r, form = await admin_post(request)
+        if r:
+            return r
+        row = v.one("SELECT * FROM preparers WHERE id=?", (pid,))
+        if row is None:
+            return PlainTextResponse("No such preparer", 404)
+        secret = auth.new_totp_secret(v, pid)
+        sessions.drop_user(pid)
+        v.audit(request.state.session.username, "new_one_time_code_key", new=row["username"])
+        return page(request, "enroll.html", username=row["username"], secret=secret, qr=auth.qr_svg(auth.provisioning_uri(row["username"], secret)))
+
+    # ------------------------------------------------------------- settings (this Mac only, like setup)
+    @app.get("/admin/settings")
+    def settings_form(request: Request):
+        if (r := gate(request)):
+            return r
+        if not request.state.session.is_admin:
+            return PlainTextResponse("Administrators only", 403)
+        return page(request, "settings.html", st=settings, csrf=request.state.session.csrf, error=None, saved=False)
+
+    @app.post("/admin/settings")
+    async def settings_save(request: Request):
+        r, form = await admin_post(request)
+        if r:
+            return r
+        try:
+            new = dataclasses.replace(
+                settings, office_address=str(form.get("office_address", "")).strip() or None, model=str(form.get("model", "")).strip() or settings.model,
+                watch_dir=Path(str(form.get("watch_dir", "")).strip()).expanduser() if str(form.get("watch_dir", "")).strip() else settings.watch_dir)
+            port = str(form.get("port", "")).strip()
+            if port:
+                if not port.isdigit() or not 1024 <= int(port) <= 65535:
+                    raise config.ConfigError("the port is a number from 1024 to 65535")
+                new.port = int(port)
+            if not new.watch_dir.is_absolute():
+                raise config.ConfigError("the watched folder must be a full path such as /Users/office/Inbox")
+            new.validate().save()
+        except config.ConfigError as e:
+            return page(request, "settings.html", status=400, st=settings, csrf=request.state.session.csrf, error=str(e), saved=False)
+        v.audit(request.state.session.username, "change_settings", new=f"office address {'set' if new.office_address else 'off'}, port {new.port}")
+        restart()
+        return page(request, "settings.html", st=new, csrf=request.state.session.csrf, error=None, saved=True)
 
     return app

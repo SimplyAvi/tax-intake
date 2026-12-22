@@ -52,12 +52,12 @@
     say('Approved.'); location.reload();
   }
   function edit() {
-    const inp = rows[cur].querySelector('.val'); editing = inp; inp.readOnly = false; inp.focus(); inp.select();
+    const inp = rows[cur].querySelector('.val'); inp.dataset.stored = inp.value; editing = inp; inp.readOnly = false; inp.focus(); inp.select();
   }
   async function endEdit(save) {
     const inp = editing; editing = null; inp.readOnly = true;
-    if (!save) { rows[cur].focus(); return; }
-    try { apply((await post('field', {action: 'correct', path: rows[cur].dataset.path, value: inp.value})).fields); say('Saved the correction.'); } catch (e) { say(e.message, true); }
+    if (!save) { inp.value = inp.dataset.stored; rows[cur].focus(); return; }
+    try { apply((await post('field', {action: 'correct', path: rows[cur].dataset.path, value: inp.value})).fields); say('Saved the correction.'); } catch (e) { inp.value = inp.dataset.stored; say(e.message, true); }
     rows[cur].focus();
   }
 
@@ -67,7 +67,7 @@
       if (e.key === 'Enter') { e.preventDefault(); endEdit(true); } else if (e.key === 'Escape') { e.preventDefault(); endEdit(false); }
       return;
     }
-    if (approved || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'SELECT') return;
+    if (approved || e.metaKey || e.ctrlKey || e.altKey || !e.target.closest('tr.field')) return;
     if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); go(cur + 1); }
     else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); go(cur - 1); }
     else if (e.key === 'n') { const n = nextOpen(cur); if (n >= 0) go(n); else say('No flagged field is waiting.'); }

@@ -1,5 +1,5 @@
 {
-  "_note": "Screen order per tax software. 'first' lists the keys that open each form's entry sheet, in that order; every other field follows in the order the form prints it. Edit freely: a firm that finds its screens differ can reorder a list and restart the app.",
+  "_note": "Screen order per tax software. 'first' lists the keys that open each form's entry sheet, in that order; every other field follows in the order the form prints it. A firm that finds its screens differ puts its own lists in profiles.json in the data folder (same shape; only the lists it changes) and restarts the app; that file survives a reinstall.",
   "generic": {"name": "Generic (printed order of the form)", "first": {}},
   "ultratax": {"name": "UltraTax CS", "first": {
     "w2": ["employer_ein", "employer_name", "employer_street", "employer_city", "employer_state", "employer_zip", "employee_ssn", "box1_wages", "box2_federal_withheld"],

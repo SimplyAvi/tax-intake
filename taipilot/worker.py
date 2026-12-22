@@ -7,7 +7,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import imaging, ollama, pipeline
+from . import imaging, pipeline
 from .config import Settings
 from .vault import Locked, Vault
 
@@ -30,9 +30,12 @@ class Worker:
             return 0
         done = 0
         for p in sorted(root.rglob("*")):
-            if not p.is_file() or p.name.startswith(".") or "_failed" in p.parts:
+            try:
+                if not p.is_file() or p.name.startswith(".") or "_failed" in p.parts:
+                    continue
+                st = p.stat()
+            except OSError:
                 continue
-            st = p.stat()
             seen = self._sizes.get(p)
             self._sizes[p] = (st.st_size, st.st_mtime)
             if seen != (st.st_size, st.st_mtime) or time.time() - st.st_mtime < self.settle:
@@ -48,6 +51,10 @@ class Worker:
                 bad.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(p, bad)
                 (bad.parent / (bad.name + ".txt")).write_text(str(e))
+            except OSError as e:  # moved or deleted between listing and reading; the next scan sees what is left
+                self.last_error = f"{p.name}: {e}"
+                log.warning("watched file %s skipped: %s", p, e)
+                continue
             self._sizes.pop(p, None)
         return done
 
@@ -58,7 +65,7 @@ class Worker:
         try:
             pipeline.process_file(self.v, self.s, row["id"])
             self.last_error = None
-        except (ollama.ModelError, Exception) as e:
+        except Exception as e:
             self.last_error = str(e)
             log.warning("file %s failed: %s", row["id"], e)
         return True
@@ -68,6 +75,10 @@ class Worker:
             self.scan_inbox()
             return self.run_queue_once()
         except Locked:
+            return False
+        except Exception as e:  # one bad pass must not end the thread: every later upload would sit queued with no message
+            self.last_error = str(e)
+            log.exception("worker pass failed")
             return False
 
     def _loop(self):

@@ -7,8 +7,10 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
 class ScriptedModel:
-    """docs: list of dicts {form, truth, b_changes}. A page's classification pops the next doc; its first read returns the truth,
-    its second read returns the truth with b_changes applied (the way two image scales can disagree)."""
+    """docs: list of dicts {form, truth, b_changes}. Each page's classification takes the next doc. The app classifies every page of a file
+    before it reads any, so reads answer from the most recently classified doc: in a file of several pages every read returns the last page's
+    truth. The first read after a classification returns the truth, the second returns it with b_changes applied (the way two image scales
+    can disagree). Tests that need each page's own values use one page per file."""
 
     def __init__(self, docs, boxes=True, fail_reads=False):
         self.docs, self.boxes, self.fail_reads = list(docs), boxes, fail_reads

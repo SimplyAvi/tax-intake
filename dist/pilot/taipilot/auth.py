@@ -47,6 +47,13 @@ def add_preparer(vault: Vault, username: str, password: str, is_admin=False) -> 
     return secret
 
 
+def new_totp_secret(vault: Vault, preparer_id: int) -> str:
+    """Replaces a preparer's one-time-code key (a lost phone). The old key stops working at once; failed-attempt locks are cleared."""
+    secret = pyotp.random_base32()
+    vault.x("UPDATE preparers SET totp_secret=?, totp_confirmed=0, last_totp_step=0, failed=0, locked_until=0 WHERE id=?", (secret, preparer_id))
+    return secret
+
+
 def provisioning_uri(username: str, secret: str) -> str:
     return pyotp.TOTP(secret).provisioning_uri(name=username, issuer_name="Tax Intake")
 
@@ -115,6 +122,10 @@ class Sessions:
 
     def logout(self, token: str | None) -> None:
         self._s.pop(token or "", None)
+
+    def drop_user(self, preparer_id: int) -> None:
+        for token in [t for t, s in self._s.items() if s.preparer_id == preparer_id]:
+            del self._s[token]
 
     def clear(self) -> None:
         self._s.clear()

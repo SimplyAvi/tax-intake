@@ -50,11 +50,20 @@ esac
 echo "uv $(uv --version | awk '{print $2}'), $(ollama --version 2>/dev/null | tail -1)"
 
 say "3. The model ($MODEL)"
+# Ollama must come back after a restart of this Mac. A Homebrew install runs as a login service; the Ollama app starts itself at login.
+if ! curl -fsS --max-time 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+  echo "Starting Ollama..."
+  if command -v brew >/dev/null 2>&1 && brew list ollama >/dev/null 2>&1; then
+    brew services start ollama
+  else
+    (nohup ollama serve >/dev/null 2>&1 &)
+    echo "Ollama was started for now. It starts again after a restart only if you installed the Ollama app (it opens at login); otherwise run: brew install ollama && brew services start ollama"
+  fi
+  sleep 4
+fi
 if [ "$SKIP_MODEL" = "1" ]; then
   echo "Skipped."
 else
-  curl -fsS --max-time 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 || {
-    echo "Starting Ollama..."; (nohup ollama serve >/dev/null 2>&1 &); sleep 4; }
   if ollama list | awk 'NR>1{print $1}' | grep -qx "$MODEL"; then echo "Already pulled."; else ollama pull "$MODEL"; fi
 fi
 

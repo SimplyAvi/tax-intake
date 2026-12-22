@@ -70,3 +70,32 @@ def test_a_payroll_sheet_keeps_each_w2s_fields_together():
     paths = [f"w2s[{n}].{k}" for n in (0, 1) for k in ("employee_ssn", "employer_ein", "box1_wages")]
     ordered = handoff.screen_order("ultratax", "w2_sheet", paths)
     assert ordered == ["w2s[0].employer_ein", "w2s[0].employee_ssn", "w2s[0].box1_wages", "w2s[1].employer_ein", "w2s[1].employee_ssn", "w2s[1].box1_wages"]
+
+
+def test_a_long_label_wraps_inside_its_column_instead_of_printing_over_the_value():
+    """Review finding: 16 labels, such as 1099-R box 5, were wider than the 4-inch column and overprinted the value beside them."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    label = "Box 5 Employee contributions or designated Roth contributions or insurance premiums & more"
+    sh = {"docs": [{"form": "1099-R", "number": 1, "fields": [{"label": label, "box": "box5", "value": "12,345.67"}]}], "left_out": []}
+    pdf = handoff.to_pdf("Pat Example", "generic", "avery", sh)
+    parts = []
+    PdfReader(io.BytesIO(pdf)).pages[0].extract_text(visitor_text=lambda text, cm, tm, font, size: parts.append((cm[4] + tm[4] * cm[0], text, size)) if text.strip() else None)
+    value_column = (0.7 + 0.4 + 4.0) * 72
+    label_parts = [(x, t, size) for x, t, size in parts if 80 < x < value_column and size == 9 and "12,345.67" not in t]
+    assert label_parts and all(x + stringWidth(t, "Helvetica", size) <= value_column for x, t, size in label_parts)
+    assert "& more" in " ".join(t for _, t, _ in label_parts)
+
+
+def test_a_firms_own_screen_order_is_read_from_its_data_folder_and_survives_a_reinstall(settings):
+    """Review finding: edits to the profiles file inside the app folder were deleted by a reinstall."""
+    from taipilot.web import create_app
+    settings.home.mkdir(parents=True)
+    (settings.home / "profiles.json").write_text('{"ultratax": {"first": {"w2": ["box1_wages", "employee_ssn"]}}, "mine": {"name": "Our order", "first": {}}}')
+    try:
+        app = create_app(settings, filevault_check=lambda: True, start_worker=False)
+        assert handoff.screen_order("ultratax", "w2", ["employee_ssn", "employer_ein", "box1_wages"]) == ["box1_wages", "employee_ssn", "employer_ein"]
+        assert handoff.SOFTWARE["mine"] == "Our order" and handoff.SOFTWARE["ultratax"] == "UltraTax CS"
+        app.state.vault.lock()
+    finally:
+        handoff.use_profiles()
+    assert "mine" not in handoff.SOFTWARE
