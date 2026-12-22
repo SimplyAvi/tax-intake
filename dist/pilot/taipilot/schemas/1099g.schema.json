@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/1099g",
+  "type": "object",
+  "title": "Form 1099-G Certain Government Payments",
+  "additionalProperties": false,
+  "properties": {
+    "payer_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's name"
+    },
+    "payer_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's street address (number and street name only)"
+    },
+    "payer_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's city"
+    },
+    "payer_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's two-letter state abbreviation"
+    },
+    "payer_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's ZIP code"
+    },
+    "payer_phone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's telephone number"
+    },
+    "payer_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's TIN"
+    },
+    "recipient_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's name"
+    },
+    "recipient_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's street address (number and street name only)"
+    },
+    "recipient_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's city"
+    },
+    "recipient_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's two-letter state abbreviation"
+    },
+    "recipient_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's ZIP code"
+    },
+    "recipient_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's TIN"
+    },
+    "account_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Account number"
+    },
+    "box1_unemployment": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 unemployment compensation, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box2_state_refund": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 2 state or local income tax refunds, credits, or offsets, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box3_tax_year": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 3 box 2 amount is for tax year"
+    },
+    "box4_federal_withheld": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 4 federal income tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box5_rtaa": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 5 RTAA payments, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box6_taxable_grants": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 6 taxable grants, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box7_agriculture_payments": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 7 agriculture payments, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box8_trade_or_business": {
+      "type": "boolean",
+      "description": "Box 8 box 2 is trade or business income"
+    },
+    "box9_market_gain": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 9 market gain, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box10_family_leave": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 10 family leave benefits, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box11a_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 11a state"
+    },
+    "box11b_state_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 11b state identification number"
+    },
+    "box12_state_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 12 state income tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    }
+  },
+  "required": [
+    "payer_name",
+    "payer_street",
+    "payer_city",
+    "payer_state",
+    "payer_zip",
+    "payer_phone",
+    "payer_tin",
+    "recipient_name",
+    "recipient_street",
+    "recipient_city",
+    "recipient_state",
+    "recipient_zip",
+    "recipient_tin",
+    "account_number",
+    "box1_unemployment",
+    "box2_state_refund",
+    "box3_tax_year",
+    "box4_federal_withheld",
+    "box5_rtaa",
+    "box6_taxable_grants",
+    "box7_agriculture_payments",
+    "box8_trade_or_business",
+    "box9_market_gain",
+    "box10_family_leave",
+    "box11a_state",
+    "box11b_state_id",
+    "box12_state_tax"
+  ]
+}

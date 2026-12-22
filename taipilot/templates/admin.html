@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% block title %}Preparers and log{% endblock %}{% block main %}
 <h1>Preparers</h1>
+{% if profile_error %}<p class="error" role="alert">{{ profile_error }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <section class="card"><table class="list"><thead><tr><th>User</th><th>Role</th><th>State</th><th>Actions</th></tr></thead><tbody>
 {% for p in preparers %}<tr><td>{{ p.username }}</td><td>{{ "administrator" if p.is_admin else "preparer" }}</td><td>{{ "off" if not p.active else ("locked after failed sign-ins" if p.locked_until > now else "active") }}</td>

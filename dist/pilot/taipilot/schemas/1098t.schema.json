@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/1098t",
+  "type": "object",
+  "title": "Form 1098-T Tuition Statement",
+  "additionalProperties": false,
+  "properties": {
+    "filer_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Filer's name"
+    },
+    "filer_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Filer's street address (number and street name only)"
+    },
+    "filer_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Filer's city"
+    },
+    "filer_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Filer's two-letter state abbreviation"
+    },
+    "filer_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Filer's ZIP code"
+    },
+    "filer_phone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Filer's telephone number"
+    },
+    "filer_ein": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Filer's employer identification number"
+    },
+    "student_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Student's name"
+    },
+    "student_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Student's street address (number and street name only)"
+    },
+    "student_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Student's city"
+    },
+    "student_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Student's two-letter state abbreviation"
+    },
+    "student_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Student's ZIP code"
+    },
+    "student_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Student's TIN"
+    },
+    "account_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Service provider/account number"
+    },
+    "box1_payments": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 payments received for qualified tuition and related expenses, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box4_prior_year_adjustments": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 4 adjustments made for a prior year, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box5_scholarships": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 5 scholarships or grants, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box6_prior_year_scholarship_adjustments": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 6 adjustments to scholarships or grants for a prior year, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box7_next_year_period": {
+      "type": "boolean",
+      "description": "Box 7 box 1 includes amounts for an academic period beginning January-March of next year"
+    },
+    "box8_half_time": {
+      "type": "boolean",
+      "description": "Box 8 at least half-time student"
+    },
+    "box9_graduate": {
+      "type": "boolean",
+      "description": "Box 9 graduate student"
+    },
+    "box10_insurance_refund": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 10 insurance contract reimbursement/refund, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    }
+  },
+  "required": [
+    "filer_name",
+    "filer_street",
+    "filer_city",
+    "filer_state",
+    "filer_zip",
+    "filer_phone",
+    "filer_ein",
+    "student_name",
+    "student_street",
+    "student_city",
+    "student_state",
+    "student_zip",
+    "student_tin",
+    "account_number",
+    "box1_payments",
+    "box4_prior_year_adjustments",
+    "box5_scholarships",
+    "box6_prior_year_scholarship_adjustments",
+    "box7_next_year_period",
+    "box8_half_time",
+    "box9_graduate",
+    "box10_insurance_refund"
+  ]
+}

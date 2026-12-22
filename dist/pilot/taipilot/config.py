@@ -45,6 +45,36 @@ def check_office_address(addr: str | None) -> str | None:
     return str(ip)
 
 
+class FolderHasFiles(ConfigError):
+    def __init__(self, n: int):
+        self.n = n
+        super().__init__(f"that folder already holds {n} file(s). Every PDF or image in it would be read and then deleted, and any other file "
+                         "moved to a _failed folder. Tick the box to continue, or choose an empty folder")
+
+
+def watch_dir_files(path: Path) -> int:
+    """Files the worker would take from this folder: everything below it except hidden files and the _failed folder."""
+    if not path.is_dir():
+        return 0
+    return sum(1 for p in path.rglob("*") if p.is_file() and not p.name.startswith(".") and "_failed" not in p.parts)
+
+
+def check_watch_dir(path: Path, home: Path, confirmed_files: bool = False) -> Path:
+    """The worker deletes each file it stores and moves every other file into _failed, so the folder must be one the app may empty:
+    never the data folder or a folder holding it, and a folder that already holds files only when the administrator confirmed them."""
+    if not path.is_absolute():
+        raise ConfigError("the watched folder must be a full path such as /Users/office/Inbox")
+    path, home = path.resolve(), home.resolve()
+    if path == home or path in home.parents:
+        raise ConfigError("the watched folder cannot be the data folder or a folder that holds it: the app deletes the files it reads there")
+    if home in path.parents and path != home / "inbox" and (home / "inbox") not in path.parents:
+        raise ConfigError("the watched folder cannot be inside the data folder except its own inbox folder")
+    n = watch_dir_files(path)
+    if n and not confirmed_files:
+        raise FolderHasFiles(n)
+    return path
+
+
 @dataclass
 class Settings:
     home: Path

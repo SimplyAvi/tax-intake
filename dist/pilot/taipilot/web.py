@@ -7,6 +7,7 @@ import json
 import os
 import re
 import signal
+import socket
 import subprocess
 import threading
 import time
@@ -132,6 +133,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
     def page(request, name, status=200, **ctx):
         ctx.setdefault("user", getattr(request.state, "session", None))
         ctx["TITLES"] = TITLES
+        ctx["profile_error"] = handoff.PROFILES_ERROR["msg"]
         return tpl.TemplateResponse(request, name, ctx, status_code=status)
 
     def gate(request: Request):
@@ -516,7 +518,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
             return r
         if not request.state.session.is_admin:
             return PlainTextResponse("Administrators only", 403)
-        return page(request, "settings.html", st=settings, csrf=request.state.session.csrf, error=None, saved=False)
+        return page(request, "settings.html", st=settings, csrf=request.state.session.csrf, error=None, saved=False, typed=None, ask_files=0)
 
     @app.post("/admin/settings")
     async def settings_save(request: Request):
@@ -532,13 +534,27 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
                 if not port.isdigit() or not 1024 <= int(port) <= 65535:
                     raise config.ConfigError("the port is a number from 1024 to 65535")
                 new.port = int(port)
-            if not new.watch_dir.is_absolute():
-                raise config.ConfigError("the watched folder must be a full path such as /Users/office/Inbox")
-            new.validate().save()
+            new.watch_dir = config.check_watch_dir(new.watch_dir, settings.home, form.get("confirm_files") == "1")
+            new.validate()
+            try:
+                new.watch_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+            except OSError as e:
+                raise config.ConfigError(f"the watched folder cannot be created: {e.strerror or e}") from None
+            if new.port != settings.port:
+                try:
+                    with socket.socket() as probe:
+                        probe.bind(("127.0.0.1", new.port))
+                except OSError:
+                    raise config.ConfigError(f"port {new.port} is already in use by another program") from None
+            new.save()
+            shortcut = settings.home / "Open Tax Intake.command"
+            if new.port != settings.port and shortcut.exists():
+                shortcut.write_text(f"#!/bin/bash\nopen http://127.0.0.1:{new.port}/\n")
         except config.ConfigError as e:
-            return page(request, "settings.html", status=400, st=settings, csrf=request.state.session.csrf, error=str(e), saved=False)
+            return page(request, "settings.html", status=400, st=settings, csrf=request.state.session.csrf, error=str(e), saved=False,
+                        typed={k: str(form.get(k, "")) for k in ("office_address", "watch_dir", "model", "port")}, ask_files=getattr(e, "n", 0))
         v.audit(request.state.session.username, "change_settings", new=f"office address {'set' if new.office_address else 'off'}, port {new.port}")
         restart()
-        return page(request, "settings.html", st=new, csrf=request.state.session.csrf, error=None, saved=True)
+        return page(request, "settings.html", st=new, csrf=request.state.session.csrf, error=None, saved=True, typed=None, ask_files=0)
 
     return app

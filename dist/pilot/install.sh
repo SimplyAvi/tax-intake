@@ -51,14 +51,14 @@ echo "uv $(uv --version | awk '{print $2}'), $(ollama --version 2>/dev/null | ta
 
 say "3. The model ($MODEL)"
 # Ollama must come back after a restart of this Mac. A Homebrew install runs as a login service; the Ollama app starts itself at login.
-if ! curl -fsS --max-time 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+if command -v brew >/dev/null 2>&1 && brew list ollama >/dev/null 2>&1; then
+  # Registered whether or not Ollama already answers (for example from a Terminal "ollama serve"): the service is what returns after a restart.
+  brew services start ollama || echo "Could not register the Ollama login service; run: brew services start ollama"
+  sleep 4
+elif ! curl -fsS --max-time 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
   echo "Starting Ollama..."
-  if command -v brew >/dev/null 2>&1 && brew list ollama >/dev/null 2>&1; then
-    brew services start ollama
-  else
-    (nohup ollama serve >/dev/null 2>&1 &)
-    echo "Ollama was started for now. It starts again after a restart only if you installed the Ollama app (it opens at login); otherwise run: brew install ollama && brew services start ollama"
-  fi
+  (nohup ollama serve >/dev/null 2>&1 &)
+  echo "Ollama was started for now. It starts again after a restart only if you installed the Ollama app (it opens at login); otherwise run: brew install ollama && brew services start ollama"
   sleep 4
 fi
 if [ "$SKIP_MODEL" = "1" ]; then

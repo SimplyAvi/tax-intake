@@ -58,7 +58,8 @@ def main(argv=None) -> None:
     sub.add_parser("report", help="write the weekly counts report (asks for the database passphrase)")
     st = sub.add_parser("settings", help="show or change settings")
     st.add_argument("--office-address"); st.add_argument("--clear-office-address", action="store_true")
-    st.add_argument("--watch-dir", type=Path); st.add_argument("--model"); st.add_argument("--port", type=int)
+    st.add_argument("--watch-dir", type=Path); st.add_argument("--confirm-existing-files", action="store_true", help="the watched folder already holds files; read and then delete them")
+    st.add_argument("--model"); st.add_argument("--port", type=int)
     a = ap.parse_args(argv)
     s = config.load(a.home)
     if a.cmd == "serve":
@@ -77,6 +78,11 @@ def main(argv=None) -> None:
             s.office_address = None
         if a.office_address:
             s.office_address = config.check_office_address(a.office_address)
+        if a.watch_dir is not None:
+            try:
+                a.watch_dir = config.check_watch_dir(a.watch_dir, s.home, a.confirm_existing_files)
+            except config.ConfigError as e:
+                sys.exit(str(e))
         for k in ("watch_dir", "model", "port"):
             if getattr(a, k) is not None:
                 setattr(s, k, getattr(a, k))

@@ -73,7 +73,7 @@ def test_a_payroll_sheet_keeps_each_w2s_fields_together():
 
 
 def test_a_long_label_wraps_inside_its_column_instead_of_printing_over_the_value():
-    """Review finding: 16 labels, such as 1099-R box 5, were wider than the 4-inch column and overprinted the value beside them."""
+    """A label wider than its 4-inch column wraps inside it and never reaches the value column."""
     from reportlab.pdfbase.pdfmetrics import stringWidth
     label = "Box 5 Employee contributions or designated Roth contributions or insurance premiums & more"
     sh = {"docs": [{"form": "1099-R", "number": 1, "fields": [{"label": label, "box": "box5", "value": "12,345.67"}]}], "left_out": []}
@@ -87,7 +87,7 @@ def test_a_long_label_wraps_inside_its_column_instead_of_printing_over_the_value
 
 
 def test_a_firms_own_screen_order_is_read_from_its_data_folder_and_survives_a_reinstall(settings):
-    """Review finding: edits to the profiles file inside the app folder were deleted by a reinstall."""
+    """A profiles.json in the data folder overrides the shipped screen orders, and a reinstall of the app folder leaves it alone."""
     from taipilot.web import create_app
     settings.home.mkdir(parents=True)
     (settings.home / "profiles.json").write_text('{"ultratax": {"first": {"w2": ["box1_wages", "employee_ssn"]}}, "mine": {"name": "Our order", "first": {}}}')
@@ -99,3 +99,29 @@ def test_a_firms_own_screen_order_is_read_from_its_data_folder_and_survives_a_re
     finally:
         handoff.use_profiles()
     assert "mine" not in handoff.SOFTWARE
+
+
+def test_a_broken_profiles_file_keeps_the_shipped_orders_and_the_problem_is_shown_on_the_handoff_page(settings):
+    from taipilot.web import create_app
+    settings.home.mkdir(parents=True, exist_ok=True)
+    try:
+        for text, why in (('{"ultratax": {"first": {"w2": ["box1_wages"]},}', "Expecting"), ('{"ultratax": {"first": ["box1_wages"]}}', "must be an object"),
+                          ('{"ultratax": {"first": {"w2": "box1_wages"}}}', "must be a list")):
+            (settings.home / "profiles.json").write_text(text)
+            app = create_app(settings, filevault_check=lambda: True, start_worker=False)
+            assert handoff.PROFILES_ERROR["msg"] and why in handoff.PROFILES_ERROR["msg"] and "built-in screen orders" in handoff.PROFILES_ERROR["msg"]
+            assert handoff.screen_order("ultratax", "w2", ["box1_wages", "employer_ein"])[0] == "employer_ein"
+            if why == "Expecting":
+                from conftest import local, setup_firm, sign_in
+                c = local(app)
+                sign_in(c, setup_firm(c))
+                cid = app.state.vault.x("INSERT INTO clients(name, created) VALUES('Pat Example', 1)")
+                assert "was not used" in c.get(f"/client/{cid}/handoff").text
+            app.state.vault.lock()
+            for f in (settings.db_path, settings.kdf_path):
+                f.unlink(missing_ok=True)
+        (settings.home / "profiles.json").unlink()
+        create_app(settings, filevault_check=lambda: True, start_worker=False).state.vault.lock()
+        assert handoff.PROFILES_ERROR["msg"] is None
+    finally:
+        handoff.use_profiles()

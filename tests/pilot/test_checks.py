@@ -3,7 +3,6 @@ box 6 = 1.45% of box 5, valid box 12 codes including TA, TP and TT, 1099-R codes
 Fixtures: the bench generator's fake W-2s and 1099s (fake people, SSNs 987-65-432x); breaking one value of a real fake document tests one rule."""
 import copy
 import random
-from decimal import Decimal
 
 import pytest
 
@@ -14,23 +13,17 @@ DOC_LAYOUTS = [(ft, layout) for ft, layout, _ in forms.LAYOUTS if ft in ("w2", "
 
 
 def clean(ft, layout, seed):
-    """A generated truth that follows the IRS rules the generator does not: it draws EIN prefixes at random (some unissued), uses the
-    tipped occupation code 511 (not on Treasury's list), and sets box 4 from box 3 alone when box 7 has tips (follow-up TAI-15)."""
+    """A generated truth that follows the IRS rules the generator does not yet: it draws EIN prefixes at random (some unissued), and its
+    1099-NEC box 1c can be the tipped occupation code 511, which is not on Treasury's list."""
     t, _ = forms.make_truth(ft, layout, random.Random(seed))
 
     def fix(node):
-        if isinstance(node, dict) and node.get("box7_ss_tips") and node.get("box4_ss_tax"):
-            tips = checks.money(node["box7_ss_tips"])
-            pay = min(checks.money(node["box3_ss_wages"]), Decimal(checks.SS_WAGE_BASE) - tips)
-            node["box3_ss_wages"] = f"{pay:,.2f}"
-            pay += tips
-            node["box4_ss_tax"] = f"{checks.SS_RATE * pay:,.2f}"
         for k, v in list(node.items()) if isinstance(node, dict) else []:
             if isinstance(v, dict):
                 fix(v)
             elif isinstance(v, list):
                 [fix(i) for i in v]
-            elif k in ("box14b_tipped_occupation_codes", "box1c_ttoc") and isinstance(v, str):
+            elif k == "box1c_ttoc" and isinstance(v, str):
                 node[k] = v.replace("511", "509")
             elif k in ("employer_ein", "payer_tin", "lender_tin") and isinstance(v, str) and v[:2] not in checks.EIN_PREFIXES:
                 node[k] = "43" + v[2:]
@@ -129,7 +122,7 @@ def test_a_payroll_sheet_counts_as_the_w2s_it_holds_and_a_statement_as_its_secti
 
 
 def test_social_security_tax_covers_box_7_tips_and_the_base_applies_to_wages_plus_tips():
-    """Review finding: box 4 is 6.2% of boxes 3 and 7 together (IRS W-2 instructions); the old rule flagged every tipped W-2."""
+    """Box 4 is 6.2% of boxes 3 and 7 together, and the two together stop at the wage base (IRS W-2 instructions)."""
     t = dict(w2(), box3_ss_wages="50,000.00", box7_ss_tips="10,000.00", box4_ss_tax="3,720.00")
     assert checks.check_document("w2", t) == []
     assert ("box4_ss_tax", "ss_tax_rate") in codes(checks.check_document("w2", dict(t, box4_ss_tax="3,100.00")))

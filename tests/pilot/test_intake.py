@@ -133,7 +133,7 @@ def test_a_file_still_being_written_is_not_taken(vault, settings, synthetic):
 
 
 def test_a_watched_file_that_vanishes_before_it_is_read_does_not_end_the_worker(vault, settings, synthetic, monkeypatch):
-    """Review finding: an OSError between listing and reading used to end the background thread for good."""
+    """An OSError on one watched file, or any error in a worker pass, is recorded and the worker keeps running."""
     root = settings.watch_dir
     root.mkdir(parents=True)
     gone, kept = root / "a-gone.png", root / "b-kept.png"

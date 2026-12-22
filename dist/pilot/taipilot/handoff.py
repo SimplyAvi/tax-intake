@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import logging
 import io
 import json
 from datetime import datetime
@@ -19,8 +20,23 @@ from .review import effective
 from .vault import Vault
 
 _BASE = json.loads((Path(__file__).parent / "profiles.json").read_text())
+log = logging.getLogger("taipilot.handoff")
 PROFILES: dict = {}
 SOFTWARE: dict = {}
+PROFILES_ERROR: dict = {"msg": None}
+
+
+def _shape_error(data) -> str | None:
+    if not isinstance(data, dict):
+        return "the top level must be an object"
+    for k, v in data.items():
+        if k.startswith("_"):
+            continue
+        if not isinstance(v, dict) or not isinstance(v.get("first", {}), dict) or not isinstance(v.get("name", ""), str):
+            return f"'{k}' must be an object with a name and a 'first' object"
+        if any(not isinstance(l, list) or any(not isinstance(x, str) for x in l) for l in v.get("first", {}).values()):
+            return f"each list under '{k}' / 'first' must be a list of field names"
+    return None
 
 
 def use_profiles(override: Path | None = None) -> None:
@@ -28,9 +44,20 @@ def use_profiles(override: Path | None = None) -> None:
     form lists of a software and may add a software; it lives outside the app folder so a reinstall keeps it. Changed in place so
     modules holding these dicts see the new orders."""
     merged = json.loads(json.dumps(_BASE))
+    PROFILES_ERROR["msg"] = None
+    custom: dict = {}
     if override and override.is_file():
-        for k, v in json.loads(override.read_text()).items():
-            if k.startswith("_") or not isinstance(v, dict):
+        try:
+            custom = json.loads(override.read_text())
+            err = _shape_error(custom)
+        except (OSError, ValueError) as e:
+            err = str(e)
+        if err:  # a typo in the firm's file must not stop the app: keep the shipped orders and say why on the page
+            PROFILES_ERROR["msg"] = f"{override.name} in the data folder was not used: {err}. The built-in screen orders are in use."
+            log.warning(PROFILES_ERROR["msg"])
+            custom = {}
+        for k, v in custom.items():
+            if k.startswith("_"):
                 continue
             mine = merged.setdefault(k, {"name": v.get("name", k), "first": {}})
             mine["name"] = v.get("name", mine["name"])

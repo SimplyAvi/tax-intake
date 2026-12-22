@@ -179,7 +179,7 @@ def _preparer(admin, username):
 
 
 def test_a_post_from_another_web_page_is_refused_before_setup_unlock_and_sign_in(client):
-    """Review finding: any page open in the browser could post to 127.0.0.1 and create the database or lock preparers out."""
+    """A post whose Origin or Sec-Fetch-Site is not the app's own is refused, so no other web page can set up, unlock or sign in."""
     evil = {"origin": "http://evil.example"}
     form = {"passphrase": PASSPHRASE, "passphrase2": PASSPHRASE, "username": "mallory", "password": PASSWORD}
     assert client.post("/setup", data=form, headers=evil).status_code == 403
@@ -228,7 +228,7 @@ def test_settings_are_changed_on_a_page_served_to_this_mac_only_and_restart_the_
     app = create_app(settings, filevault_check=lambda: True, start_worker=False, restart=lambda: calls.append(1))
     admin = local(app)
     sign_in(admin, setup_firm(admin))
-    form = {"csrf": csrf_of(admin), "office_address": "192.168.1.60", "watch_dir": str(settings.home / "drop"), "model": "qwen3.8:27b", "port": "8800"}
+    form = {"csrf": csrf_of(admin), "office_address": "192.168.1.60", "watch_dir": str(settings.home.parent / "drop"), "model": "qwen3.8:27b", "port": "8800"}
     assert "Save and restart" in admin.get("/admin/settings").text
     bad = admin.post("/admin/settings", data={**form, "office_address": "8.8.8.8"})
     assert bad.status_code == 400 and "private office address" in bad.text and not calls and not settings.config_path.exists()
@@ -237,14 +237,14 @@ def test_settings_are_changed_on_a_page_served_to_this_mac_only_and_restart_the_
     ok = admin.post("/admin/settings", data=form)
     assert ok.status_code == 200 and calls == [1]
     saved = config.load(settings.home)
-    assert (saved.office_address, saved.port, saved.watch_dir) == ("192.168.1.60", 8800, settings.home / "drop")
+    assert (saved.office_address, saved.port, saved.watch_dir) == ("192.168.1.60", 8800, (settings.home.parent / "drop").resolve())
     office = __import__("fastapi.testclient", fromlist=["TestClient"]).TestClient(app, base_url="http://192.168.1.20", client=("192.168.1.50", 5000))
     assert office.get("/admin/settings").status_code == 403
     app.state.vault.lock()
 
 
 def test_a_slow_unlock_does_not_stall_other_pages(app, client):
-    """Review finding: unlock, sign-in and upload ran on the server's single event loop, so every other page waited behind them."""
+    """While one request spends a second refusing a wrong passphrase, other pages still answer at once."""
     import threading
 
     import httpx
@@ -262,3 +262,56 @@ def test_a_slow_unlock_does_not_stall_other_pages(app, client):
         slow.join()
     finally:
         server.close()
+
+
+def test_the_watched_folder_is_one_the_app_may_empty_and_a_setting_that_would_stop_the_app_is_refused(settings, tmp_path):
+    """The worker deletes what it stores, so the data folder, its parents and a folder of existing files are refused until confirmed; a port in
+    use or a folder that cannot be created is refused before the app restarts, and a port change moves the Open shortcut."""
+    import socket
+    calls = []
+    app = create_app(settings, filevault_check=lambda: True, start_worker=False, restart=lambda: calls.append(1))
+    admin = local(app)
+    sign_in(admin, setup_firm(admin))
+    shortcut = settings.home / "Open Tax Intake.command"
+    shortcut.write_text("#!/bin/bash\nopen http://127.0.0.1:8765/\n")
+    old_scans = tmp_path / "old scans"
+    old_scans.mkdir()
+    (old_scans / "2019 return.pdf").write_bytes(b"%PDF")
+    (old_scans / "notes.txt").write_text("keep me")
+    blocker = tmp_path / "a file"
+    blocker.write_text("not a folder")
+
+    def post(**kw):
+        form = {"csrf": csrf_of(admin), "office_address": "", "watch_dir": str(settings.watch_dir), "model": "qwen3.8:27b", "port": "8765"}
+        return admin.post("/admin/settings", data={**form, **kw})
+
+    for bad in (settings.home, settings.home.parent, settings.home / "app", settings.home / "reports"):
+        r = post(watch_dir=str(bad))
+        assert r.status_code == 400 and "data folder" in r.text, bad
+    r = post(watch_dir=str(old_scans))
+    assert r.status_code == 400 and "already holds 2 file(s)" in r.text and 'name="confirm_files"' in r.text and str(old_scans) in r.text
+    assert (old_scans / "2019 return.pdf").exists() and not calls and not settings.config_path.exists()
+    assert post(watch_dir=str(blocker / "inbox")).status_code == 400
+    with socket.socket() as held:
+        held.bind(("127.0.0.1", 0))
+        r = post(port=str(held.getsockname()[1]))
+        assert r.status_code == 400 and "already in use" in r.text and not calls and not settings.config_path.exists()
+    r = post(watch_dir=str(old_scans), confirm_files="1", port="8801")
+    assert r.status_code == 200 and calls == [1] and "http://127.0.0.1:8801/" in r.text
+    assert "8801" in shortcut.read_text() and config.load(settings.home).watch_dir == old_scans.resolve()
+    app.state.vault.lock()
+
+
+def test_the_settings_command_applies_the_same_watched_folder_rules(settings, tmp_path, capsys):
+    from taipilot.__main__ import main
+    full = tmp_path / "full"
+    full.mkdir()
+    (full / "a.png").write_bytes(b"x")
+    for bad in (settings.home, tmp_path):
+        with pytest.raises(SystemExit):
+            main(["--home", str(settings.home), "settings", "--watch-dir", str(bad)])
+    with pytest.raises(SystemExit) as e:
+        main(["--home", str(settings.home), "settings", "--watch-dir", str(full)])
+    assert "already holds 1 file(s)" in str(e.value)
+    main(["--home", str(settings.home), "settings", "--watch-dir", str(full), "--confirm-existing-files"])
+    assert config.load(settings.home).watch_dir == full.resolve()

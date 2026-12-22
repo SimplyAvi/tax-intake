@@ -156,8 +156,8 @@ def test_approve_by_keyboard_is_refused_while_a_flagged_field_is_unconfirmed(sta
 
 @pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
 def test_copy_works_on_a_plain_http_page_and_review_keys_act_only_on_field_rows(stack):
-    """Review findings: the office computer reaches the page over plain http where navigator.clipboard does not exist, so Copy needs a fallback;
-    Escape must put back the stored value, and Enter on a header link must follow the link, not approve."""
+    """Copy works on a plain-http page, where the office computer has no navigator.clipboard; Escape puts back the stored value;
+    Enter on a header link follows the link and does not approve the form."""
     server, app, w2 = stack
     with playwright.sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
