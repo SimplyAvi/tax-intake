@@ -13,6 +13,8 @@ from .people import (BANKS, BROKERS, EMPLOYERS, FUNDS, LENDERS, LOCALITY, NO_TAX
 
 MONEY, TIN, TEXT, CODE, BOOL = "money", "tin", "text", "code", "bool"
 CORE_KINDS = {MONEY, TIN, CODE}
+# An address is four keys, as the entry screens of tax software ask for it; one line would hide the city line the forms print apart.
+ADDR_PARTS = (("street", "street address (number and street name only)"), ("city", "city"), ("state", "two-letter state abbreviation"), ("zip", "ZIP code"))
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,14 @@ class F:
     @property
     def core(self) -> bool:
         return self.kind in CORE_KINDS
+
+
+def addr_fields(prefix: str, label: str) -> list:
+    return [F(f"{prefix}_{k}", f"{label} {what}") for k, what in ADDR_PARTS]
+
+
+def addr_truth(prefix: str, who: dict) -> dict:
+    return {f"{prefix}_{k}": who[f"addr_{k}"] for k, _ in ADDR_PARTS}
 
 
 def m(x: float) -> str:
@@ -46,9 +56,9 @@ def _w2_state_rows():
 
 
 W2 = [F("employee_ssn", "Box a employee's social security number", TIN), F("employer_ein", "Box b employer identification number", TIN),
-      F("employer_name", "Box c employer's name"), F("employer_address", "Box c employer's address"), F("control_number", "Box d control number"),
+      F("employer_name", "Box c employer's name"), *addr_fields("employer", "Box c employer's"), F("control_number", "Box d control number"),
       F("employee_first_name", "Box e employee's first name and initial"), F("employee_last_name", "Box e employee's last name"),
-      F("employee_address", "Box f employee's address"),
+      *addr_fields("employee", "Box f employee's"),
       F("box1_wages", "Box 1 wages, tips, other compensation", MONEY), F("box2_federal_withheld", "Box 2 federal income tax withheld", MONEY),
       F("box3_ss_wages", "Box 3 social security wages", MONEY), F("box4_ss_tax", "Box 4 social security tax withheld", MONEY),
       F("box5_medicare_wages", "Box 5 Medicare wages and tips", MONEY), F("box6_medicare_tax", "Box 6 Medicare tax withheld", MONEY),
@@ -84,8 +94,8 @@ DIV_BODY = [F("box1a_ordinary_dividends", "Box 1a total ordinary dividends", MON
             F("box9_cash_liquidation", "Box 9 cash liquidation distributions", MONEY), F("box10_noncash_liquidation", "Box 10 noncash liquidation distributions", MONEY),
             F("box12_exempt_interest_dividends", "Box 12 exempt-interest dividends", MONEY), F("box13_private_activity_bond_dividends", "Box 13 specified private activity bond interest dividends", MONEY),
             F("box14_state", "Box 14 state"), F("box15_state_id", "Box 15 state identification number"), F("box16_state_tax", "Box 16 state tax withheld", MONEY)]
-RECIP = [F("recipient_name", "Recipient's name"), F("recipient_address", "Recipient's address"), F("recipient_tin", "Recipient's TIN", TIN)]
-PAYER = [F("payer_name", "Payer's name"), F("payer_address", "Payer's address"), F("payer_tin", "Payer's TIN", TIN)]
+RECIP = [F("recipient_name", "Recipient's name"), *addr_fields("recipient", "Recipient's"), F("recipient_tin", "Recipient's TIN", TIN)]
+PAYER = [F("payer_name", "Payer's name"), *addr_fields("payer", "Payer's"), F("payer_tin", "Payer's TIN", TIN)]
 ACCT = [F("account_number", "Account number")]
 
 INT = PAYER + RECIP + ACCT + INT_BODY
@@ -108,8 +118,8 @@ R = PAYER + RECIP + ACCT + [
     F("box10_irr_amount", "Box 10 amount allocable to IRR within 5 years", MONEY), F("box14_state_tax", "Box 14 state tax withheld", MONEY),
     F("box15_state_id", "Box 15 state/payer's state number"), F("box16_state_distribution", "Box 16 state distribution", MONEY),
     F("box17_local_tax", "Box 17 local tax withheld", MONEY), F("box18_locality", "Box 18 name of locality"), F("box19_local_distribution", "Box 19 local distribution", MONEY)]
-F1098 = [F("lender_name", "Recipient's/lender's name"), F("lender_address", "Recipient's/lender's address"), F("lender_tin", "Recipient's/lender's TIN", TIN),
-         F("borrower_name", "Payer's/borrower's name"), F("borrower_address", "Payer's/borrower's address"), F("borrower_tin", "Payer's/borrower's TIN", TIN),
+F1098 = [F("lender_name", "Recipient's/lender's name"), *addr_fields("lender", "Recipient's/lender's"), F("lender_tin", "Recipient's/lender's TIN", TIN),
+         F("borrower_name", "Payer's/borrower's name"), *addr_fields("borrower", "Payer's/borrower's"), F("borrower_tin", "Payer's/borrower's TIN", TIN),
          F("account_number", "Account number"), F("box1_mortgage_interest", "Box 1 mortgage interest received", MONEY),
          F("box2_outstanding_principal", "Box 2 outstanding mortgage principal", MONEY), F("box3_origination_date", "Box 3 mortgage origination date"),
          F("box4_refund_of_overpaid_interest", "Box 4 refund of overpaid interest", MONEY), F("box5_mortgage_insurance_premiums", "Box 5 mortgage insurance premiums", MONEY),
@@ -117,7 +127,7 @@ F1098 = [F("lender_name", "Recipient's/lender's name"), F("lender_address", "Rec
          F("box7_same_address", "Box 7 address of property is the same as the borrower's", BOOL), F("box8_property_address", "Box 8 address or description of property"),
          F("box9_number_of_properties", "Box 9 number of properties securing the mortgage"), F("box10_other", "Box 10 other"),
          F("box11_acquisition_date", "Box 11 mortgage acquisition date")]
-SSA = [F("beneficiary_name", "Box 1 beneficiary's name"), F("beneficiary_address", "Box 1 beneficiary's address"), F("beneficiary_ssn", "Box 2 beneficiary's social security number", TIN),
+SSA = [F("beneficiary_name", "Box 1 beneficiary's name"), *addr_fields("beneficiary", "Box 1 beneficiary's"), F("beneficiary_ssn", "Box 2 beneficiary's social security number", TIN),
        F("box3_benefits_paid", "Box 3 benefits paid", MONEY), F("box4_benefits_repaid", "Box 4 benefits repaid to SSA", MONEY),
        F("box5_net_benefits", "Box 5 net benefits", MONEY), F("box6_voluntary_withholding", "Box 6 voluntary federal income tax withheld", MONEY),
        F("claim_number", "Box 8 claim number")]
@@ -138,8 +148,6 @@ FORM_TYPES = list(TITLES)
 def _field_schema(f: F) -> dict:
     t = "boolean" if f.kind == BOOL else "string"
     s = {"type": [t, "null"] if f.kind != BOOL else t, "description": f.label}
-    if f.key.endswith("_address"):
-        s["description"] += ", whole address on one line: street, city, state and ZIP code"
     if f.kind == MONEY:
         s["description"] += ", as printed with the decimal point, for example 1,234.56; null when the box is empty"
     return s
@@ -196,9 +204,9 @@ def _w2_truth(rng: random.Random, layout: str, fake: Fake) -> tuple[dict, dict]:
     b1 = round(wages - k401, 2)
     ss = round(min(wages, 184500), 2)
     t.update(employee_ssn=per["ssn"], employer_ein=emp["ein"], employer_name=emp["name"],
-             employer_address=f"{emp['addr_street']}, {emp['addr_line2']}", control_number=str(rng.randint(10000, 99999)) if _pick(rng, 0.7) else None,
+             **addr_truth("employer", emp), control_number=str(rng.randint(10000, 99999)) if _pick(rng, 0.7) else None,
              employee_first_name=per["first"] + (f" {per['middle']}" if per["middle"] else ""), employee_last_name=per["last"],
-             employee_address=f"{per['addr_street']}, {per['addr_line2']}", box1_wages=m(b1), box2_federal_withheld=m(b1 * rng.uniform(0.07, 0.22)),
+             **addr_truth("employee", per), box1_wages=m(b1), box2_federal_withheld=m(b1 * rng.uniform(0.07, 0.22)),
              box3_ss_wages=m(ss), box4_ss_tax=m(ss * 0.062), box5_medicare_wages=m(wages), box6_medicare_tax=m(wages * 0.0145))
     t["box13_retirement_plan"] = bool(k401)
     if _pick(rng, 0.08):
@@ -254,12 +262,12 @@ def _party_fields(prefix: str, who: dict, with_addr=True) -> dict:
 def _recipient(fake: Fake):
     per = fake.person()
     name = f"{per['first']} {per['last']}"
-    return per, {"recipient_name": name, "recipient_address": f"{per['addr_street']}, {per['addr_line2']}", "recipient_tin": per["ssn"]}
+    return per, {"recipient_name": name, **addr_truth("recipient", per), "recipient_tin": per["ssn"]}
 
 
 def _payer(fake: Fake, names, prefix="payer"):
     o = fake.org(names)
-    return o, {f"{prefix}_name": o["name"], f"{prefix}_address": f"{o['addr_street']}, {o['addr_line2']}", f"{prefix}_tin": o["ein"]}
+    return o, {f"{prefix}_name": o["name"], **addr_truth(prefix, o), f"{prefix}_tin": o["ein"]}
 
 
 def _int_body(rng: random.Random, t: dict, addr_state: str):
@@ -412,8 +420,8 @@ def _1098_truth(rng, layout, fake):
     t = blank(F1098)
     per, _ = _recipient(fake)
     lender = fake.org(LENDERS)
-    t.update(lender_name=lender["name"], lender_address=f"{lender['addr_street']}, {lender['addr_line2']}", lender_tin=lender["ein"],
-             borrower_name=f"{per['first']} {per['last']}", borrower_address=f"{per['addr_street']}, {per['addr_line2']}", borrower_tin=per["ssn"],
+    t.update(lender_name=lender["name"], **addr_truth("lender", lender), lender_tin=lender["ein"],
+             borrower_name=f"{per['first']} {per['last']}", **addr_truth("borrower", per), borrower_tin=per["ssn"],
              account_number=fake.account() if _pick(rng, 0.9) else None)
     principal = round(rng.uniform(80000, 780000), 2)
     t["box1_mortgage_interest"] = m(principal * rng.uniform(0.025, 0.07))
@@ -444,7 +452,7 @@ def _ssa_truth(rng, layout, fake):
     per = fake.person()
     paid = round(rng.uniform(7000, 52000), 2)
     repaid = round(rng.uniform(100, 3000), 2) if _pick(rng, 0.12) else 0
-    t.update(beneficiary_name=f"{per['first']} {per['last']}", beneficiary_address=f"{per['addr_street']}, {per['addr_line2']}", beneficiary_ssn=per["ssn"],
+    t.update(beneficiary_name=f"{per['first']} {per['last']}", **addr_truth("beneficiary", per), beneficiary_ssn=per["ssn"],
              box3_benefits_paid=m(paid), box4_benefits_repaid=m(repaid) if repaid else None, box5_net_benefits=m(paid - repaid),
              box6_voluntary_withholding=m(paid * rng.choice([0.07, 0.1, 0.12, 0.22])) if _pick(rng, 0.35) else None,
              claim_number=f"{rng.randint(100, 999)}-{rng.randint(10, 99)}-{rng.randint(1000, 9999)}A")
@@ -460,7 +468,7 @@ def _w2_sheet_truth(rng, layout, fake):
     for _ in range(n):
         t, meta = _w2_truth(rng, "w2_2025", fake)
         t["employer_name"], t["employer_ein"] = emp["name"], emp["ein"]
-        t["employer_address"] = f"{emp['addr_street']}, {emp['addr_line2']}"
+        t.update(addr_truth("employer", emp))
         items.append(t), metas.append(meta)
     return {"w2s": items}, {"company": company, "metas": metas}
 

@@ -58,7 +58,7 @@ Without `--rotate` the bench reads all three qualities of every held-out documen
 
 ## Design notes
 
-- **Schemas** (`schemas/`): one per form type, the contract the app reuses. Every box is a required key; a blank box is `null`. Amounts and identifiers are strings, because qwen3-vl:8b drops decimal points when asked for numbers.
+- **Schemas** (`schemas/`): one per form type, the contract the app reuses. Every box is a required key; a blank box is `null`. Each address is four keys (`*_street`, `*_city`, `*_state`, `*_zip`), as an entry screen asks for it. Amounts and identifiers are strings, because qwen3-vl:8b drops decimal points when asked for numbers.
 - **Ollama call**: schema as `format`, temperature 0, `think: false`. Use `qwen3-vl:8b-instruct`; the default `qwen3-vl:8b` tag is a thinking model that never answers.
 - **Core fields** are amounts, taxpayer identification numbers and codes. Names, addresses, other text and check boxes are scored and reported but are not in the core rate. A value invented in any blank box, text boxes included, counts toward the invented total that the gate requires to be zero; only check boxes are left out of that total.
 - **Pass gate**: at least 99.5% of filled core fields right on the held-out set and no value invented in a blank box. Every fifth document of every layout is held out (200 of 1,000).
@@ -74,5 +74,7 @@ Held-out documents, one image quality per document, amounts as text, temperature
 | qwen3-vl:8b-instruct | New York | 71 | 98.44% | 11 | fail |
 | qwen3.8:27b | federal (every second held-out document) | 100 | 98.12% | 2 | fail |
 | qwen3.8:27b | New York (every second held-out document) | 36 | 98.67% | 0 | fail |
+
+These results were measured before addresses were split into street, city, state and ZIP keys: the models were asked for each federal address on one line, so the `*_address` rows in `docs/results.md` and `docs/results-ny.md` are not comparable with the current schemas. Only the answers' address keys differ; the images are unchanged, and address scores need the next model run.
 
 The 27B misses are concentrated: payroll W-2 sheets read from the fax copy, and the two-letter box 12 code in the IT-2 comb box. Scoring treats a bare `.00`, and on state forms a zero, in an empty amount box as blank because those forms print the cents themselves.

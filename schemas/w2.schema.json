@@ -26,12 +26,33 @@
       ],
       "description": "Box c employer's name"
     },
-    "employer_address": {
+    "employer_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Box c employer's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Box c employer's street address (number and street name only)"
+    },
+    "employer_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box c employer's city"
+    },
+    "employer_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box c employer's two-letter state abbreviation"
+    },
+    "employer_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box c employer's ZIP code"
     },
     "control_number": {
       "type": [
@@ -54,12 +75,33 @@
       ],
       "description": "Box e employee's last name"
     },
-    "employee_address": {
+    "employee_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Box f employee's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Box f employee's street address (number and street name only)"
+    },
+    "employee_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box f employee's city"
+    },
+    "employee_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box f employee's two-letter state abbreviation"
+    },
+    "employee_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box f employee's ZIP code"
     },
     "box1_wages": {
       "type": [
@@ -316,11 +358,17 @@
     "employee_ssn",
     "employer_ein",
     "employer_name",
-    "employer_address",
+    "employer_street",
+    "employer_city",
+    "employer_state",
+    "employer_zip",
     "control_number",
     "employee_first_name",
     "employee_last_name",
-    "employee_address",
+    "employee_street",
+    "employee_city",
+    "employee_state",
+    "employee_zip",
     "box1_wages",
     "box2_federal_withheld",
     "box3_ss_wages",

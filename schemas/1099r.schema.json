@@ -12,12 +12,33 @@
       ],
       "description": "Payer's name"
     },
-    "payer_address": {
+    "payer_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Payer's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Payer's street address (number and street name only)"
+    },
+    "payer_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's city"
+    },
+    "payer_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's two-letter state abbreviation"
+    },
+    "payer_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's ZIP code"
     },
     "payer_tin": {
       "type": [
@@ -33,12 +54,33 @@
       ],
       "description": "Recipient's name"
     },
-    "recipient_address": {
+    "recipient_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Recipient's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Recipient's street address (number and street name only)"
+    },
+    "recipient_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's city"
+    },
+    "recipient_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's two-letter state abbreviation"
+    },
+    "recipient_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's ZIP code"
     },
     "recipient_tin": {
       "type": [
@@ -188,10 +230,16 @@
   },
   "required": [
     "payer_name",
-    "payer_address",
+    "payer_street",
+    "payer_city",
+    "payer_state",
+    "payer_zip",
     "payer_tin",
     "recipient_name",
-    "recipient_address",
+    "recipient_street",
+    "recipient_city",
+    "recipient_state",
+    "recipient_zip",
     "recipient_tin",
     "account_number",
     "box1_gross_distribution",

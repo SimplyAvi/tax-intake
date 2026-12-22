@@ -1,5 +1,7 @@
 # Results
 
+Measured with each federal address asked as one line; the schemas now split addresses into street, city, state and ZIP, so the `*_address` rows below predate that change.
+
 ## qwen3-vl:8b-instruct: FAIL
 
 Held-out set: 200 images. Core fields right: 1984/2221 = 89.33% (gate 99.5%). Values invented in blank boxes: 206 of 4067 blank boxes. Unparseable answers: 0.

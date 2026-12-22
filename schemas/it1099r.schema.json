@@ -42,12 +42,33 @@
             ],
             "description": "Payer's name"
           },
-          "payer_address": {
+          "payer_street": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Payer's address, whole address on one line: street, city, state and ZIP code"
+            "description": "Payer's street address (number and street name only)"
+          },
+          "payer_city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Payer's city"
+          },
+          "payer_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Payer's two-letter state abbreviation"
+          },
+          "payer_zip": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Payer's ZIP code"
           },
           "payer_ein": {
             "type": [
@@ -187,7 +208,10 @@
         "required": [
           "recipient_ssn",
           "payer_name",
-          "payer_address",
+          "payer_street",
+          "payer_city",
+          "payer_state",
+          "payer_zip",
           "payer_ein",
           "account_number",
           "box1_gross_distribution",

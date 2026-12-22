@@ -40,7 +40,7 @@ def ssa1099(t: dict, meta: dict, rng: random.Random) -> list[bytes]:
     .v{{font-family:'Courier New',monospace;font-size:14pt;margin-top:8px;font-weight:bold}} .wide{{grid-column:span 2}} small{{font-size:8.5pt}} td{{padding:3px 8px;border-bottom:1px dotted #888}}"""
     r = lambda k: esc(t[k]) if t[k] else ""
     money = lambda k: f"${r(k)}" if t[k] else ""
-    addr = esc(t["beneficiary_address"]).replace(", ", "<br>", 1)
+    addr = f"{esc(t['beneficiary_street'])}<br>{esc(t['beneficiary_city'])}, {esc(t['beneficiary_state'])} {esc(t['beneficiary_zip'])}"
     body = f"""<div class=hd><div><h1>SSA-1099</h1><div>Social Security Benefit Statement</div></div><div style='text-align:right'>Tax year 2026<br><small>Social Security Administration<br>Important tax information</small></div></div>
     <div class=grid><div class=c><div class=l>Box 1. Name</div><div class=v>{r('beneficiary_name').upper()}</div></div>
     <div class=c><div class=l>Box 2. Beneficiary's Social Security Number</div><div class=v>{r('beneficiary_ssn')}</div></div>
@@ -57,16 +57,17 @@ def ssa1099(t: dict, meta: dict, rng: random.Random) -> list[bytes]:
 
 def _mini_w2(t: dict, rng_style: tuple) -> str:
     g = lambda k: esc(t[k]) if t.get(k) else ""
+    addr = lambda p: f"{g(p + '_street')}<br>{g(p + '_city')}, {g(p + '_state')} {g(p + '_zip')}" if t.get(p + "_street") else ""
     box = lambda label, key, cls="": f"<div class='b {cls}'><i>{label}</i><b>{g(key)}</b></div>"
     b12 = "".join(f"<div class=b12><i>12{s}</i><b>{g(f'box12{s}_code')}</b><b class=r>{g(f'box12{s}_amount')}</b></div>" for s in "abcd")
     tick = lambda k: "&#9746;" if t.get(k) else "&#9744;"
     states = "".join(f"<tr><td>{g(f'state{i}_code')}</td><td>{g(f'state{i}_employer_id')}</td><td>{g(f'box16_state{i}_wages')}</td><td>{g(f'box17_state{i}_tax')}</td><td>{g(f'box18_local{i}_wages')}</td><td>{g(f'box19_local{i}_tax')}</td><td>{g(f'box20_locality{i}')}</td></tr>" for i in (1, 2))
     return f"""<div class=w2><div class=row><div class='b w'><i>a Employee's social security number</i><b>{g('employee_ssn')}</b></div><div class='b w'><i>b Employer identification number (EIN)</i><b>{g('employer_ein')}</b></div></div>
     <div class=cols><div class=left>
-      <div class=b><i>c Employer's name, address, and ZIP code</i><b>{g('employer_name')}<br>{g('employer_address')}</b></div>
+      <div class=b><i>c Employer's name, address, and ZIP code</i><b>{g('employer_name')}<br>{addr('employer')}</b></div>
       <div class=b><i>d Control number</i><b>{g('control_number')}</b></div>
       <div class=b><i>e Employee's first name and initial &nbsp; Last name</i><b>{g('employee_first_name')} {g('employee_last_name')}</b></div>
-      <div class=b><i>f Employee's address and ZIP code</i><b>{g('employee_address')}</b></div></div>
+      <div class=b><i>f Employee's address and ZIP code</i><b>{addr('employee')}</b></div></div>
     <div class=right><div class=pair>{box('1 Wages, tips, other comp.','box1_wages')}{box('2 Federal income tax withheld','box2_federal_withheld')}</div>
       <div class=pair>{box('3 Social security wages','box3_ss_wages')}{box('4 Social security tax withheld','box4_ss_tax')}</div>
       <div class=pair>{box('5 Medicare wages and tips','box5_medicare_wages')}{box('6 Medicare tax withheld','box6_medicare_tax')}</div>

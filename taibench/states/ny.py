@@ -137,7 +137,7 @@ def _it2_item(w2: dict, meta: dict) -> dict:
 
 
 # ---------------------------------------------------------------- IT-1099-R (summary of federal 1099-R statements, two per page)
-IT1099R_ITEM = [F("recipient_ssn", "Recipient's identification number", TIN), F("payer_name", "Payer's name"), F("payer_address", "Payer's address"),
+IT1099R_ITEM = [F("recipient_ssn", "Recipient's identification number", TIN), F("payer_name", "Payer's name"), *forms.addr_fields("payer", "Payer's"),
                 F("payer_ein", "Box B payer's federal identification number", TIN), F("account_number", "Box C account number"),
                 F("box1_gross_distribution", "Box 1 gross distribution", MONEY), F("box2a_taxable_amount", "Box 2a taxable amount", MONEY),
                 F("box2b_taxable_amount_not_determined", "Box 2b taxable amount not determined", BOOL), F("box2b_total_distribution", "Box 2b total distribution", BOOL),
@@ -149,7 +149,7 @@ IT1099R_ITEM = [F("recipient_ssn", "Recipient's identification number", TIN), F(
                 F("box18a_locality", "Box 18 locality name, locality a"), F("box18b_locality", "Box 18 locality name, locality b"),
                 F("box19a_local_distribution", "Box 19 local distribution, locality a", MONEY), F("box19b_local_distribution", "Box 19 local distribution, locality b", MONEY)]
 IT1099R_TOP = [F("taxpayer_name", "Name(s) as shown on return"), F("taxpayer_ssn", "Identifying number as shown on return", TIN)]
-IT1099R_FROM_R = {"recipient_ssn": "recipient_tin", "payer_name": "payer_name", "payer_address": "payer_address", "payer_ein": "payer_tin", "account_number": "account_number",
+IT1099R_FROM_R = {"recipient_ssn": "recipient_tin", "payer_name": "payer_name", **{f"payer_{k}": f"payer_{k}" for k, _ in forms.ADDR_PARTS}, "payer_ein": "payer_tin", "account_number": "account_number",
                   "box1_gross_distribution": "box1_gross_distribution", "box2a_taxable_amount": "box2a_taxable_amount",
                   "box2b_taxable_amount_not_determined": "box2b_taxable_amount_not_determined", "box2b_total_distribution": "box2b_total_distribution",
                   "box3_capital_gain": "box3_capital_gain", "box7_distribution_codes": "box7a_distribution_codes", "box9a_percentage_of_total": "box9a_percentage_of_total",
@@ -383,7 +383,7 @@ def _it1099r_values(t, meta, layout):
             if it[key]:
                 d[f"{name}.{i}"] = it[key]
         d[f"{line1}.{i}"] = it["payer_name"]
-        d[f"{line2}.{i}"] = it["payer_address"]
+        d[f"{line2}.{i}"] = f"{it['payer_street']}, {it['payer_city']}, {it['payer_state']} {it['payer_zip']}"
         if it["box2b_taxable_amount_not_determined"]:
             checks.add(f"LN2b_1_CBX.{i}")
         if it["box2b_total_distribution"]:

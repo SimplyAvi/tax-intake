@@ -1,5 +1,7 @@
 # Results (ny pack)
 
+Measured with the payer address of IT-1099-R and each federal address asked as one line; the schemas now split addresses into street, city, state and ZIP, so the `*_address` rows below predate that change.
+
 ## qwen3-vl:8b-instruct: FAIL
 
 Held-out set: 71 images. Core fields right: 882/896 = 98.44% (gate 99.5%). Values invented in blank boxes: 11 of 1936 blank boxes. Unparseable answers: 0.

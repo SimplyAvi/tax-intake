@@ -62,3 +62,18 @@ def test_w2_2026_codes_and_box_14b_appear_only_in_the_2026_layout(truths):
         if layout == "w2_2025":
             assert t["box14b_tipped_occupation_codes"] is None
     assert not codes_2025 & {"TA", "TP", "TT"}
+
+
+def test_every_address_is_asked_as_street_city_state_and_zip_with_the_city_line_in_truth(truths):
+    """Intent: the entry sheet needs each address in separate parts (the captain chose the split over one-line addresses)."""
+    seen = 0
+    for ft, layout, t, _ in truths:
+        if ft in ("statement",) or "w2s" in t or "records" in t:
+            continue
+        for key in [k for k in t if k.endswith("_street")]:
+            prefix = key[: -len("_street")]
+            assert f"{prefix}_address" not in t
+            assert re.fullmatch(r"[A-Z]{2}", t[f"{prefix}_state"]) and re.fullmatch(r"\d{5}", t[f"{prefix}_zip"]) and t[f"{prefix}_city"]
+            assert "," not in t[f"{prefix}_street"] and t[f"{prefix}_city"] not in t[f"{prefix}_street"]
+            seen += 1
+    assert seen >= 20

@@ -12,12 +12,33 @@
       ],
       "description": "Box 1 beneficiary's name"
     },
-    "beneficiary_address": {
+    "beneficiary_street": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Box 1 beneficiary's address, whole address on one line: street, city, state and ZIP code"
+      "description": "Box 1 beneficiary's street address (number and street name only)"
+    },
+    "beneficiary_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 beneficiary's city"
+    },
+    "beneficiary_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 beneficiary's two-letter state abbreviation"
+    },
+    "beneficiary_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 beneficiary's ZIP code"
     },
     "beneficiary_ssn": {
       "type": [
@@ -64,7 +85,10 @@
   },
   "required": [
     "beneficiary_name",
-    "beneficiary_address",
+    "beneficiary_street",
+    "beneficiary_city",
+    "beneficiary_state",
+    "beneficiary_zip",
     "beneficiary_ssn",
     "box3_benefits_paid",
     "box4_benefits_repaid",
