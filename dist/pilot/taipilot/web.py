@@ -179,6 +179,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
             time.sleep(1)
             return page(request, "unlock.html", status=400, error="That passphrase did not open the database.")
         activity["t"] = time.monotonic()
+        v.x("UPDATE files SET status='queued' WHERE status='working'")  # a lock or restart stopped these mid-read
         return RedirectResponse("/login", 303)
 
     @app.get("/login")

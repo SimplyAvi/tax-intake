@@ -52,6 +52,7 @@ The screen order of each tax software is in `taipilot/profiles.json` under the a
 ## Network and privacy
 
 - The app listens on 127.0.0.1 only (and, if you set one, the one office address on your own network). Do not forward any port to it.
+- The page uses plain HTTP. On this Mac that stays inside the machine; the one office address crosses your office network unencrypted, so use it only on a wired network you control.
 - The model server is Ollama on 127.0.0.1. The app refuses a model address that is not on this Mac.
 - There is no telemetry and no update check.
 - Backups: copy `intake.db` and `kdf.json` together. The database is encrypted, so the copy is useless without the passphrase. Keep the backup disk encrypted anyway.
