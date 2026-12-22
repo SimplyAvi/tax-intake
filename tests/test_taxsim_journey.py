@@ -9,32 +9,15 @@ import base64
 import json
 import subprocess
 import sys
-import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from ollama_stub import Stub
 
 from taibench import forms
 from taxsim import persona as P, sources
 
 PNG = b"\x89PNG\r\n\x1a\n"
 CARLOS = "05-carlos-ibarra"
-
-
-class PerfectReader(BaseHTTPRequestHandler):
-    def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        title = body["format"]["title"]
-        self.server.calls.append((title, [base64.b64decode(i)[:8] for i in body["messages"][0]["images"]]))
-        out = json.dumps({"message": {"content": json.dumps(self.server.answers[title])}, "done_reason": "stop"}).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(out)))
-        self.end_headers()
-        self.wfile.write(out)
-
-    def log_message(self, *args):
-        pass
 
 
 def run(*args):
@@ -59,19 +42,17 @@ def test_render_a_packet_then_read_it_into_forms_and_lines(packet, tmp_path):
 
     sources.register()
     answers = {forms.TITLES[d["form_type"]]: json.loads((packet / d["truth"]).read_text())["fields"] for d in manifest["documents"]}
-    server = ThreadingHTTPServer(("127.0.0.1", 0), PerfectReader)
-    server.calls, server.answers = [], answers
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    stub = Stub(lambda body: json.dumps(answers[body["format"]["title"]]))
     try:
         r = run("taxsim.simulate", "--only", "05", "--reader", "ollama", "--model", "stand-in", "--quality", "clean",
-                "--host", f"http://127.0.0.1:{server.server_address[1]}", "--out", str(packet), "--log", str(tmp_path / "reads.jsonl"))
+                "--host", stub.url, "--out", str(packet), "--log", str(tmp_path / "reads.jsonl"))
     finally:
-        server.shutdown()
+        stub.close()
     assert r.returncode == 0, r.stdout + r.stderr
 
     # The reader was sent every rendered clean page of every document, as PNG images.
-    sent = {title: heads for title, heads in server.calls}
-    assert len(server.calls) == 5 and set(sent) == set(answers)
+    sent = {b["format"]["title"]: [base64.b64decode(i)[:8] for i in b["messages"][0]["images"]] for b in stub.requests}
+    assert len(stub.requests) == 5 and set(sent) == set(answers)
     assert all(heads and all(h == PNG for h in heads) for heads in sent.values())
     assert {forms.TITLES[d["form_type"]]: len(d["images"]["clean"]) for d in manifest["documents"]} == {t: len(h) for t, h in sent.items()}
 
