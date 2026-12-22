@@ -57,7 +57,7 @@ def ssa1099(t: dict, meta: dict, rng: random.Random) -> list[bytes]:
 
 def _mini_w2(t: dict, rng_style: tuple) -> str:
     g = lambda k: esc(t[k]) if t.get(k) else ""
-    addr = lambda p: f"{g(p + '_street')}<br>{g(p + '_city')}, {g(p + '_state')} {g(p + '_zip')}" if t.get(p + "_street") else ""
+    addr = lambda p: f"{g(p + '_street')}, {g(p + '_city')}, {g(p + '_state')} {g(p + '_zip')}" if t.get(p + "_street") else ""
     box = lambda label, key, cls="": f"<div class='b {cls}'><i>{label}</i><b>{g(key)}</b></div>"
     b12 = "".join(f"<div class=b12><i>12{s}</i><b>{g(f'box12{s}_code')}</b><b class=r>{g(f'box12{s}_amount')}</b></div>" for s in "abcd")
     tick = lambda k: "&#9746;" if t.get(k) else "&#9744;"

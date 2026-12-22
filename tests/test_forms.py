@@ -77,3 +77,19 @@ def test_every_address_is_asked_as_street_city_state_and_zip_with_the_city_line_
             assert "," not in t[f"{prefix}_street"] and t[f"{prefix}_city"] not in t[f"{prefix}_street"]
             seen += 1
     assert seen >= 20
+
+
+def test_payroll_sheet_prints_each_address_on_one_line_in_its_fixed_height_cell(monkeypatch):
+    """Intent: splitting addresses in the answer schema leaves the rendered pages as they were (the captain chose the split with images unchanged)."""
+    import random
+
+    from taibench import render_html
+    pages = []
+    monkeypatch.setattr(render_html, "to_pdf", lambda doc: pages.append(doc) or b"")
+    rng = random.Random("0/0")
+    truth, meta = forms.make_truth("w2_sheet", "payroll_sheet", rng)
+    render_html.RENDERERS["payroll_sheet"](truth, meta, rng)
+    w2 = truth["w2s"][0]
+    for who in ("employer", "employee"):
+        one_line = f"{w2[f'{who}_street']}, {w2[f'{who}_city']}, {w2[f'{who}_state']} {w2[f'{who}_zip']}"
+        assert one_line in pages[0]
