@@ -13,6 +13,7 @@ packages = ["taibench", "taibench.states", "taxsim"]
 
 [tool.setuptools.package-data]
 taibench = ["blanks.json"]
+taxsim = ["blanks.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

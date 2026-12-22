@@ -5,7 +5,9 @@ Each joins the bench's catalog through `forms.register_form` and `render_pdf.reg
 """
 from __future__ import annotations
 
+import json
 import random
+from pathlib import Path
 
 from taibench import forms, render_html, render_pdf
 from taibench.forms import BOOL, CODE, MONEY, TIN, F, addr_fields
@@ -355,6 +357,9 @@ def register():
     """Add the source types to the bench's catalog; safe to call more than once."""
     for ft, (fields, title) in SOURCES.items():
         forms.register_form(ft, title, _schema(ft), _leaves(fields), None, fields)
+    # The bench refuses a blank whose SHA-256 is not pinned, because irs.gov repoints its current URLs at a new year;
+    # these pins are the copies the packets were built and checked on.
+    render_pdf.BLANK_HASHES.update(json.loads((Path(__file__).parent / "blanks.json").read_text()))
     for layout, (url, pages, crop, year) in BLANKS.items():
         render_pdf.register(layout, url, pages, crop, VALUES[layout], year)
     render_html.RENDERERS["client_sheet"] = client_sheet
