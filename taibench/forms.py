@@ -58,8 +58,7 @@ for _s in "abcd":
     W2 += [F(f"box12{_s}_code", f"Box 12{_s} code", CODE), F(f"box12{_s}_amount", f"Box 12{_s} amount", MONEY)]
 W2 += [F("box13_statutory_employee", "Box 13 statutory employee", BOOL), F("box13_retirement_plan", "Box 13 retirement plan", BOOL),
        F("box13_third_party_sick_pay", "Box 13 third-party sick pay", BOOL), F("box14a_other", "Box 14 other (2026: 14a)"),
-       F("box14b_tipped_occupation_codes", "Box 14b Treasury tipped occupation codes (2026 layout only)"),
-       F("box14c_savers_match_dn", "Box 14c saver's match DN (2026 layout only)")] + _w2_state_rows()
+       F("box14b_tipped_occupation_codes", "Box 14b Treasury tipped occupation codes (2026 layout only)")] + _w2_state_rows()
 
 # ---------------------------------------------------------------- 1099 family
 def _party(prefix: str, who: str):
@@ -229,8 +228,6 @@ def _w2_truth(rng: random.Random, layout: str, fake: Fake) -> tuple[dict, dict]:
     if layout == "w2_2026":
         if _pick(rng, 0.15):
             t["box14b_tipped_occupation_codes"] = rng.choice(["402", "401, 407", "511", "203"])
-        if _pick(rng, 0.08):
-            t["box14c_savers_match_dn"] = f"SM{rng.randint(100000, 999999)}"
     st = per["addr_state"]
     if "w2" in STATE_HOOKS.get(st, {}):
         STATE_HOOKS[st]["w2"](t, per, emp, b1, rng)

@@ -60,5 +60,5 @@ def test_w2_2026_codes_and_box_14b_appear_only_in_the_2026_layout(truths):
         for s in "abcd":
             (codes_2026 if layout == "w2_2026" else codes_2025).add(t[f"box12{s}_code"])
         if layout == "w2_2025":
-            assert t["box14b_tipped_occupation_codes"] is None and t["box14c_savers_match_dn"] is None
+            assert t["box14b_tipped_occupation_codes"] is None
     assert not codes_2025 & {"TA", "TP", "TT"}

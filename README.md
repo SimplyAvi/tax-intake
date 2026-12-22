@@ -8,7 +8,7 @@ Everything here uses fake people only. SSNs are 987-65-4320 to 987-65-4329 (rese
 
 | Form type | Layouts |
 |---|---|
-| `w2` | `w2_2026` (box 12 codes TA, TP, TT, box 14b, 14c; the blank IRS PDF) and `w2_2025` |
+| `w2` | `w2_2026` (box 12 codes TA, TP, TT, box 14b; the irs-prior 2026 blank) and `w2_2025` |
 | `w2_sheet` | `payroll_sheet`: a payroll company's page of two to four W-2s |
 | `1099int`, `1099div`, `1099r`, `1098` | the blank IRS PDF, Copy B |
 | `1099nec` | `nec_dec2026` (Rev. December 2026) and `nec_apr2025` (the prior revision) |

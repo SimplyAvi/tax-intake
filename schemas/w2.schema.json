@@ -213,13 +213,6 @@
       ],
       "description": "Box 14b Treasury tipped occupation codes (2026 layout only)"
     },
-    "box14c_savers_match_dn": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "description": "Box 14c saver's match DN (2026 layout only)"
-    },
     "state1_code": {
       "type": [
         "string",
@@ -351,7 +344,6 @@
     "box13_third_party_sick_pay",
     "box14a_other",
     "box14b_tipped_occupation_codes",
-    "box14c_savers_match_dn",
     "state1_code",
     "state1_employer_id",
     "box16_state1_wages",

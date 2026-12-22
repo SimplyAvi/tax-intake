@@ -77,3 +77,10 @@ def test_build_one_writes_three_qualities_and_truth(tmp_path, layout):
             Image.open(tmp_path / p).verify()
     truth = json.loads((tmp_path / row["truth"]).read_text())
     assert truth["layout"] == layout
+
+
+def test_w2_2026_layout_is_the_2026_form_not_the_2027_one():
+    """The IRS "current" fw2.pdf became the 2027 W-2 (Copy B reads 2027, adds box 14c); the 2026 form lives under irs-prior."""
+    t, meta = forms.make_truth("w2", "w2_2026", random.Random(3))
+    text = PdfReader(io.BytesIO(render_pdf.fill("w2_2026", t, meta))).pages[0].extract_text()
+    assert "Wage and Tax Statement 2026" in text and "2027" not in text and "Saver" not in text

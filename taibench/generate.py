@@ -83,7 +83,7 @@ def main(argv=None):
     with ProcessPoolExecutor(a.jobs) as pool:
         rows = list(pool.map(build_one, [(s, str(out), a.seed) for s in specs], chunksize=4))
     manifest = out / "manifest.jsonl"
-    if a.only and manifest.exists():  # a partial rebuild replaces its own rows and keeps the rest
+    if (a.only or not a.count) and manifest.exists():  # a partial or state-only rebuild replaces its own rows and keeps the rest
         keep = {r["doc_id"]: r for r in map(json.loads, open(manifest))}
         keep.update({r["doc_id"]: r for r in rows})
         rows = [keep[k] for k in sorted(keep)]

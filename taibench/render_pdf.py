@@ -15,7 +15,7 @@ IRS = "https://www.irs.gov/pub/"
 # layout -> (blank PDF URL, zero-based pages to fill, share of each page's height to keep); Copy B is the recipient's copy.
 BLANKS = {
     "w2_2025": (IRS + "irs-prior/fw2--2025.pdf", [3], 0.5),
-    "w2_2026": (IRS + "irs-pdf/fw2.pdf", [3], 0.5),
+    "w2_2026": (IRS + "irs-prior/fw2--2026.pdf", [3], 0.5),
     "irs_1099int": (IRS + "irs-pdf/f1099int.pdf", [3], 0.5),
     "irs_1099div": (IRS + "irs-pdf/f1099div.pdf", [3], 0.5),
     "nec_dec2026": (IRS + "irs-pdf/f1099nec.pdf", [3], 0.5),
@@ -78,9 +78,8 @@ def _w2_values(t, meta, layout):
         codes = [c.strip() for c in (t.get("box14b_tipped_occupation_codes") or "").split(",") if c.strip()]
         for w, c in zip(("f2_29", "f2_30"), codes):
             d[w] = c
-        _put(d, "f2_31", t.get("box14c_savers_match_dn"))
-        rows = {1: dict(code="f2_32", id="f2_33", w16="f2_36", t17="f2_38", w18="f2_40", t19="f2_42", loc="f2_44"),
-                2: dict(code="f2_34", id="f2_35", w16="f2_37", t17="f2_39", w18="f2_41", t19="f2_43", loc="f2_45")}
+        rows = {1: dict(code="f2_31", id="f2_32", w16="f2_35", t17="f2_37", w18="f2_39", t19="f2_41", loc="f2_43"),
+                2: dict(code="f2_33", id="f2_34", w16="f2_36", t17="f2_38", w18="f2_40", t19="f2_42", loc="f2_44")}
         cb = {"statutory": "c2_2", "retirement": "c2_3", "sick": "c2_4"}
     else:
         rows = {1: dict(code="f2_29", id="f2_30", w16="f2_33", t17="f2_35", w18="f2_37", t19="f2_39", loc="f2_41"),
