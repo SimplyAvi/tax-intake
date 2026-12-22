@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/1099r",
+  "type": "object",
+  "title": "Form 1099-R Distributions From Pensions, Annuities, Retirement or Profit-Sharing Plans, IRAs, Insurance Contracts",
+  "additionalProperties": false,
+  "properties": {
+    "payer_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's name"
+    },
+    "payer_address": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's address, whole address on one line: street, city, state and ZIP code"
+    },
+    "payer_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's TIN"
+    },
+    "recipient_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's name"
+    },
+    "recipient_address": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's address, whole address on one line: street, city, state and ZIP code"
+    },
+    "recipient_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's TIN"
+    },
+    "account_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Account number"
+    },
+    "box1_gross_distribution": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 gross distribution, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box2a_taxable_amount": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 2a taxable amount, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box2b_taxable_amount_not_determined": {
+      "type": "boolean",
+      "description": "Box 2b taxable amount not determined"
+    },
+    "box2b_total_distribution": {
+      "type": "boolean",
+      "description": "Box 2b total distribution"
+    },
+    "box3_capital_gain": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 3 capital gain included in box 2a, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box4_federal_withheld": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 4 federal income tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box5_employee_contributions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 5 employee contributions, designated Roth contributions or insurance premiums, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box6_nua": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 6 net unrealized appreciation in employer's securities, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box7a_distribution_codes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 7a distribution code(s)"
+    },
+    "box7b_ira_sep_simple": {
+      "type": "boolean",
+      "description": "Box 7b IRA/SEP/SIMPLE"
+    },
+    "box8_other": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 8 other, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box9a_percentage_of_total": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 9a percentage of total distribution"
+    },
+    "box9b_total_employee_contributions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 9b total employee contributions, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box10_irr_amount": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 10 amount allocable to IRR within 5 years, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box14_state_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 14 state tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box15_state_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 15 state/payer's state number"
+    },
+    "box16_state_distribution": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 16 state distribution, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box17_local_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 17 local tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box18_locality": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 18 name of locality"
+    },
+    "box19_local_distribution": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 19 local distribution, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    }
+  },
+  "required": [
+    "payer_name",
+    "payer_address",
+    "payer_tin",
+    "recipient_name",
+    "recipient_address",
+    "recipient_tin",
+    "account_number",
+    "box1_gross_distribution",
+    "box2a_taxable_amount",
+    "box2b_taxable_amount_not_determined",
+    "box2b_total_distribution",
+    "box3_capital_gain",
+    "box4_federal_withheld",
+    "box5_employee_contributions",
+    "box6_nua",
+    "box7a_distribution_codes",
+    "box7b_ira_sep_simple",
+    "box8_other",
+    "box9a_percentage_of_total",
+    "box9b_total_employee_contributions",
+    "box10_irr_amount",
+    "box14_state_tax",
+    "box15_state_id",
+    "box16_state_distribution",
+    "box17_local_tax",
+    "box18_locality",
+    "box19_local_distribution"
+  ]
+}

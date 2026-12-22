@@ -1,0 +1,39 @@
+# tax-intake accuracy bench
+
+Yardstick and model pick for the tax intake app: a generator of synthetic filled client tax documents and a bench that scores local vision models field by field.
+
+Everything here uses fake people only. SSNs are 987-65-4320 to 987-65-4329 (reserved by SSA for advertising use); employers, banks and payers are fictional.
+
+## What it covers
+
+| Form type | Layouts |
+|---|---|
+| `w2` | `w2_2026` (box 12 codes TA, TP, TT, box 14b, 14c; the blank IRS PDF) and `w2_2025` |
+| `w2_sheet` | `payroll_sheet`: a payroll company's page of two to four W-2s |
+| `1099int`, `1099div`, `1099r`, `1098` | the blank IRS PDF, Copy B |
+| `1099nec` | `nec_dec2026` (Rev. December 2026) and `nec_apr2025` (the prior revision) |
+| `ssa1099` | `ssa1099_html` (SSA publishes no fillable PDF) |
+| `statement` | `brokerage_statement`: four pages with 1099-DIV and 1099-INT sections |
+
+Each document is rendered three ways: `clean` (200 dpi scan), `phone` (tilt, uneven light, blur, JPEG) and `fax` (1,728 pixels wide, 1 bit, banding, speckle).
+
+## Run
+
+```
+python3 -m venv --copies .venv && .venv/bin/pip install -e '.[test]'
+.venv/bin/python -m taibench.schemas                       # write schemas/*.schema.json
+.venv/bin/python -m taibench.generate --out data --count 1000 --seed 2026
+.venv/bin/python -m taibench.bench --data data --model qwen3.8:27b --split heldout --out runs/qwen3.8-27b.jsonl
+.venv/bin/python -m taibench.report --data data --runs runs/*.jsonl --out docs/results.md --json docs/results.json
+.venv/bin/python -m pytest
+```
+
+`data/`, `runs/` and `assets/` (blank IRS PDFs, downloaded on first use) stay out of git.
+
+## Design notes
+
+- **Schemas** (`schemas/`): one per form type, the contract the app reuses. Every box is a required key; a blank box is `null`. Amounts and identifiers are strings, because qwen3-vl:8b drops decimal points when asked for numbers.
+- **Ollama call**: schema as `format`, temperature 0, `think: false`. Use `qwen3-vl:8b-instruct`; the default `qwen3-vl:8b` tag is a thinking model that never answers.
+- **Core fields** are amounts, taxpayer identification numbers and codes. Names, addresses and check boxes are scored and reported but not gated.
+- **Pass gate**: at least 99.5% of filled core fields right on the held-out set and no value invented in a blank box. Every fifth document of every layout is held out (200 of 1,000).
+- **Licenses**: filling uses pypdf, rendering uses pdfium (pypdfium2) and Pillow; none is AGPL. Headless Chrome renders the HTML templates at build time and is never shipped.

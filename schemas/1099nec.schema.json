@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/1099nec",
+  "type": "object",
+  "title": "Form 1099-NEC Nonemployee Compensation",
+  "additionalProperties": false,
+  "properties": {
+    "payer_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's name"
+    },
+    "payer_address": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's address, whole address on one line: street, city, state and ZIP code"
+    },
+    "payer_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's TIN"
+    },
+    "payer_phone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's telephone number"
+    },
+    "recipient_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's name"
+    },
+    "recipient_address": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's address, whole address on one line: street, city, state and ZIP code"
+    },
+    "recipient_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's TIN"
+    },
+    "account_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Account number"
+    },
+    "box1_nonemployee_compensation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 nonemployee compensation (box 1a in the Rev. December 2026 form), as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box1b_cash_tips": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1b cash tips (Rev. December 2026 only), as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box1c_ttoc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1c Treasury tipped occupation code (Rev. December 2026 only)"
+    },
+    "box1d_overtime_compensation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1d overtime compensation (Rev. December 2026 only), as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box2_direct_sales": {
+      "type": "boolean",
+      "description": "Box 2 payer made direct sales of $5,000 or more"
+    },
+    "box3_golden_parachute": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 3 excess golden parachute payments, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box4_federal_withheld": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 4 federal income tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box5_state_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 5 state tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box6_state_no": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 6 state/payer's state number"
+    },
+    "box7_state_income": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 7 state income, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    }
+  },
+  "required": [
+    "payer_name",
+    "payer_address",
+    "payer_tin",
+    "payer_phone",
+    "recipient_name",
+    "recipient_address",
+    "recipient_tin",
+    "account_number",
+    "box1_nonemployee_compensation",
+    "box1b_cash_tips",
+    "box1c_ttoc",
+    "box1d_overtime_compensation",
+    "box2_direct_sales",
+    "box3_golden_parachute",
+    "box4_federal_withheld",
+    "box5_state_tax",
+    "box6_state_no",
+    "box7_state_income"
+  ]
+}

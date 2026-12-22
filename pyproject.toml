@@ -1,0 +1,15 @@
+[project]
+name = "taibench"
+version = "0.1.0"
+description = "Synthetic tax documents and a field-by-field bench for local vision models"
+requires-python = ">=3.12"
+dependencies = ["pypdf", "pypdfium2", "pillow", "numpy", "jsonschema"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["taibench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
