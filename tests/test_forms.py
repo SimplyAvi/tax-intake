@@ -1,6 +1,7 @@
 """Intent: "write one JSON schema per form type that the app reuses, with explicit nulls for empty boxes" and
 "SSNs 987-65-4320 to 4329" (the captain's brief for the accuracy bench)."""
 import json
+import random
 import re
 from decimal import Decimal
 from pathlib import Path
@@ -82,8 +83,6 @@ def test_every_address_is_asked_as_street_city_state_and_zip_with_the_city_line_
 
 def test_payroll_sheet_prints_each_address_on_one_line_in_its_fixed_height_cell(monkeypatch):
     """Intent: splitting addresses in the answer schema leaves the rendered pages as they were (the captain chose the split with images unchanged)."""
-    import random
-
     from taibench import render_html
     pages = []
     monkeypatch.setattr(render_html, "to_pdf", lambda doc: pages.append(doc) or b"")
@@ -114,3 +113,35 @@ def test_w2_box_4_taxes_box_3_and_box_7_tips_with_both_boxes_within_the_wage_bas
             under_base += ss_pay < Decimal("184500.00")
             at_base += ss_pay == Decimal("184500.00")
     assert under_base and at_base, "the fixed seeds must include tipped W-2s below and at the wage base"
+
+
+# Treasury Tipped Occupation Codes listed at IRS.gov/TippedOccupations (101-110, 201-211, 301-304, 401-409, 501-510, 601-611, 701-706 and
+# 801-810), and "000", which box 14b must include when any tips came from an occupation not on that list.
+TTOCS = {f"{group}{n:02d}" for group, last in ((1, 10), (2, 11), (3, 4), (4, 9), (5, 10), (6, 11), (7, 6), (8, 10)) for n in range(1, last + 1)}
+TTOCS.add("000")
+
+
+def test_w2_2026_code_tp_reports_the_box_7_tips_with_box_14b_occupation_codes_and_box_14b_only_with_tp():
+    """Intent: generated 2026 W-2s are correct W-2s, so a check of code TP or box 14b holds on them (bug: code TP, box 14b and box 7 tips
+    were drawn apart, so TP showed tips no box held, and box 14b was blank beside TP or filled without it).
+    Rules from the 2026 General Instructions for Forms W-2 and W-3: code TP is the total cash tips reported to the employer and needs an
+    occupation code in box 14b; box 14b holds up to two codes if cash tips are reported with code TP; all tips go in box 1, and the tips
+    in box 7 also go in box 5. Every tip this generator reports is a cash tip, and box 7 shows it whole."""
+    def amount(v):
+        return Decimal(v.replace(",", "")) if v else Decimal(0)
+
+    tipped = full = 0
+    for seed in range(400):
+        w, _ = forms.make_truth("w2", "w2_2026", random.Random(seed))
+        codes = {w[f"box12{s}_code"]: amount(w[f"box12{s}_amount"]) for s in "abcd" if w[f"box12{s}_code"]}
+        occupations = w["box14b_tipped_occupation_codes"]
+        if not w["box7_ss_tips"]:
+            assert "TP" not in codes and occupations is None, w
+            continue
+        tipped += 1
+        full += len(codes) == 4
+        assert codes.get("TP") == amount(w["box7_ss_tips"]), w
+        # Box 1 is box 5 less the code D deferral, so box 1 holds the same tips as box 5.
+        assert amount(w["box5_medicare_wages"]) - amount(w["box1_wages"]) == codes.get("D", 0), w
+        assert occupations and 1 <= len(occupations.split(", ")) <= 2 and set(occupations.split(", ")) <= TTOCS, w
+    assert tipped >= 20 and full, "the fixed seeds must include tipped 2026 W-2s, one with all four box 12 slots taken"

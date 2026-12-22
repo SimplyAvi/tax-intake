@@ -47,6 +47,9 @@ def _money(prefix: str, label: str, n: int = 1):
 # ---------------------------------------------------------------- W-2
 SS_WAGE_BASE = 184500  # 2026 social security wage base
 SS_RATE = 0.062
+# Box 14b entries: one or two Treasury Tipped Occupation Codes from IRS.gov/TippedOccupations. Keep four, because rng.choice takes a
+# different number of draws for another count and every later value of a seed would change.
+W2_TTOCS = ("402", "401, 407", "102", "203")
 
 
 def _w2_state_rows():
@@ -200,6 +203,21 @@ def _pick(rng, p):
     return rng.random() < p
 
 
+def _report_tips_as_code_tp(codes: list, tips: float) -> None:
+    """Make box 12 code TP the reported tips, as the 2026 W-2 instructions define it: the total cash tips reported to the employer, which
+    boxes 1, 5 and 7 include. A drawn TP keeps its slot when there are tips and leaves box 12 when there are none. Tips without a drawn
+    TP take the next free slot or, with all four taken, the last slot not holding code D, since box 1 is box 5 less that deferral."""
+    at = next((i for i, (c, _) in enumerate(codes) if c == "TP"), None)
+    if at is not None and tips:
+        codes[at] = ("TP", tips)
+    elif at is not None:
+        del codes[at]
+    elif tips:
+        if len(codes) == 4:
+            del codes[max(i for i, (c, _) in enumerate(codes) if c != "D")]
+        codes.append(("TP", tips))
+
+
 def _w2_truth(rng: random.Random, layout: str, fake: Fake) -> tuple[dict, dict]:
     t = blank(W2)
     per, emp = fake.person(), fake.org(EMPLOYERS)
@@ -236,18 +254,25 @@ def _w2_truth(rng: random.Random, layout: str, fake: Fake) -> tuple[dict, dict]:
     if _pick(rng, 0.1):
         codes.append(("E", round(rng.uniform(500, 4000), 2)))
     if layout == "w2_2026":
+        # A TP is still drawn here, amount and all, and only settled after the shuffle, so the shuffle takes the draws it always took
+        # and a seed's other values, and the later documents of a New York household, stay as generated.
         extra = [("TT", rng.uniform(500, 9000)), ("TP", rng.uniform(300, 12000)), ("TA", rng.uniform(250, 1000))]
         for c, a in extra:
             if _pick(rng, 0.22) and len(codes) < 4:
                 codes.append((c, round(a, 2)))
     rng.shuffle(codes)
+    if layout == "w2_2026":
+        _report_tips_as_code_tp(codes, tips)
     for i, (c, a) in enumerate(codes[:4]):
         t[f"box12{'abcd'[i]}_code"], t[f"box12{'abcd'[i]}_amount"] = c, m(a)
     if _pick(rng, 0.15):
         t["box14a_other"] = rng.choice(["UNION DUES 412.00", "CA SDI 1033.50", "HSA 1200.00", "PARKING 780.00"])
     if layout == "w2_2026":
-        if _pick(rng, 0.15):
-            t["box14b_tipped_occupation_codes"] = rng.choice(["402", "401, 407", "511", "203"])
+        # Box 14b names the occupations of the tips that code TP reports, so only a tipped W-2 fills it. The 15% draw and its choice stay
+        # in the random stream; a tipped W-2 that drew no code takes one from its tips' cents, which needs no draw.
+        drawn = rng.choice(W2_TTOCS) if _pick(rng, 0.15) else None
+        if tips:
+            t["box14b_tipped_occupation_codes"] = drawn or W2_TTOCS[round(tips * 100) % len(W2_TTOCS)]
     st = per["addr_state"]
     if "w2" in STATE_HOOKS.get(st, {}):
         STATE_HOOKS[st]["w2"](t, per, emp, b1, rng)
