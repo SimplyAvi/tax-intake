@@ -84,3 +84,10 @@ def test_w2_2026_layout_is_the_2026_form_not_the_2027_one():
     t, meta = forms.make_truth("w2", "w2_2026", random.Random(3))
     text = PdfReader(io.BytesIO(render_pdf.fill("w2_2026", t, meta))).pages[0].extract_text()
     assert "Wage and Tax Statement 2026" in text and "2027" not in text and "Saver" not in text
+
+
+def test_earlier_nec_revision_prints_the_payer_phone_so_the_truth_records_it():
+    """qwen3.8:27b read the phone from the payer block of every nec_apr2025 page; the truth had it blank, so the bench called a correct read invented."""
+    t, meta = forms.make_truth("1099nec", "nec_apr2025", random.Random(1))
+    printed = PdfReader(io.BytesIO(render_pdf.fill("nec_apr2025", t, meta))).get_fields()["topmostSubform[0].CopyB[0].LeftCol[0].f2_2[0]"]["/V"]
+    assert t["payer_phone"] and t["payer_phone"] in printed

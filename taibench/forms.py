@@ -356,8 +356,6 @@ def _nec_truth(rng, layout, fake):
             t["box1c_ttoc"] = rng.choice(["402", "407", "511"])
         if _pick(rng, 0.15):
             t["box1d_overtime_compensation"] = m(rng.uniform(300, 12000))
-    else:
-        t["payer_phone"] = None
     t["box2_direct_sales"] = _pick(rng, 0.05)
     if _pick(rng, 0.03):
         t["box3_golden_parachute"] = m(rng.uniform(5000, 50000))
