@@ -1,0 +1,29 @@
+{
+  "_note": "Screen order per tax software. 'first' lists the keys that open each form's entry sheet, in that order; every other field follows in the order the form prints it. Edit freely: a firm that finds its screens differ can reorder a list and restart the app.",
+  "generic": {"name": "Generic (printed order of the form)", "first": {}},
+  "ultratax": {"name": "UltraTax CS", "first": {
+    "w2": ["employer_ein", "employer_name", "employer_street", "employer_city", "employer_state", "employer_zip", "employee_ssn", "box1_wages", "box2_federal_withheld"],
+    "1099int": ["payer_name", "payer_tin", "box1_interest_income"], "1099div": ["payer_name", "payer_tin", "box1a_ordinary_dividends", "box1b_qualified_dividends"],
+    "1099nec": ["payer_name", "payer_tin", "box1_nonemployee_compensation"], "1099r": ["payer_name", "payer_tin", "box1_gross_distribution", "box2a_taxable_amount", "box7a_distribution_codes"],
+    "1098": ["lender_name", "lender_tin", "box1_mortgage_interest"], "ssa1099": ["beneficiary_ssn", "box5_net_benefits"]}},
+  "lacerte": {"name": "Lacerte", "first": {
+    "w2": ["employee_ssn", "employer_ein", "employer_name", "employer_street", "employer_city", "employer_state", "employer_zip", "box1_wages", "box2_federal_withheld", "box3_ss_wages", "box4_ss_tax", "box5_medicare_wages", "box6_medicare_tax"],
+    "1099int": ["payer_name", "payer_tin", "box1_interest_income"], "1099div": ["payer_name", "payer_tin", "box1a_ordinary_dividends", "box1b_qualified_dividends"],
+    "1099nec": ["payer_name", "payer_tin", "box1_nonemployee_compensation"], "1099r": ["payer_name", "payer_tin", "box1_gross_distribution", "box2a_taxable_amount", "box7a_distribution_codes"],
+    "1098": ["lender_name", "lender_tin", "box1_mortgage_interest"], "ssa1099": ["beneficiary_ssn", "box5_net_benefits"]}},
+  "drake": {"name": "Drake Tax", "first": {
+    "w2": ["employee_ssn", "employer_ein", "employer_name", "box1_wages", "box2_federal_withheld", "box3_ss_wages", "box4_ss_tax", "box5_medicare_wages", "box6_medicare_tax"],
+    "1099int": ["payer_tin", "payer_name", "box1_interest_income"], "1099div": ["payer_tin", "payer_name", "box1a_ordinary_dividends", "box1b_qualified_dividends"],
+    "1099nec": ["payer_tin", "payer_name", "box1_nonemployee_compensation"], "1099r": ["payer_tin", "payer_name", "box1_gross_distribution", "box2a_taxable_amount", "box7a_distribution_codes"],
+    "1098": ["lender_tin", "lender_name", "box1_mortgage_interest"], "ssa1099": ["beneficiary_ssn", "box5_net_benefits"]}},
+  "proseries": {"name": "ProSeries", "first": {
+    "w2": ["employer_name", "employer_ein", "employer_street", "employer_city", "employer_state", "employer_zip", "box1_wages", "box2_federal_withheld", "box3_ss_wages", "box4_ss_tax", "box5_medicare_wages", "box6_medicare_tax"],
+    "1099int": ["payer_name", "payer_tin", "box1_interest_income"], "1099div": ["payer_name", "payer_tin", "box1a_ordinary_dividends", "box1b_qualified_dividends"],
+    "1099nec": ["payer_name", "payer_tin", "box1_nonemployee_compensation"], "1099r": ["payer_name", "payer_tin", "box1_gross_distribution", "box2a_taxable_amount", "box7a_distribution_codes"],
+    "1098": ["lender_name", "lender_tin", "box1_mortgage_interest"], "ssa1099": ["beneficiary_ssn", "box5_net_benefits"]}},
+  "cch": {"name": "CCH Axcess Tax", "first": {
+    "w2": ["employer_name", "employer_ein", "employee_ssn", "box1_wages", "box2_federal_withheld", "box3_ss_wages", "box4_ss_tax", "box5_medicare_wages", "box6_medicare_tax"],
+    "1099int": ["payer_name", "payer_tin", "box1_interest_income"], "1099div": ["payer_name", "payer_tin", "box1a_ordinary_dividends", "box1b_qualified_dividends"],
+    "1099nec": ["payer_name", "payer_tin", "box1_nonemployee_compensation"], "1099r": ["payer_name", "payer_tin", "box1_gross_distribution", "box2a_taxable_amount", "box7a_distribution_codes"],
+    "1098": ["lender_name", "lender_tin", "box1_mortgage_interest"], "ssa1099": ["beneficiary_ssn", "box5_net_benefits"]}}
+}

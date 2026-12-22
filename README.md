@@ -1,4 +1,6 @@
-# tax-intake accuracy bench
+# tax-intake accuracy bench and intake app
+
+This repository holds two things: `taibench/` (the accuracy bench, below) and `taipilot/` (the intake app that reads, checks, reviews and hands off client tax documents; see [The intake app](#the-intake-app)).
 
 Yardstick and model pick for the tax intake app: a generator of synthetic filled client tax documents and a bench that scores local vision models field by field.
 
@@ -93,3 +95,20 @@ Twenty-five made-up New York households (`personas/*.toml`) across different ind
 ```
 
 The simulation stops at routing: it lists the forms, copies, sums, shares or caps each box onto its 2026 line, and lists the lines that need tax computed without computing them. Amounts on New York State forms are whole dollars, rounded half up as their instructions require; federal lines keep cents. New source types (1099-K, 1099-B, 1099-G, 1098-T, 1098-E, 1099-SA, 5498-SA, 1095-A, 1098-VLI and five client-made sheets) join the bench's catalog the same way the bench's own forms do. `docs/coverage.md` maps each situation to its forms and personas; `docs/forms-research.md` cites the irs.gov and tax.ny.gov source of every form, threshold and line number used, and `taxsim/catalog.py` keeps each form's link and whether its 2026 version is final, a draft or not yet posted.
+
+## The intake app
+
+`taipilot/` is a FastAPI page on localhost with an encrypted SQLite database (SQLCipher) and Ollama on 127.0.0.1. It reuses the bench's form schemas (`schemas/`) and prompt wording. Install and use are in `pilot/INSTALL.md`; `python tools/build_dist.py` copies the app, the schemas, a dependency lock, `install.sh` and `INSTALL.md` into `dist/pilot`, which is what goes to the firm's Mac.
+
+Pipeline (`taipilot/pipeline.py`): intake by drop or watched folder (`imaging.py`, `worker.py`) splits PDF, JPG, PNG and HEIC into pages; each page is classified; each document is read twice at two image sizes (`scales`, default 2,000 and 1,400 pixels on the long side) and fields where the reads differ are flagged; the model is also asked for each value's box so the review screen can outline it; `checks.py` runs the plain-code rules; `review.py` holds confirm, correct and approve, each written to a hash-chained audit log; `handoff.py` writes the entry sheet (PDF and CSV) in the screen order of a tax software (`profiles.json`); `report.py` writes the weekly counts.
+
+Development:
+
+```
+uv venv --python 3.12 && uv pip install -e '.[test,pilot]'   # or: python3.12 -m venv .venv && .venv/bin/pip install -e '.[test,pilot]'
+.venv/bin/python -m pytest tests/pilot          # the app's tests (browser tests need Google Chrome)
+.venv/bin/python tools/build_dist.py            # rebuild dist/pilot after changing the app; the dist test fails when it is stale
+.venv/bin/python tools/live_check.py --data data --doc-id 0005-w2_2026 --out /tmp/live   # one document through the real model
+```
+
+Tests use a scripted stand-in for Ollama (`tests/pilot/model_stub.py`); it proves the app's handling of answers, not the model's reading, which the bench and `tools/live_check.py` measure.

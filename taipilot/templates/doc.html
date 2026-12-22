@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block title %}{{ TITLES[d.form_type] }}{% endblock %}{% block bodyclass %}review{% endblock %}{% block main %}
+<div class="bar"><a href="/client/{{ c.id }}">&larr; {{ c.name }}</a> <strong>{{ TITLES[d.form_type] }}</strong>
+<span id="status" class="pill {{ d.status }}">{{ {"review":"to review","approved":"approved","manual":"manual entry"}.get(d.status, d.status) }}</span>
+<span class="muted keys"><kbd>Tab</kbd> next field <kbd>N</kbd> next flagged <kbd>F</kbd> fix <kbd>Enter</kbd> confirm flagged / approve form</span></div>
+{% if d.status == "manual" %}
+<section class="card narrow"><h2>This page was not recognised</h2><p>Pick the form to type in by hand.</p>
+<form method="post" action="/doc/{{ d.id }}/type"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Form<select name="form_type">{% for t in form_types %}<option value="{{ t }}">{{ TITLES[t] }}</option>{% endfor %}</select></label><button class="primary">Enter by hand</button></form></section>
+<div class="pages">{% for pid in pages %}<img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"> {% endfor %}</div>
+{% else %}
+<div class="split">
+<div class="pane image" id="imagepane"><div class="pages" id="pages">{% for pid in pages %}<div class="pagebox" data-page="{{ loop.index0 }}"><img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"><div class="outline" hidden></div></div>{% endfor %}</div></div>
+<div class="pane fields" id="fields"><table class="fieldlist"><tbody>
+{% for r in rows %}<tr class="field {{ 'flagged' if r.flag_list else '' }} {{ 'open' if r.needs else '' }}" tabindex="0" data-path="{{ r.path }}" data-bbox="{{ r.bbox_json }}" data-needs="{{ 1 if r.needs else 0 }}">
+<th scope="row">{{ r.label }}</th>
+<td><input class="val" value="{{ r.value or '' }}" readonly tabindex="-1" aria-label="{{ r.label }}"></td>
+<td class="why">{% for f in r.flag_list %}<span class="flag {{ f.level }}">{{ f.msg }}</span>{% endfor %}<span class="ok" {% if r.needs or not r.flag_list %}hidden{% endif %}>confirmed</span></td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="actions"><span id="msg" role="status" aria-live="polite"></span>
+{% if d.status == "approved" %}<form method="post" action="/doc/{{ d.id }}/reopen"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Reopen for changes</button></form>
+{% else %}<button id="approve" class="primary">Approve this form</button>{% endif %}</div>
+{% endif %}
+{% endblock %}{% block scripts %}{% if d.status != "manual" %}<script src="/static/review.js" data-doc="{{ d.id }}" data-status="{{ d.status }}"></script>{% endif %}{% endblock %}

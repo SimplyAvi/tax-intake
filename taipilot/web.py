@@ -1,0 +1,438 @@
+"""The local web page. Served to this computer and at most one allowlisted office address; nothing here calls out to the internet."""
+from __future__ import annotations
+
+import ipaddress
+import json
+import re
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from . import auth, handoff, imaging, pipeline, report, review
+from .config import Settings
+from .forms import FORM_TYPES, TITLES
+from .vault import Locked, Vault, WrongPassphrase
+from .worker import Worker
+
+HERE = Path(__file__).parent
+LOOPBACK = {"127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost"}
+LOCAL_ONLY = ("/setup", "/unlock")
+
+
+def filevault_on() -> bool:
+    try:
+        out = subprocess.run(["/usr/bin/fdesetup", "status"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return "FileVault is On" in out
+
+
+def host_ok(host_header: str) -> bool:
+    """Reject a Host that is not this computer: a web page on another site cannot reach the app by rebinding its own name to 127.0.0.1."""
+    host = host_header.rsplit(":", 1)[0] if not host_header.startswith("[") else host_header.split("]")[0] + "]"
+    host = host.strip("[]")
+    if host == "localhost" or host.endswith(".local"):
+        return True
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
+
+
+class Guard:
+    """Pure ASGI middleware: client address allowlist, Host check, security headers."""
+
+    def __init__(self, app, settings: Settings):
+        self.app, self.s = app, settings
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        client = (scope.get("client") or ("", 0))[0]
+        allowed = client in LOOPBACK or (self.s.office_address is not None and client == self.s.office_address)
+        headers = {k.decode(): v.decode() for k, v in scope["headers"]}
+        if not allowed or not host_ok(headers.get("host", "")):
+            return await Response("Not allowed", status_code=403)(scope, receive, send)
+        if scope["path"].startswith(LOCAL_ONLY) and client not in LOOPBACK:
+            return await Response("Open this page on the office computer itself", status_code=403)(scope, receive, send)
+
+        async def send_with(msg):
+            if msg["type"] == "http.response.start":
+                h = msg.setdefault("headers", [])
+                h += [(b"cache-control", b"no-store"), (b"x-frame-options", b"DENY"), (b"referrer-policy", b"no-referrer"), (b"x-content-type-options", b"nosniff"),
+                      (b"content-security-policy", b"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; form-action 'self'")]
+            await send(msg)
+
+        await self.app(scope, receive, send_with)
+
+
+def create_app(settings: Settings, vault: Vault | None = None, filevault_check=filevault_on, start_worker=True) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    v = vault or Vault(settings)
+    sessions = auth.Sessions(v, settings.session_idle_minutes * 60)
+    worker = Worker(v, settings)
+    tpl = Jinja2Templates(directory=str(HERE / "templates"))
+    app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
+    app.add_middleware(Guard, settings=settings)
+    app.state.vault, app.state.sessions, app.state.worker, app.state.settings = v, sessions, worker, settings
+    activity = {"t": time.monotonic()}
+
+    def lock_all():
+        sessions.clear()
+        v.lock()
+
+    def watchdog():
+        while True:
+            time.sleep(5)
+            if v.unlocked and time.monotonic() - max(activity["t"], v.last_use) > settings.key_idle_minutes * 60:
+                lock_all()
+
+    app.state.lock_all = lock_all
+    app.state.watchdog_check = lambda: v.unlocked and time.monotonic() - max(activity["t"], v.last_use) > settings.key_idle_minutes * 60
+    if start_worker:
+        threading.Thread(target=watchdog, daemon=True, name="taipilot-autolock").start()
+        worker.start()
+
+    def page(request, name, status=200, **ctx):
+        ctx.setdefault("user", getattr(request.state, "session", None))
+        ctx["TITLES"] = TITLES
+        return tpl.TemplateResponse(request, name, ctx, status_code=status)
+
+    def gate(request: Request):
+        """Returns a redirect when the person must set up, unlock or sign in first; otherwise None and request.state.session is set."""
+        activity["t"] = time.monotonic()
+        if not v.exists:
+            return RedirectResponse("/setup", 303)
+        if not v.unlocked:
+            return RedirectResponse("/unlock", 303)
+        s = sessions.get(request.cookies.get("sid"))
+        if s is None:
+            return RedirectResponse("/login", 303)
+        request.state.session = s
+        return None
+
+    async def csrf_ok(request: Request, form=None) -> bool:
+        s = request.state.session
+        token = request.headers.get("x-csrf") or (form.get("csrf") if form is not None else None)
+        return bool(token) and token == s.csrf
+
+    def bad(msg, status=400):
+        return JSONResponse({"error": msg}, status_code=status)
+
+    @app.get("/health")
+    def health():
+        return {"ok": True, "locked": not v.unlocked, "needs_setup": not v.exists}
+
+    # ------------------------------------------------------------- setup, unlock, sign in
+    @app.get("/setup")
+    def setup_form(request: Request):
+        if v.exists:
+            return RedirectResponse("/", 303)
+        return page(request, "setup.html", filevault=filevault_check() or not settings.require_filevault, error=None)
+
+    @app.post("/setup")
+    async def setup_post(request: Request, passphrase: str = Form(...), passphrase2: str = Form(...), username: str = Form(...), password: str = Form(...)):
+        if v.exists:
+            return RedirectResponse("/", 303)
+        err = None
+        if settings.require_filevault and not filevault_check():
+            err = "Turn on FileVault first (System Settings, Privacy & Security, FileVault), then reload this page."
+        elif len(passphrase) < 12 or passphrase != passphrase2:
+            err = "The passphrase must be at least 12 characters and typed the same twice."
+        if not err:
+            try:
+                v.create(passphrase)
+                secret = auth.add_preparer(v, username, password, is_admin=True)
+                v.audit(username, "setup")
+            except auth.AuthError as e:
+                v.lock()
+                for p in (settings.db_path, settings.kdf_path):
+                    p.unlink(missing_ok=True)
+                err = str(e)
+        if err:
+            return page(request, "setup.html", status=400, filevault=True, error=err)
+        uri = auth.provisioning_uri(username, secret)
+        return page(request, "enroll.html", username=username, secret=secret, qr=auth.qr_svg(uri))
+
+    @app.get("/unlock")
+    def unlock_form(request: Request):
+        if not v.exists:
+            return RedirectResponse("/setup", 303)
+        if v.unlocked:
+            return RedirectResponse("/login", 303)
+        return page(request, "unlock.html", error=None)
+
+    @app.post("/unlock")
+    async def unlock_post(request: Request, passphrase: str = Form(...)):
+        if settings.require_filevault and not filevault_check():
+            return page(request, "unlock.html", status=400, error="FileVault is off. Turn it on before opening client data.")
+        try:
+            v.unlock(passphrase)
+        except WrongPassphrase:
+            time.sleep(1)
+            return page(request, "unlock.html", status=400, error="That passphrase did not open the database.")
+        activity["t"] = time.monotonic()
+        v.x("UPDATE files SET status='queued' WHERE status='working'")  # a lock or restart stopped these mid-read
+        return RedirectResponse("/login", 303)
+
+    @app.get("/login")
+    def login_form(request: Request):
+        r = None if v.exists and v.unlocked else RedirectResponse("/", 303)
+        return r or page(request, "login.html", error=None)
+
+    @app.post("/login")
+    async def login_post(request: Request, username: str = Form(...), password: str = Form(...), code: str = Form(...)):
+        if not v.unlocked:
+            return RedirectResponse("/", 303)
+        try:
+            token = sessions.login(username, password, code)
+        except auth.AuthError as e:
+            return page(request, "login.html", status=401, error=str(e))
+        r = RedirectResponse("/", 303)
+        r.set_cookie("sid", token, httponly=True, samesite="strict", max_age=None)
+        return r
+
+    @app.post("/logout")
+    async def logout(request: Request):
+        sessions.logout(request.cookies.get("sid"))
+        r = RedirectResponse("/login", 303)
+        r.delete_cookie("sid")
+        return r
+
+    @app.post("/lock")
+    async def lock_now(request: Request):
+        if (r := gate(request)):
+            return r
+        form = await request.form()
+        if not await csrf_ok(request, form):
+            return bad("bad token", 403)
+        v.audit(request.state.session.username, "lock")
+        lock_all()
+        return RedirectResponse("/unlock", 303)
+
+    # ------------------------------------------------------------- clients and uploads
+    @app.get("/")
+    def home(request: Request):
+        if (r := gate(request)):
+            return r
+        clients = v.q("""SELECT c.*, (SELECT count(*) FROM docs d WHERE d.client_id=c.id) docs,
+            (SELECT count(*) FROM docs d WHERE d.client_id=c.id AND d.status IN ('review','manual')) open_docs,
+            (SELECT count(*) FROM files f WHERE f.client_id=c.id AND f.status IN ('queued','working')) queued
+            FROM clients c ORDER BY c.name""")
+        return page(request, "clients.html", clients=clients, csrf=request.state.session.csrf, watch=str(settings.watch_dir), model_ok=worker.last_error is None, error=worker.last_error)
+
+    @app.post("/upload")
+    async def upload(request: Request, files: list[UploadFile] = File(...), client_id: str = Form(""), new_client: str = Form("")):
+        if (r := gate(request)):
+            return JSONResponse({"error": "sign in"}, 401)
+        if request.headers.get("x-csrf") != request.state.session.csrf:
+            return bad("bad token", 403)
+        who = request.state.session.username
+        cid = int(client_id) if client_id.isdigit() and v.one("SELECT 1 FROM clients WHERE id=?", (int(client_id),)) else pipeline.client_id_for(v, new_client or "Unassigned")
+        notes = []
+        for f in files:
+            try:
+                _, note = pipeline.ingest(v, cid, f.filename or "upload", await f.read(), "upload", who)
+            except imaging.IntakeError as e:
+                note = str(e)
+            notes.append(note)
+        return {"client_id": cid, "notes": notes}
+
+    @app.get("/client/{cid}")
+    def client(request: Request, cid: int):
+        if (r := gate(request)):
+            return r
+        c = v.one("SELECT * FROM clients WHERE id=?", (cid,))
+        if c is None:
+            return PlainTextResponse("No such client", 404)
+        docs = v.q("SELECT d.*, (SELECT count(*) FROM fields f WHERE f.doc_id=d.id AND f.flags!='[]' AND f.approved=0) flagged FROM docs d WHERE client_id=? ORDER BY id", (cid,))
+        files = v.q("SELECT * FROM files WHERE client_id=? ORDER BY id", (cid,))
+        finds = v.q("SELECT * FROM findings WHERE client_id=? AND doc_id IS NULL", (cid,))
+        return page(request, "client.html", c=c, docs=docs, files=files, finds=finds, expected=json.loads(c["expected"]), csrf=request.state.session.csrf,
+                    software=handoff.SOFTWARE, form_types=FORM_TYPES)
+
+    @app.post("/client/{cid}/expected")
+    async def expected(request: Request, cid: int):
+        if (r := gate(request)):
+            return r
+        form = await request.form()
+        if not await csrf_ok(request, form):
+            return bad("bad token", 403)
+        exp = {}
+        for t in FORM_TYPES:
+            n = str(form.get(f"exp_{t}", "")).strip()
+            if n.isdigit() and int(n) > 0:
+                exp[t] = int(n)
+        v.x("UPDATE clients SET expected=? WHERE id=?", (json.dumps(exp), cid))
+        pipeline.refresh_client(v, cid)
+        return RedirectResponse(f"/client/{cid}", 303)
+
+    @app.post("/file/{fid}/retry")
+    async def retry(request: Request, fid: int):
+        if (r := gate(request)):
+            return r
+        form = await request.form()
+        if not await csrf_ok(request, form):
+            return bad("bad token", 403)
+        f = v.one("SELECT * FROM files WHERE id=?", (fid,))
+        v.x("UPDATE files SET status='queued', error=NULL WHERE id=? AND status='error'", (fid,))
+        return RedirectResponse(f"/client/{f['client_id']}", 303)
+
+    # ------------------------------------------------------------- review
+    @app.get("/doc/{did}")
+    def doc_page(request: Request, did: int):
+        if (r := gate(request)):
+            return r
+        d = v.one("SELECT * FROM docs WHERE id=?", (did,))
+        if d is None:
+            return PlainTextResponse("No such document", 404)
+        rows = []
+        for f in v.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (did,)):
+            flags = json.loads(f["flags"])
+            rows.append({**dict(f), "flag_list": flags, "needs": review.needs_confirm(f), "value": review.effective(f),
+                         "bbox_json": f["bbox"] or ""})
+        pages = json.loads(d["page_ids"])
+        sibs = v.q("SELECT id, form_type, status FROM docs WHERE client_id=? ORDER BY id", (d["client_id"],))
+        client_row = v.one("SELECT * FROM clients WHERE id=?", (d["client_id"],))
+        return page(request, "doc.html", d=d, rows=rows, pages=pages, sibs=sibs, c=client_row, csrf=request.state.session.csrf, form_types=FORM_TYPES)
+
+    @app.get("/page/{pid}.img")
+    def page_image(request: Request, pid: int):
+        if (r := gate(request)):
+            return Response(status_code=401)
+        p = v.one("SELECT mime, image FROM pages WHERE id=?", (pid,))
+        return Response(p["image"], media_type=p["mime"]) if p else Response(status_code=404)
+
+    @app.post("/doc/{did}/field")
+    async def field_post(request: Request, did: int):
+        if (r := gate(request)):
+            return JSONResponse({"error": "sign in"}, 401)
+        if not await csrf_ok(request):
+            return bad("bad token", 403)
+        body = await request.json()
+        who = request.state.session.username
+        try:
+            if body.get("action") == "confirm":
+                review.confirm_field(v, who, did, body["path"])
+            else:
+                review.correct_field(v, who, did, body["path"], body.get("value"))
+        except review.ReviewError as e:
+            return bad(str(e), 409)
+        rows = v.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (did,))
+        return {"fields": {r["path"]: {"value": review.effective(r), "flags": json.loads(r["flags"]), "needs": review.needs_confirm(r)} for r in rows}}
+
+    @app.post("/doc/{did}/approve")
+    async def approve(request: Request, did: int):
+        if (r := gate(request)):
+            return JSONResponse({"error": "sign in"}, 401)
+        if not await csrf_ok(request):
+            return bad("bad token", 403)
+        try:
+            n = review.approve_doc(v, request.state.session.username, did)
+        except review.ReviewError as e:
+            return bad(str(e), 409)
+        return {"approved": n}
+
+    @app.post("/doc/{did}/reopen")
+    async def reopen(request: Request, did: int):
+        if (r := gate(request)):
+            return r
+        form = await request.form()
+        if not await csrf_ok(request, form):
+            return bad("bad token", 403)
+        try:
+            review.reopen_doc(v, request.state.session.username, did)
+        except review.ReviewError as e:
+            return bad(str(e), 409)
+        return RedirectResponse(f"/doc/{did}", 303)
+
+    @app.post("/doc/{did}/type")
+    async def manual_type(request: Request, did: int):
+        if (r := gate(request)):
+            return r
+        form = await request.form()
+        if not await csrf_ok(request, form):
+            return bad("bad token", 403)
+        try:
+            pipeline.set_manual_type(v, did, str(form.get("form_type")), request.state.session.username)
+        except ValueError as e:
+            return bad(str(e), 409)
+        return RedirectResponse(f"/doc/{did}", 303)
+
+    # ------------------------------------------------------------- hand-off
+    @app.get("/client/{cid}/handoff")
+    def handoff_page(request: Request, cid: int, software: str = "generic"):
+        if (r := gate(request)):
+            return r
+        if software not in handoff.SOFTWARE:
+            return PlainTextResponse("Unknown software", 404)
+        c = v.one("SELECT * FROM clients WHERE id=?", (cid,))
+        return page(request, "handoff.html", c=c, sh=handoff.sheet(v, cid, software), software=software, softwares=handoff.SOFTWARE, csrf=request.state.session.csrf)
+
+    @app.get("/client/{cid}/handoff.{ext}")
+    def handoff_file(request: Request, cid: int, ext: str, software: str = "generic"):
+        if (r := gate(request)):
+            return r
+        if software not in handoff.SOFTWARE or ext not in ("csv", "pdf"):
+            return PlainTextResponse("Unknown format", 404)
+        c = v.one("SELECT * FROM clients WHERE id=?", (cid,))
+        sh = handoff.sheet(v, cid, software)
+        who = request.state.session.username
+        v.audit(who, "export", cid, new=f"{ext} {software}")
+        safe = re.sub(r"[^A-Za-z0-9_-]+", "_", c["name"]) or "client"
+        if ext == "csv":
+            body, mime = handoff.to_csv(c["name"], software, sh).encode(), "text/csv"
+        else:
+            body, mime = handoff.to_pdf(c["name"], software, who, sh), "application/pdf"
+        return Response(body, media_type=mime, headers={"Content-Disposition": f'attachment; filename="entry-sheet-{safe}-{software}.{ext}"'})
+
+    # ------------------------------------------------------------- reports and administration
+    @app.get("/report/weekly")
+    def weekly(request: Request):
+        if (r := gate(request)):
+            return r
+        rep = report.weekly(v)
+        return page(request, "report.html", rep=rep, text=report.render(rep), csrf=request.state.session.csrf, saved=None)
+
+    @app.post("/report/weekly")
+    async def weekly_save(request: Request):
+        if (r := gate(request)):
+            return r
+        form = await request.form()
+        if not await csrf_ok(request, form):
+            return bad("bad token", 403)
+        path, rep = report.write(v, settings.reports_dir)
+        return page(request, "report.html", rep=rep, text=report.render(rep), csrf=request.state.session.csrf, saved=str(path))
+
+    @app.get("/admin")
+    def admin(request: Request):
+        if (r := gate(request)):
+            return r
+        if not request.state.session.is_admin:
+            return PlainTextResponse("Administrators only", 403)
+        rows = v.q("SELECT id, username, is_admin, active, locked_until FROM preparers ORDER BY username")
+        audit = v.q("SELECT * FROM audit ORDER BY id DESC LIMIT 100")
+        return page(request, "admin.html", preparers=rows, audit=audit, intact=v.audit_intact(), csrf=request.state.session.csrf, enroll=None, error=None, now=time.time())
+
+    @app.post("/admin/preparers")
+    async def add_preparer(request: Request, username: str = Form(...), password: str = Form(...), csrf: str = Form("")):
+        if (r := gate(request)):
+            return r
+        s = request.state.session
+        if not s.is_admin or csrf != s.csrf:
+            return PlainTextResponse("Not allowed", 403)
+        try:
+            secret = auth.add_preparer(v, username, password)
+        except auth.AuthError as e:
+            return page(request, "admin.html", status=400, preparers=[], audit=[], intact=True, csrf=s.csrf, enroll=None, error=str(e), now=time.time())
+        v.audit(s.username, "add_preparer", new=username)
+        return page(request, "enroll.html", username=username, secret=secret, qr=auth.qr_svg(auth.provisioning_uri(username, secret)))
+
+    return app

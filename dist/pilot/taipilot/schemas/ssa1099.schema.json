@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/ssa1099",
+  "type": "object",
+  "title": "Form SSA-1099 Social Security Benefit Statement",
+  "additionalProperties": false,
+  "properties": {
+    "beneficiary_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 beneficiary's name"
+    },
+    "beneficiary_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 beneficiary's street address (number and street name only)"
+    },
+    "beneficiary_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 beneficiary's city"
+    },
+    "beneficiary_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 beneficiary's two-letter state abbreviation"
+    },
+    "beneficiary_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 beneficiary's ZIP code"
+    },
+    "beneficiary_ssn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 2 beneficiary's social security number"
+    },
+    "box3_benefits_paid": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 3 benefits paid, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box4_benefits_repaid": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 4 benefits repaid to SSA, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box5_net_benefits": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 5 net benefits, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box6_voluntary_withholding": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 6 voluntary federal income tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "claim_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 8 claim number"
+    }
+  },
+  "required": [
+    "beneficiary_name",
+    "beneficiary_street",
+    "beneficiary_city",
+    "beneficiary_state",
+    "beneficiary_zip",
+    "beneficiary_ssn",
+    "box3_benefits_paid",
+    "box4_benefits_repaid",
+    "box5_net_benefits",
+    "box6_voluntary_withholding",
+    "claim_number"
+  ]
+}

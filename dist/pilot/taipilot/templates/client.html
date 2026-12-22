@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}{{ c.name }}{% endblock %}{% block main %}
+<h1>{{ c.name }}</h1>
+{% if finds %}<section class="card"><h2>Checks across documents</h2><ul class="finds">{% for f in finds %}<li class="{{ f.level }}">{{ f.message }}</li>{% endfor %}</ul></section>{% endif %}
+<section class="card"><h2>Documents</h2><table class="list"><thead><tr><th>Form</th><th>Status</th><th>Flagged</th><th></th></tr></thead><tbody>
+{% for d in docs %}<tr><td>{{ TITLES[d.form_type] }}</td><td>{{ {"review":"to review","approved":"approved","manual":"needs manual entry","reading":"reading"}.get(d.status, d.status) }}</td>
+<td>{{ d.flagged or "" }}</td><td><a href="/doc/{{ d.id }}">{{ "Open" if d.status == "approved" else "Review" }}</a></td></tr>
+{% else %}<tr><td colspan="4" class="muted">No documents read yet.</td></tr>{% endfor %}</tbody></table>
+{% for f in files if f.status in ("queued","working","error") %}<p class="{{ 'error' if f.status == 'error' else 'muted' }}">{{ f.name }}: {{ f.status }}{% if f.error %} ({{ f.error }}){% endif %}
+{% if f.status == "error" %}<form class="inline" method="post" action="/file/{{ f.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Try again</button></form>{% endif %}</p>{% endfor %}</section>
+<section class="card"><h2>Forms expected from this client</h2>
+<form method="post" action="/client/{{ c.id }}/expected" class="row">{% for t in form_types %}<label>{{ TITLES[t] }}<input name="exp_{{ t }}" size="2" value="{{ expected.get(t, '') }}" inputmode="numeric"></label>{% endfor %}
+<input type="hidden" name="csrf" value="{{ csrf }}"><button>Save</button></form>
+<p class="muted">The check for missing forms compares these counts with what arrived.</p></section>
+<section class="card"><h2>Hand off to the tax software</h2>
+<form method="get" action="/client/{{ c.id }}/handoff" class="row"><label>Tax software<select name="software">{% for k, n in software.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label><button class="primary">Open entry sheet</button></form></section>
+{% endblock %}

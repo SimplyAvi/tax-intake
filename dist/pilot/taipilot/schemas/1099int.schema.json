@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/1099int",
+  "type": "object",
+  "title": "Form 1099-INT Interest Income",
+  "additionalProperties": false,
+  "properties": {
+    "payer_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's name"
+    },
+    "payer_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's street address (number and street name only)"
+    },
+    "payer_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's city"
+    },
+    "payer_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's two-letter state abbreviation"
+    },
+    "payer_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's ZIP code"
+    },
+    "payer_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payer's TIN"
+    },
+    "recipient_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's name"
+    },
+    "recipient_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's street address (number and street name only)"
+    },
+    "recipient_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's city"
+    },
+    "recipient_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's two-letter state abbreviation"
+    },
+    "recipient_zip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's ZIP code"
+    },
+    "recipient_tin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recipient's TIN"
+    },
+    "account_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Account number"
+    },
+    "box1_interest_income": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 1 interest income, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box2_early_withdrawal_penalty": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 2 early withdrawal penalty, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box3_us_savings_bond_interest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 3 interest on U.S. savings bonds and Treasury obligations, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box4_federal_withheld": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 4 federal income tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box5_investment_expenses": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 5 investment expenses, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box6_foreign_tax_paid": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 6 foreign tax paid, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box7_foreign_country": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 7 foreign country or U.S. possession"
+    },
+    "box8_tax_exempt_interest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 8 tax-exempt interest, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box9_private_activity_bond_interest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 9 specified private activity bond interest, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box10_market_discount": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 10 market discount, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box11_bond_premium": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 11 bond premium, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box12_bond_premium_treasury": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 12 bond premium on Treasury obligations, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box13_bond_premium_tax_exempt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 13 bond premium on tax-exempt bond, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "box14_cusip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 14 tax-exempt bond CUSIP number"
+    },
+    "box15_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 15 state"
+    },
+    "box16_state_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 16 state identification number"
+    },
+    "box17_state_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Box 17 state tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    }
+  },
+  "required": [
+    "payer_name",
+    "payer_street",
+    "payer_city",
+    "payer_state",
+    "payer_zip",
+    "payer_tin",
+    "recipient_name",
+    "recipient_street",
+    "recipient_city",
+    "recipient_state",
+    "recipient_zip",
+    "recipient_tin",
+    "account_number",
+    "box1_interest_income",
+    "box2_early_withdrawal_penalty",
+    "box3_us_savings_bond_interest",
+    "box4_federal_withheld",
+    "box5_investment_expenses",
+    "box6_foreign_tax_paid",
+    "box7_foreign_country",
+    "box8_tax_exempt_interest",
+    "box9_private_activity_bond_interest",
+    "box10_market_discount",
+    "box11_bond_premium",
+    "box12_bond_premium_treasury",
+    "box13_bond_premium_tax_exempt",
+    "box14_cusip",
+    "box15_state",
+    "box16_state_id",
+    "box17_state_tax"
+  ]
+}

@@ -6,14 +6,17 @@ requires-python = ">=3.12"
 dependencies = ["pypdf", "pypdfium2", "pillow", "numpy", "jsonschema"]
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest", "playwright", "httpx"]
+# What the intake app runs on; tools/build_dist.py copies this list into dist/pilot/pyproject.toml.
+pilot = ["fastapi", "uvicorn", "jinja2", "python-multipart", "pyotp", "argon2-cffi", "segno", "pillow", "pillow-heif", "pypdfium2", "reportlab", "sqlcipher3-wheels"]
 
 [tool.setuptools]
-packages = ["taibench", "taibench.states", "taxsim"]
+packages = ["taibench", "taibench.states", "taxsim", "taipilot"]
 
 [tool.setuptools.package-data]
 taibench = ["blanks.json"]
 taxsim = ["blanks.json"]
+taipilot = ["templates/*", "static/*", "profiles.json", "schemas/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

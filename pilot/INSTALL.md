@@ -1,0 +1,62 @@
+# Tax intake pilot: install and first use
+
+For one Mac at a 1040 firm. Client documents are read on this Mac by a local model; nothing about a client leaves it.
+
+## What you need
+
+- A Mac with Apple silicon and 48 GB of memory (the model `qwen3.8:27b` needs about 20 GB while it reads).
+- **FileVault turned on** (System Settings, Privacy & Security, FileVault). The installer and the app both refuse to continue without it.
+- A network connection **for the install only** (downloads uv, the Python packages and the model, about 17 GB).
+- Homebrew, or uv and Ollama installed already.
+
+## Install
+
+1. Open Terminal in this folder and run `./install.sh`. It checks FileVault, installs uv and Ollama if missing, pulls the model, installs the app into `~/Library/Application Support/TaxIntake/app`, and starts it at login.
+2. Use `./install.sh --skip-model` when the model is already pulled, and `./install.sh --no-launchagent` to start the app yourself with `~/Library/Application Support/TaxIntake/start.sh`.
+3. Installing again upgrades the app and never touches the data folder.
+
+The data folder is `~/Library/Application Support/TaxIntake` (set `TAI_HOME` to move it). It holds `intake.db` (encrypted), `kdf.json` (a random salt, not secret), `config.json`, `reports/` and `inbox/`.
+
+## First use
+
+1. Double-click **Open Tax Intake.command** (or open `http://127.0.0.1:8765/`).
+2. **Create the database.** Choose a database passphrase (12 characters or more) and the first preparer's user name and password. The passphrase is typed again every time the app starts. It is held in memory only and is never saved: **if it is lost, the data cannot be opened.** Write it down and keep it in the firm's safe.
+3. Scan the QR code with an authenticator app on that preparer's phone. Signing in needs the password and the six-digit code.
+4. Add more preparers under **Preparers and log** (administrator only). Each gets their own QR code.
+
+## Every day
+
+1. After a restart, open the page and type the database passphrase (**Unlock**), then sign in.
+2. Add documents by dropping PDF, JPG, PNG or HEIC files on the **Clients** page, or by copying them into the watched folder (`inbox/`). A folder named for a client inside `inbox/` files its documents to that client. Files are deleted from `inbox/` after they are stored. A file that cannot be opened is moved to `inbox/_failed/` with a note.
+3. Each file is read page by page: classified, read twice at two image sizes, and checked by code (identification numbers, W-2 box 4 against box 3 up to the 2026 wage base of $184,500, box 6 against box 5, box 12 and 1099-R codes, state codes, forms you said to expect). The model takes about a minute per page.
+4. **Review.** The page image is on the left, the fields on the right with the source box outlined. Keys: `Tab` or the arrow keys move between fields, `N` jumps to the next flagged field, `F` fixes the current field (type, `Enter` saves), `Enter` confirms a flagged field or, when none remain, approves the form. Fields are flagged when the two reads differ or a check fails; each is confirmed one by one before the form can be approved. Every confirmation, correction and approval is written to the audit log with the preparer and the time.
+5. A page the model could not classify is marked **needs manual entry**: pick its form type and type the boxes by hand.
+6. **Hand off.** On the client page choose the tax software and open the entry sheet. Only approved fields with a value appear, in that software's screen order. Press **Copy** beside a field and paste it into the software, or download the PDF or CSV. The sheet holds full identification numbers, so delete it after entry.
+
+## Settings
+
+Run `~/Library/Application Support/TaxIntake/app/.venv/bin/python -m taipilot settings ...` in Terminal:
+
+- `--office-address 192.168.1.50` serves the page to that one office computer as well as this Mac. It must be a single private address. Every other address is refused. The sign-in and database passphrase pages work from this Mac only.
+- `--clear-office-address` goes back to this Mac only.
+- `--watch-dir`, `--model` and `--port` change the watched folder, the model and the port. Restart after a change (`launchctl kickstart -k gui/$(id -u)/com.taxintake.pilot`).
+
+Auto-lock: a preparer is signed out after 10 idle minutes, and the database key is dropped from memory after 60 idle minutes, which needs the passphrase again. **Lock** in the page header does both at once.
+
+The screen order of each tax software is in `taipilot/profiles.json` under the app folder; reorder a list if your screens differ and restart.
+
+## Weekly counts
+
+**Weekly counts** in the page header shows the last seven days: files, pages, documents by form type, fields read, flagged, corrected and approved. It holds no names, identification numbers or amounts. **Save this week's report** writes it to `reports/`. The app sends nothing anywhere; send the file yourself if the pilot agreement asks for it.
+
+## Network and privacy
+
+- The app listens on 127.0.0.1 only (and, if you set one, the one office address on your own network). Do not forward any port to it.
+- The page uses plain HTTP. On this Mac that stays inside the machine; the one office address crosses your office network unencrypted, so use it only on a wired network you control.
+- The model server is Ollama on 127.0.0.1. The app refuses a model address that is not on this Mac.
+- There is no telemetry and no update check.
+- Backups: copy `intake.db` and `kdf.json` together. The database is encrypted, so the copy is useless without the passphrase. Keep the backup disk encrypted anyway.
+
+## Stop and remove
+
+`launchctl bootout gui/$(id -u)/com.taxintake.pilot` stops it. To remove it, delete `~/Library/LaunchAgents/com.taxintake.pilot.plist` and the `app` folder. Delete the rest of the data folder only when the firm no longer needs the client records.

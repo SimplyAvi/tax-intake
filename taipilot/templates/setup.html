@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block main %}
+<section class="card narrow"><h1>First-time setup</h1>
+<p>This creates the encrypted client database. The database passphrase is typed here each time the app starts. It is never saved: if it is lost, the data cannot be opened.</p>
+{% if not filevault %}<p class="error" role="alert">FileVault is off. Turn it on in System Settings, Privacy &amp; Security, then reload this page.</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/setup" autocomplete="off">
+<label>Database passphrase (12 characters or more)<input type="password" name="passphrase" required minlength="12"></label>
+<label>Type it again<input type="password" name="passphrase2" required minlength="12"></label>
+<h2>First preparer (administrator)</h2>
+<label>User name<input name="username" required></label>
+<label>Password (12 characters or more)<input type="password" name="password" required minlength="12"></label>
+<button class="primary">Create database</button></form></section>{% endblock %}

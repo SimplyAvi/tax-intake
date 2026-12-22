@@ -1,0 +1,426 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/w2_sheet",
+  "type": "object",
+  "title": "a payroll company's page of up to four W-2 Wage and Tax Statements",
+  "additionalProperties": false,
+  "required": [
+    "w2s"
+  ],
+  "properties": {
+    "w2s": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "title": "W-2",
+        "additionalProperties": false,
+        "properties": {
+          "employee_ssn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box a employee's social security number"
+          },
+          "employer_ein": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box b employer identification number"
+          },
+          "employer_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box c employer's name"
+          },
+          "employer_street": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box c employer's street address (number and street name only)"
+          },
+          "employer_city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box c employer's city"
+          },
+          "employer_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box c employer's two-letter state abbreviation"
+          },
+          "employer_zip": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box c employer's ZIP code"
+          },
+          "control_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box d control number"
+          },
+          "employee_first_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box e employee's first name and initial"
+          },
+          "employee_last_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box e employee's last name"
+          },
+          "employee_street": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box f employee's street address (number and street name only)"
+          },
+          "employee_city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box f employee's city"
+          },
+          "employee_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box f employee's two-letter state abbreviation"
+          },
+          "employee_zip": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box f employee's ZIP code"
+          },
+          "box1_wages": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 1 wages, tips, other compensation, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box2_federal_withheld": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 2 federal income tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box3_ss_wages": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 3 social security wages, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box4_ss_tax": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 4 social security tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box5_medicare_wages": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 5 Medicare wages and tips, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box6_medicare_tax": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 6 Medicare tax withheld, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box7_ss_tips": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 7 social security tips, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box8_allocated_tips": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 8 allocated tips, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box10_dependent_care": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 10 dependent care benefits, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box11_nonqualified_plans": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 11 nonqualified plans, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box12a_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 12a code"
+          },
+          "box12a_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 12a amount, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box12b_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 12b code"
+          },
+          "box12b_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 12b amount, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box12c_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 12c code"
+          },
+          "box12c_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 12c amount, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box12d_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 12d code"
+          },
+          "box12d_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 12d amount, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box13_statutory_employee": {
+            "type": "boolean",
+            "description": "Box 13 statutory employee"
+          },
+          "box13_retirement_plan": {
+            "type": "boolean",
+            "description": "Box 13 retirement plan"
+          },
+          "box13_third_party_sick_pay": {
+            "type": "boolean",
+            "description": "Box 13 third-party sick pay"
+          },
+          "box14a_other": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 14 other (2026: 14a)"
+          },
+          "box14b_tipped_occupation_codes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 14b Treasury tipped occupation codes (2026 layout only)"
+          },
+          "state1_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 15 state, line 1"
+          },
+          "state1_employer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 15 employer's state ID number, line 1"
+          },
+          "box16_state1_wages": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 16 state wages, line 1, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box17_state1_tax": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 17 state income tax, line 1, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box18_local1_wages": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 18 local wages, line 1, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box19_local1_tax": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 19 local income tax, line 1, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box20_locality1": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 20 locality name, line 1"
+          },
+          "state2_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 15 state, line 2"
+          },
+          "state2_employer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 15 employer's state ID number, line 2"
+          },
+          "box16_state2_wages": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 16 state wages, line 2, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box17_state2_tax": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 17 state income tax, line 2, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box18_local2_wages": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 18 local wages, line 2, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box19_local2_tax": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 19 local income tax, line 2, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+          },
+          "box20_locality2": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Box 20 locality name, line 2"
+          }
+        },
+        "required": [
+          "employee_ssn",
+          "employer_ein",
+          "employer_name",
+          "employer_street",
+          "employer_city",
+          "employer_state",
+          "employer_zip",
+          "control_number",
+          "employee_first_name",
+          "employee_last_name",
+          "employee_street",
+          "employee_city",
+          "employee_state",
+          "employee_zip",
+          "box1_wages",
+          "box2_federal_withheld",
+          "box3_ss_wages",
+          "box4_ss_tax",
+          "box5_medicare_wages",
+          "box6_medicare_tax",
+          "box7_ss_tips",
+          "box8_allocated_tips",
+          "box10_dependent_care",
+          "box11_nonqualified_plans",
+          "box12a_code",
+          "box12a_amount",
+          "box12b_code",
+          "box12b_amount",
+          "box12c_code",
+          "box12c_amount",
+          "box12d_code",
+          "box12d_amount",
+          "box13_statutory_employee",
+          "box13_retirement_plan",
+          "box13_third_party_sick_pay",
+          "box14a_other",
+          "box14b_tipped_occupation_codes",
+          "state1_code",
+          "state1_employer_id",
+          "box16_state1_wages",
+          "box17_state1_tax",
+          "box18_local1_wages",
+          "box19_local1_tax",
+          "box20_locality1",
+          "state2_code",
+          "state2_employer_id",
+          "box16_state2_wages",
+          "box17_state2_tax",
+          "box18_local2_wages",
+          "box19_local2_tax",
+          "box20_locality2"
+        ]
+      },
+      "description": "Every W-2 on the page, in reading order, left to right then top to bottom"
+    }
+  }
+}

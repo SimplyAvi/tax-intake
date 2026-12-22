@@ -1,0 +1,277 @@
+"""Intake, classify, read twice, locate, check. Everything a file goes through before a preparer sees it."""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import time
+from decimal import Decimal, InvalidOperation
+
+from . import checks, imaging, ollama
+from .config import Settings
+from .forms import FORM_TYPES, TITLES, box_of, leaves
+from .vault import Vault
+
+CLASSES = [*FORM_TYPES, "other"]
+
+CLASSIFY_PROMPT = """Which kind of tax document is this page? Answer with one value of "form".
+- w2: one Form W-2 Wage and Tax Statement
+- w2_sheet: a payroll company's page holding two or more W-2s
+- 1099int, 1099div, 1099nec, 1099r: the IRS Form 1099 named INT, DIV, NEC or R
+- 1098: Form 1098 Mortgage Interest Statement
+- ssa1099: Form SSA-1099 Social Security Benefit Statement
+- statement: a page of a consolidated brokerage tax statement (1099-INT and 1099-DIV sections, composite 1099)
+- other: anything else, such as a cover page, a letter, instructions, a blank page or a form not listed"""
+CLASSIFY_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["form"], "properties": {"form": {"type": "string", "enum": CLASSES}}}
+
+READ_PROMPT = """You are reading {title}. The image{s} may be a clean scan, a phone photo or a fax.
+Fill in the JSON from what is printed on it.
+- Copy every amount exactly as printed, with its decimal point and cents, as text, for example "1,234.56". Leave out the dollar sign.
+- Copy identification numbers exactly as printed.
+- If a box is empty, or the form has no such box, use null. Never guess, calculate or copy a value from another box.
+- A check box is true only when it is marked.
+- Do not read values from the instructions, headings or from other forms."""
+
+LOCATE_PROMPT = """The image shows {title}. For each field below, give the bounding box of the printed value as [x1, y1, x2, y2],
+with every number from 0 to 1000 relative to the image width and height (0,0 is the top left corner).
+Use null if you cannot find that value. The value read for each field is in its description."""
+
+AMOUNT_RE = re.compile(r"[^0-9.\-]")
+
+
+def norm(kind: str, v) -> str | None:
+    """A form of the value two reads can be compared in: amounts as numbers, identifiers without punctuation, text without case or spacing."""
+    if v is None or v == "":
+        return None
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    s = str(v).strip()
+    if kind == "money":
+        try:
+            return str(Decimal(AMOUNT_RE.sub("", s)))
+        except InvalidOperation:
+            return s.lower()
+    if kind in ("tin", "code"):
+        return re.sub(r"[^0-9a-z]", "", s.lower())
+    return re.sub(r"\s+", " ", s.lower())
+
+
+def to_text(v) -> str | None:
+    if v is None:
+        return None
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return str(v)
+
+
+def set_path(data: dict, path: str, value) -> None:
+    node, parts = data, re.findall(r"[^.\[\]]+|\[\d+\]", path)
+    for i, part in enumerate(parts):
+        last = i == len(parts) - 1
+        nxt = parts[i + 1] if not last else None
+        key = int(part[1:-1]) if part.startswith("[") else part
+        if isinstance(key, int):
+            while len(node) <= key:
+                node.append({})
+            if last:
+                node[key] = value
+            else:
+                node = node[key]
+        else:
+            if last:
+                node[key] = value
+            else:
+                node = node.setdefault(key, [] if nxt and nxt.startswith("[") else {})
+
+
+def data_of(rows) -> dict:
+    """Rebuild the nested document from its field rows, using each field's final value, else the value read."""
+    d: dict = {}
+    for r in rows:
+        v = r["value_final"] if r["value_final"] is not None or r["corrected"] else r["value_read"]
+        if r["kind"] == "bool" and v is not None:
+            v = v == "true"
+        set_path(d, r["path"], v)
+    return d
+
+
+def flags_sig(flags) -> str:
+    return hashlib.sha1(json.dumps(flags, sort_keys=True).encode()).hexdigest()
+
+
+def ingest(vault: Vault, client_id: int, name: str, data: bytes, source: str, preparer: str) -> tuple[int | None, str]:
+    """Split a file into pages and queue it. Returns (file id, note); a file already received for this client returns (None, note)."""
+    pages = imaging.split_pages(name, data)
+    digest = imaging.sha256(data)
+    if vault.one("SELECT 1 FROM files WHERE client_id=? AND sha256=?", (client_id, digest)):
+        return None, f"{name} was already received for this client"
+    with vault.tx() as c:
+        fid = c.execute("INSERT INTO files(client_id,name,kind,sha256,source,created) VALUES(?,?,?,?,?,?)",
+                        (client_id, name, imaging.kind_of(name), digest, source, time.time())).lastrowid
+        for i, p in enumerate(pages):
+            c.execute("INSERT INTO pages(file_id,idx,mime,image,w,h) VALUES(?,?,?,?,?,?)", (fid, i, p.mime, p.data, p.w, p.h))
+        vault.audit(preparer, "upload", client_id=client_id, new=f"{name} ({len(pages)} pages, {source})", conn=c)
+    return fid, f"{name}: {len(pages)} page(s) queued"
+
+
+def client_id_for(vault: Vault, name: str) -> int:
+    name = name.strip() or "Unassigned"
+    row = vault.one("SELECT id FROM clients WHERE name=?", (name,))
+    return row["id"] if row else vault.x("INSERT INTO clients(name,created) VALUES(?,?)", (name, time.time()))
+
+
+def classify_page(s: Settings, image: bytes) -> str:
+    small = imaging.scaled_png(image, s.classify_side)
+    return ollama.chat(s.ollama_host, s.model, CLASSIFY_SCHEMA, CLASSIFY_PROMPT, [small]).get("form", "other")
+
+
+def read_pass(s: Settings, form_type: str, images: list[bytes], scale: int) -> dict:
+    from .forms import schema_for
+    prompt = READ_PROMPT.format(title=TITLES[form_type] if form_type != "w2_sheet" else "a payroll company's page of W-2 Wage and Tax Statements",
+                                s="s" if len(images) > 1 else "")
+    scaled = [imaging.scaled_png(i, scale) for i in images]
+    out = ollama.chat(s.ollama_host, s.model, schema_for(form_type), prompt, scaled)
+    return out if isinstance(out, dict) else {}
+
+
+def locate(s: Settings, form_type: str, image: bytes, fields: list[tuple[str, str, str]]) -> dict[str, list[int]]:
+    """Boxes (0-1000 relative) of the values read. Best effort: the review screen works without them."""
+    props = {f"f{i}": {"type": ["array", "null"], "items": {"type": "integer"}, "minItems": 4, "maxItems": 4, "description": f"{label}: {val}"}
+             for i, (_, label, val) in enumerate(fields)}
+    schema = {"type": "object", "additionalProperties": False, "required": list(props), "properties": props}
+    ans = ollama.chat(s.ollama_host, s.model, schema, LOCATE_PROMPT.format(title=TITLES[form_type]), [imaging.scaled_png(image, s.scales[1])])
+    out = {}
+    for i, (path, _, _) in enumerate(fields):
+        b = ans.get(f"f{i}")
+        if isinstance(b, list) and len(b) == 4 and all(isinstance(n, int) for n in b):
+            x1, y1, x2, y2 = (max(0, min(1000, n)) for n in b)
+            if x2 > x1 and y2 > y1:
+                out[path] = [x1, y1, x2, y2]
+    return out
+
+
+def _flags_for(kind_flags: dict, finds: list[checks.Finding]) -> dict[str, list]:
+    out: dict[str, list] = {}
+    for path, why in kind_flags.items():
+        out.setdefault(path, []).append({"kind": "differ", "level": "warn", "msg": why})
+    for f in finds:
+        if f.path:
+            out.setdefault(f.path, []).append({"kind": "check", "level": f.level, "msg": f.message, "code": f.code})
+    return out
+
+
+def recheck_doc(vault: Vault, doc_id: int) -> None:
+    """Re-run the checks over the current values and update each field's flags. A field confirmed earlier asks again only if its flags changed."""
+    doc = vault.one("SELECT * FROM docs WHERE id=?", (doc_id,))
+    rows = vault.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (doc_id,))
+    finds = checks.check_document(doc["form_type"], data_of(rows))
+    differ = {r["path"]: f"the two reads differ: {r['value_read'] or 'blank'} and {r['value_alt'] or 'blank'}"
+              for r in rows if r["flags"] and any(f["kind"] == "differ" for f in json.loads(r["flags"]))}
+    flags = _flags_for(differ, finds)
+    with vault.tx() as c:
+        for r in rows:
+            c.execute("UPDATE fields SET flags=? WHERE id=?", (json.dumps(flags.get(r["path"], [])), r["id"]))
+        c.execute("DELETE FROM findings WHERE doc_id=?", (doc_id,))
+        for f in finds:
+            c.execute("INSERT INTO findings(client_id,doc_id,path,level,code,message) VALUES(?,?,?,?,?,?)", (doc["client_id"], doc_id, f.path, f.level, f.code, f.message))
+    refresh_client(vault, doc["client_id"])
+
+
+def refresh_client(vault: Vault, client_id: int) -> None:
+    docs = []
+    for d in vault.q("SELECT * FROM docs WHERE client_id=? AND status!='error'", (client_id,)):
+        if d["form_type"] != "other":
+            docs.append({"form_type": d["form_type"], "data": data_of(vault.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (d["id"],)))})
+    expected = json.loads(vault.one("SELECT expected FROM clients WHERE id=?", (client_id,))["expected"])
+    other = vault.one("SELECT count(*) n FROM pages p JOIN files f ON f.id=p.file_id WHERE f.client_id=? AND p.form_class='other' AND "
+                      "NOT EXISTS (SELECT 1 FROM docs d WHERE d.id=p.doc_id AND d.form_type!='other')", (client_id,))["n"]
+    finds = checks.client_findings(docs, expected, other)
+    with vault.tx() as c:
+        c.execute("DELETE FROM findings WHERE client_id=? AND doc_id IS NULL", (client_id,))
+        for f in finds:
+            c.execute("INSERT INTO findings(client_id,doc_id,path,level,code,message) VALUES(?,?,?,?,?,?)", (client_id, None, f.path, f.level, f.code, f.message))
+
+
+def store_fields(vault: Vault, doc_id: int, form_type: str, a: dict, b: dict, boxes: dict) -> None:
+    """Insert one row per field. The first read is the value shown; a differing second read is kept and flags the field."""
+    la = {p: (label, kind, v) for p, label, kind, v in leaves(form_type, a)}
+    lb = {p: (label, kind, v) for p, label, kind, v in leaves(form_type, b)}
+    order = list(la) + [p for p in lb if p not in la]
+    with vault.tx() as c:
+        for n, path in enumerate(order):
+            label, kind, va = la.get(path, lb.get(path))[0], la.get(path, lb.get(path))[1], la.get(path, (0, 0, None))[2]
+            vb = lb.get(path, (0, 0, None))[2]
+            differ = norm(kind, va) != norm(kind, vb)
+            flags = [{"kind": "differ", "level": "warn", "msg": f"the two reads differ: {to_text(va) or 'blank'} and {to_text(vb) or 'blank'}"}] if differ else []
+            c.execute("INSERT INTO fields(doc_id,path,label,kind,ord,value_read,value_alt,flags,bbox) VALUES(?,?,?,?,?,?,?,?,?)",
+                      (doc_id, path, label, kind, n, to_text(va), to_text(vb), json.dumps(flags), json.dumps(boxes[path]) if path in boxes else None))
+
+
+def group_pages(pages: list) -> list[tuple[str, list]]:
+    """Consecutive brokerage-statement pages are one document; every other page is its own."""
+    groups: list[tuple[str, list]] = []
+    for p in pages:
+        if groups and p["form_class"] == "statement" and groups[-1][0] == "statement":
+            groups[-1][1].append(p)
+        else:
+            groups.append((p["form_class"], [p]))
+    return groups
+
+
+def process_file(vault: Vault, s: Settings, file_id: int) -> None:
+    f = vault.one("SELECT * FROM files WHERE id=?", (file_id,))
+    vault.x("UPDATE files SET status='working', error=NULL WHERE id=?", (file_id,))
+    try:
+        with vault.tx() as c:  # a failed earlier run leaves unfinished documents; start those pages again
+            stale = "SELECT id FROM docs WHERE file_id=? AND status='reading'"
+            c.execute(f"UPDATE pages SET doc_id=NULL WHERE doc_id IN ({stale})", (file_id,))
+            for table in ("fields", "findings"):
+                c.execute(f"DELETE FROM {table} WHERE doc_id IN ({stale})", (file_id,))
+            c.execute("DELETE FROM docs WHERE file_id=? AND status='reading'", (file_id,))
+        pages = vault.q("SELECT id, idx, form_class, image FROM pages WHERE file_id=? ORDER BY idx", (file_id,))
+        for p in pages:
+            if p["form_class"] is None:
+                cls = classify_page(s, p["image"])
+                vault.x("UPDATE pages SET form_class=? WHERE id=?", (cls, p["id"]))
+        pages = vault.q("SELECT id, idx, form_class, image FROM pages WHERE file_id=? AND doc_id IS NULL ORDER BY idx", (file_id,))
+        for form_type, group in group_pages(pages):
+            ids = [p["id"] for p in group]
+            status = "manual" if form_type == "other" else "reading"
+            doc_id = vault.x("INSERT INTO docs(client_id,file_id,form_type,status,page_ids,model,created) VALUES(?,?,?,?,?,?,?)",
+                             (f["client_id"], file_id, form_type, status, json.dumps(ids), s.model, time.time()))
+            vault.x(f"UPDATE pages SET doc_id=? WHERE id IN ({','.join('?' * len(ids))})", (doc_id, *ids))
+            if form_type == "other":
+                continue
+            images = [p["image"] for p in group]
+            a = read_pass(s, form_type, images, s.scales[0])
+            b = read_pass(s, form_type, images, s.scales[1])
+            boxes: dict = {}
+            if s.locate and len(images) == 1:
+                shown = [(p, lab, to_text(v)) for p, lab, _, v in leaves(form_type, a) if v not in (None, False, "")]
+                try:
+                    boxes = locate(s, form_type, images[0], shown) if shown else {}
+                except ollama.ModelError:
+                    boxes = {}  # outlines are a convenience; reading and review must not fail without them
+            store_fields(vault, doc_id, form_type, a, b, boxes)
+            recheck_doc(vault, doc_id)
+            vault.x("UPDATE docs SET status='review' WHERE id=?", (doc_id,))
+        refresh_client(vault, f["client_id"])
+        vault.x("UPDATE files SET status='done' WHERE id=?", (file_id,))
+    except Exception as e:
+        vault.x("UPDATE files SET status='error', error=? WHERE id=?", (str(e)[:300], file_id))
+        raise
+
+
+def set_manual_type(vault: Vault, doc_id: int, form_type: str, preparer: str) -> None:
+    """A page the model called 'other': the preparer picks the form and types its boxes by hand."""
+    doc = vault.one("SELECT * FROM docs WHERE id=?", (doc_id,))
+    if doc["status"] != "manual" or form_type not in FORM_TYPES:
+        raise ValueError("this document is not waiting for manual entry")
+    n = 0
+    with vault.tx() as c:
+        c.execute("UPDATE docs SET form_type=?, status='review' WHERE id=?", (form_type, doc_id))
+        for path, label, kind, _ in leaves(form_type, {} if form_type != "w2_sheet" else {"w2s": [{}]}):
+            c.execute("INSERT INTO fields(doc_id,path,label,kind,ord) VALUES(?,?,?,?,?)", (doc_id, path, label, kind, n))
+            n += 1
+        vault.audit(preparer, "manual_entry_type", doc["client_id"], doc_id, new=form_type, conn=c)
+    recheck_doc(vault, doc_id)
