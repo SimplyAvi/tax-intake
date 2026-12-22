@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 
 from . import checks, imaging, ollama
 from .config import Settings
-from .forms import FORM_TYPES, TITLES, box_of, leaves
+from .forms import FORM_TYPES, TITLES, leaves
 from .vault import Vault
 
 CLASSES = [*FORM_TYPES, "other"]

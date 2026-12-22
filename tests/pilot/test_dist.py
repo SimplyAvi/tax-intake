@@ -1,7 +1,6 @@
 """Intent: the captain's brief asks to ship dist/pilot with install.sh and INSTALL.md. The committed folder must be what tools/build_dist.py builds
 from the current source, and the install script must stop with a plain message when FileVault is off."""
 import filecmp
-import os
 import subprocess
 import sys
 from pathlib import Path

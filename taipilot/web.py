@@ -10,14 +10,14 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import auth, handoff, imaging, pipeline, report, review
 from .config import Settings
 from .forms import FORM_TYPES, TITLES
-from .vault import Locked, Vault, WrongPassphrase
+from .vault import Vault, WrongPassphrase
 from .worker import Worker
 
 HERE = Path(__file__).parent
@@ -226,11 +226,11 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
             (SELECT count(*) FROM docs d WHERE d.client_id=c.id AND d.status IN ('review','manual')) open_docs,
             (SELECT count(*) FROM files f WHERE f.client_id=c.id AND f.status IN ('queued','working')) queued
             FROM clients c ORDER BY c.name""")
-        return page(request, "clients.html", clients=clients, csrf=request.state.session.csrf, watch=str(settings.watch_dir), model_ok=worker.last_error is None, error=worker.last_error)
+        return page(request, "clients.html", clients=clients, csrf=request.state.session.csrf, watch=str(settings.watch_dir), error=worker.last_error)
 
     @app.post("/upload")
     async def upload(request: Request, files: list[UploadFile] = File(...), client_id: str = Form(""), new_client: str = Form("")):
-        if (r := gate(request)):
+        if gate(request):
             return JSONResponse({"error": "sign in"}, 401)
         if request.headers.get("x-csrf") != request.state.session.csrf:
             return bad("bad token", 403)
@@ -305,14 +305,14 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
 
     @app.get("/page/{pid}.img")
     def page_image(request: Request, pid: int):
-        if (r := gate(request)):
+        if gate(request):
             return Response(status_code=401)
         p = v.one("SELECT mime, image FROM pages WHERE id=?", (pid,))
         return Response(p["image"], media_type=p["mime"]) if p else Response(status_code=404)
 
     @app.post("/doc/{did}/field")
     async def field_post(request: Request, did: int):
-        if (r := gate(request)):
+        if gate(request):
             return JSONResponse({"error": "sign in"}, 401)
         if not await csrf_ok(request):
             return bad("bad token", 403)
@@ -330,7 +330,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
 
     @app.post("/doc/{did}/approve")
     async def approve(request: Request, did: int):
-        if (r := gate(request)):
+        if gate(request):
             return JSONResponse({"error": "sign in"}, 401)
         if not await csrf_ok(request):
             return bad("bad token", 403)

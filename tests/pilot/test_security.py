@@ -7,7 +7,7 @@ import time
 import pyotp
 import pytest
 
-from conftest import LOCAL, PASSPHRASE, PASSWORD, csrf_of, local, setup_firm, sign_in
+from conftest import PASSPHRASE, PASSWORD, csrf_of, local, setup_firm, sign_in
 from taipilot import config
 from taipilot.__main__ import bind_host
 from taipilot.vault import Vault, WrongPassphrase
