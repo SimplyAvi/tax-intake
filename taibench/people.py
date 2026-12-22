@@ -28,8 +28,10 @@ LOCALITY = {"NY": "NYC", "PA": "PITTSBURGH", "OH": "COLUMBUS"}
 class Fake:
     """Deterministic source of fake identities for one document."""
 
-    def __init__(self, rng: random.Random):
+    def __init__(self, rng: random.Random, cities=None, me: dict | None = None):
         self.rng = rng
+        self.cities = cities or CITIES
+        self.me = me  # a household's one taxpayer: every document of the household names the same person
 
     def ssn(self) -> str:
         return f"987-65-43{self.rng.randint(20, 29)}"
@@ -38,12 +40,14 @@ class Fake:
         return f"{self.rng.randint(10, 99)}-{self.rng.randint(1000000, 9999999)}"
 
     def address(self):
-        city, st, zip_ = self.rng.choice(CITIES)
+        city, st, zip_ = self.rng.choice(self.cities)
         street = f"{self.rng.randint(10, 9999)} {self.rng.choice(STREETS)}"
         return {"street": street, "city": city, "state": st, "zip": zip_,
                 "line2": f"{city}, {st} {zip_}"}
 
     def person(self):
+        if self.me is not None:
+            return dict(self.me)
         a = self.address()
         return {"first": self.rng.choice(FIRST), "middle": self.rng.choice(MIDDLE) if self.rng.random() < 0.3 else None,
                 "last": self.rng.choice(LAST), "ssn": self.ssn(), **{f"addr_{k}": v for k, v in a.items()}}

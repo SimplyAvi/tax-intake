@@ -9,11 +9,12 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from . import forms, score
+from . import forms, score, states
 
 
 def load(data: Path, run_files: list[str]):
     """-> {model: [(meta, rows)]} for every logged answer, scored against ground truth."""
+    states.load_all()  # state forms must be registered before their documents are scored
     manifest = {d["doc_id"]: d for d in map(json.loads, open(data / "manifest.jsonl"))}
     truths, per_model = {}, defaultdict(list)
     for f in run_files:
@@ -23,7 +24,7 @@ def load(data: Path, run_files: list[str]):
             if r["doc_id"] not in truths:
                 truths[r["doc_id"]] = json.load(open(data / d["truth"]))["fields"]
             rows = score.score_doc(r["form_type"], truths[r["doc_id"]], score.parse_answer(r["content"]))
-            meta = {"doc_id": r["doc_id"], "form_type": r["form_type"], "layout": r["layout"], "quality": r["quality"], "split": d["split"], "seconds": r["seconds"],
+            meta = {"doc_id": r["doc_id"], "form_type": r["form_type"], "layout": r["layout"], "quality": r["quality"], "split": d["split"], "pack": d.get("pack", "federal"), "seconds": r["seconds"],
                     "pages": r["pages"], "valid_json": score.parse_answer(r["content"]) is not None, "error": r.get("error")}
             per_model[r["model"]].append((meta, rows))
     return per_model
@@ -42,10 +43,10 @@ def table(groups: dict, first: str, order=None) -> str:
     return "\n".join(out)
 
 
-def build(per_model: dict, split: str = "heldout") -> tuple[str, dict]:
-    md, summary = ["# Results", ""], {}
+def build(per_model: dict, split: str = "heldout", pack: str = "federal") -> tuple[str, dict]:
+    md, summary = ["# Results" + ("" if pack == "federal" else f" ({pack} pack)"), ""], {}
     for model, items in sorted(per_model.items()):
-        items = [x for x in items if x[0]["split"] == split]
+        items = [x for x in items if x[0]["split"] == split and pack in ("all", x[0]["pack"])]
         if not items:
             continue
         allrows = [r for _, rows in items for r in rows]
@@ -59,7 +60,7 @@ def build(per_model: dict, split: str = "heldout") -> tuple[str, dict]:
             for r in rows:
                 boxes[r["box"]][r["outcome"]] += 1
         invalid = sum(not m["valid_json"] for m, _ in items)
-        summary[model] = {"split": split, "documents": len({m["doc_id"] for m, _ in items}), "images": len(items), "gate": g, "totals": s,
+        summary[model] = {"split": split, "pack": pack, "documents": len({m["doc_id"] for m, _ in items}), "images": len(items), "gate": g, "totals": s,
                           "invalid_json": invalid, "by_form": by_form, "by_quality": by_quality}
         verdict = "PASS" if g["pass"] else "FAIL"
         md += [f"## {model}: {verdict}", "",
@@ -79,10 +80,11 @@ def main(argv=None):
     ap.add_argument("--data", default="data")
     ap.add_argument("--runs", nargs="+", required=True)
     ap.add_argument("--split", default="heldout")
+    ap.add_argument("--pack", default="federal", help="federal, a state code in lower case such as ny, or all")
     ap.add_argument("--out")
     ap.add_argument("--json")
     a = ap.parse_args(argv)
-    md, summary = build(load(Path(a.data), a.runs), a.split)
+    md, summary = build(load(Path(a.data), a.runs), a.split, a.pack)
     if a.out:
         Path(a.out).write_text(md)
     if a.json:

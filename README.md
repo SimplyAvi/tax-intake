@@ -15,6 +15,19 @@ Everything here uses fake people only. SSNs are 987-65-4320 to 987-65-4329 (rese
 | `ssa1099` | `ssa1099_html` (SSA publishes no fillable PDF) |
 | `statement` | `brokerage_statement`: four pages with 1099-DIV and 1099-INT sections |
 
+### State packs
+
+State rules live in `taibench/states/<xx>.py`, registered in `taibench/states/__init__.py`. New York (`ny.py`) is the first:
+
+| Form type | What it is |
+|---|---|
+| `w2`, `1099r`, `1099nec` (federal layouts) | NY boxes filled for a NY household: state `NY`, NYC or Yonkers locality and tax, box 14 NYPFL and NYSDI |
+| `it2` | `ny_it2`: Form IT-2, summary of up to two W-2s per page (tax.ny.gov blank, 2026) |
+| `it1099r` | `ny_it1099r`: Form IT-1099-R, summary of up to two federal 1099-Rs per page (blank, 2025) |
+| `it201` | `ny_it201`: Form IT-201 lines 1 to 61 on pages 2 and 3, including NYC resident tax lines 47 to 58 (the 2025 blank; the 2026 form is not published yet) |
+
+A household is one fake New York taxpayer whose W-2s, 1099s, IT-2, IT-1099-R and IT-201 agree, so the IT-201 totals can be checked against the documents that feed them. To add a state, write a pack that fills `forms.STATE_HOOKS` while it builds a household, calls `forms.register_form` for its forms and `render_pdf.register` for its blank PDFs. Build the New York set with `--count 0 --ny-households 40`; its ids start at 1000 so federal ids never change. Bench and report take `--pack federal|ny|all` and default to `federal`.
+
 Each document is rendered three ways: `clean` (200 dpi scan), `phone` (tilt, uneven light, blur, JPEG) and `fax` (1,728 pixels wide, 1 bit, banding, speckle).
 
 ## Run

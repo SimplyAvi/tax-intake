@@ -7,7 +7,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from taibench import forms, schemas
+from taibench import forms, schemas, states
 
 
 @pytest.mark.parametrize("form_type", forms.FORM_TYPES)
@@ -46,6 +46,7 @@ def test_all_ssns_are_in_the_reserved_advertising_range(truths):
 
 
 def test_committed_schema_files_match_the_catalog():
+    states.load_all()
     for ft in forms.FORM_TYPES:
         on_disk = json.loads((schemas.DIR / f"{ft}.schema.json").read_text())
         assert on_disk == forms.schema_for(ft), f"run python -m taibench.schemas ({ft})"

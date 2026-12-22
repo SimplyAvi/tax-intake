@@ -1,0 +1,563 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-intake/it201",
+  "type": "object",
+  "title": "Form IT-201 Resident Income Tax Return, lines 1 to 61 including New York City tax (New York State)",
+  "additionalProperties": false,
+  "properties": {
+    "taxpayer_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Names as shown on page 1"
+    },
+    "taxpayer_ssn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Your social security number"
+    },
+    "line1_wages_salaries_tips": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 1, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line2_taxable_interest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 2, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line3_ordinary_dividends": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 3, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line4_taxable_refunds": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 4, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line5_alimony_received": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 5, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line6_business_income": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 6, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line7_capital_gain": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 7, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line8_other_gains": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 8, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line9_taxable_ira_distributions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 9, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line10_taxable_pensions_annuities": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 10, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line11_rental_royalty_partnership_income": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 11, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line12_rental_real_estate_included_in_11": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 12, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line13_farm_income": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 13, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line14_unemployment_compensation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 14, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line15_taxable_social_security": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 15, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line16_other_income": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 16, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line17_total_federal_income": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 17, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line18_federal_adjustments": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 18, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line19_federal_agi": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 19, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line20_interest_on_other_state_bonds": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 20, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line21_public_employee_414h": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 21, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line22_ny_529_distributions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 22, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line23_other_additions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 23, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line24_total_additions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 24, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line25_taxable_refunds_subtraction": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 25, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line26_government_pensions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 26, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line27_taxable_social_security_subtraction": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 27, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line28_us_government_bond_interest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 28, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line29_pension_annuity_exclusion": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 29, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line30_ny_529_deduction": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 30, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line31_other_subtractions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 31, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line32_total_subtractions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 32, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line33_ny_agi": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 33, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line34_standard_or_itemized_deduction": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 34, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line35_income_after_deduction": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 35, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line36_dependent_exemption": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 36, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line37_taxable_income": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 37, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line38_taxable_income_page3": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 38, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line39_nys_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 39, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line40_nys_household_credit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 40, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line41_resident_credit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 41, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line42_other_nys_credits": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 42, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line43_total_nys_credits": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 43, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line44_nys_tax_after_credits": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 44, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line45_net_other_nys_taxes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 45, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line46_total_nys_taxes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 46, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line47_nyc_taxable_income": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 47, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line47a_nyc_resident_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 47a, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line48_nyc_household_credit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 48, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line49_nyc_tax_after_household_credit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 49, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line50_part_year_nyc_resident_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 50, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line51_other_nyc_taxes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 51, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line52_nyc_subtotal": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 52, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line53_nyc_nonrefundable_credits": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 53, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line54_net_nyc_resident_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 54, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line54a_mctmt_base_zone1": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 54a, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line54b_mctmt_base_zone2": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 54b, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line54c_mctmt_zone1": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 54c, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line54d_mctmt_zone2": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 54d, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line54e_total_mctmt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 54e, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line55_yonkers_resident_surcharge": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 55, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line56_yonkers_nonresident_earnings_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 56, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line57_part_year_yonkers_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 57, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line58_total_nyc_yonkers_mctmt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 58, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line59_sales_or_use_tax": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 59, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line60_voluntary_contributions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 60, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    },
+    "line61_total_ny_taxes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Line 61, as printed with the decimal point, for example 1,234.56; null when the box is empty"
+    }
+  },
+  "required": [
+    "taxpayer_name",
+    "taxpayer_ssn",
+    "line1_wages_salaries_tips",
+    "line2_taxable_interest",
+    "line3_ordinary_dividends",
+    "line4_taxable_refunds",
+    "line5_alimony_received",
+    "line6_business_income",
+    "line7_capital_gain",
+    "line8_other_gains",
+    "line9_taxable_ira_distributions",
+    "line10_taxable_pensions_annuities",
+    "line11_rental_royalty_partnership_income",
+    "line12_rental_real_estate_included_in_11",
+    "line13_farm_income",
+    "line14_unemployment_compensation",
+    "line15_taxable_social_security",
+    "line16_other_income",
+    "line17_total_federal_income",
+    "line18_federal_adjustments",
+    "line19_federal_agi",
+    "line20_interest_on_other_state_bonds",
+    "line21_public_employee_414h",
+    "line22_ny_529_distributions",
+    "line23_other_additions",
+    "line24_total_additions",
+    "line25_taxable_refunds_subtraction",
+    "line26_government_pensions",
+    "line27_taxable_social_security_subtraction",
+    "line28_us_government_bond_interest",
+    "line29_pension_annuity_exclusion",
+    "line30_ny_529_deduction",
+    "line31_other_subtractions",
+    "line32_total_subtractions",
+    "line33_ny_agi",
+    "line34_standard_or_itemized_deduction",
+    "line35_income_after_deduction",
+    "line36_dependent_exemption",
+    "line37_taxable_income",
+    "line38_taxable_income_page3",
+    "line39_nys_tax",
+    "line40_nys_household_credit",
+    "line41_resident_credit",
+    "line42_other_nys_credits",
+    "line43_total_nys_credits",
+    "line44_nys_tax_after_credits",
+    "line45_net_other_nys_taxes",
+    "line46_total_nys_taxes",
+    "line47_nyc_taxable_income",
+    "line47a_nyc_resident_tax",
+    "line48_nyc_household_credit",
+    "line49_nyc_tax_after_household_credit",
+    "line50_part_year_nyc_resident_tax",
+    "line51_other_nyc_taxes",
+    "line52_nyc_subtotal",
+    "line53_nyc_nonrefundable_credits",
+    "line54_net_nyc_resident_tax",
+    "line54a_mctmt_base_zone1",
+    "line54b_mctmt_base_zone2",
+    "line54c_mctmt_zone1",
+    "line54d_mctmt_zone2",
+    "line54e_total_mctmt",
+    "line55_yonkers_resident_surcharge",
+    "line56_yonkers_nonresident_earnings_tax",
+    "line57_part_year_yonkers_tax",
+    "line58_total_nyc_yonkers_mctmt",
+    "line59_sales_or_use_tax",
+    "line60_voluntary_contributions",
+    "line61_total_ny_taxes"
+  ]
+}

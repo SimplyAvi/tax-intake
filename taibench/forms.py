@@ -151,8 +151,14 @@ def _obj(fields: list[F], title: str) -> dict:
             "properties": {f.key: _field_schema(f) for f in fields}, "required": [f.key for f in fields]}
 
 
+SCHEMAS: dict = {}
+LEAVES: dict = {}
+
+
 def schema_for(form_type: str) -> dict:
     """JSON schema (draft 2020-12) of one form type, also used as Ollama's `format`."""
+    if form_type in SCHEMAS:
+        return SCHEMAS[form_type]()
     base = {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": f"tax-intake/{form_type}"}
     if form_type == "w2_sheet":
         item = _obj(W2, "W-2")
@@ -172,6 +178,10 @@ def blank(fields: list[F]) -> dict:
 
 
 # ---------------------------------------------------------------- fake ground truth
+# State packs register per-state box fillers here: STATE_HOOKS["NY"]["w2"](t, per, emp, wages, rng), same for "r" and "nec".
+STATE_HOOKS: dict[str, dict] = {}
+
+
 def _pick(rng, p):
     return rng.random() < p
 
@@ -222,7 +232,9 @@ def _w2_truth(rng: random.Random, layout: str, fake: Fake) -> tuple[dict, dict]:
         if _pick(rng, 0.08):
             t["box14c_savers_match_dn"] = f"SM{rng.randint(100000, 999999)}"
     st = per["addr_state"]
-    if st not in NO_TAX_STATES:
+    if "w2" in STATE_HOOKS.get(st, {}):
+        STATE_HOOKS[st]["w2"](t, per, emp, b1, rng)
+    elif st not in NO_TAX_STATES:
         t.update(state1_code=st, state1_employer_id=f"{rng.randint(100000, 999999)}-{rng.randint(100, 999)}", box16_state1_wages=m(b1),
                  box17_state1_tax=m(b1 * rng.uniform(0.03, 0.065)))
         if st in LOCALITY and _pick(rng, 0.6):
@@ -354,7 +366,9 @@ def _nec_truth(rng, layout, fake):
         t["box3_golden_parachute"] = m(rng.uniform(5000, 50000))
     if _pick(rng, 0.08):
         t["box4_federal_withheld"] = m(amt * 0.24)
-    if per["addr_state"] not in NO_TAX_STATES and _pick(rng, 0.3):
+    if "nec" in STATE_HOOKS.get(per["addr_state"], {}):
+        STATE_HOOKS[per["addr_state"]]["nec"](t, per, amt, rng)
+    elif per["addr_state"] not in NO_TAX_STATES and _pick(rng, 0.3):
         t["box5_state_tax"], t["box6_state_no"], t["box7_state_income"] = m(amt * 0.04), f"{per['addr_state']}-{rng.randint(10000, 99999)}", m(amt)
     return t, {"recipient": per, "payer": payer}
 
@@ -385,7 +399,9 @@ def _r_truth(rng, layout, fake):
         t["box3_capital_gain"] = m(rng.uniform(100, 5000))
     if _pick(rng, 0.03):
         t["box6_nua"] = m(rng.uniform(1000, 20000))
-    if per["addr_state"] not in NO_TAX_STATES and _pick(rng, 0.4):
+    if "r" in STATE_HOOKS.get(per["addr_state"], {}):
+        STATE_HOOKS[per["addr_state"]]["r"](t, per, gross, rng)
+    elif per["addr_state"] not in NO_TAX_STATES and _pick(rng, 0.4):
         t["box14_state_tax"] = m(gross * 0.03)
         t["box15_state_id"] = f"{per['addr_state']}/{rng.randint(10000, 99999)}"
         t["box16_state_distribution"] = m(gross)
@@ -475,13 +491,30 @@ LAYOUTS = [("w2", "w2_2025", 12), ("w2", "w2_2026", 12), ("w2_sheet", "payroll_s
            ("statement", "brokerage_statement", 6)]
 
 
-def make_truth(form_type: str, layout: str, rng: random.Random):
-    """Return (ground-truth fields, render-only meta) for one fake document."""
-    return GENERATORS[form_type](rng, layout, Fake(rng))
+def make_truth(form_type: str, layout: str, rng: random.Random, cities=None, me: dict | None = None):
+    """Return (ground-truth fields, render-only meta) for one fake document.
+
+    `cities` restricts addresses to one state's cities; `me` pins the taxpayer so a household's documents agree."""
+    return GENERATORS[form_type](rng, layout, Fake(rng, cities, me))
+
+
+def register_form(form_type: str, title: str, schema, leaves, generator, fields=None):
+    """Add a form type from a state pack: its schema builder, scored-leaf iterator and truth generator."""
+    TITLES[form_type] = title
+    SCHEMAS[form_type] = schema
+    LEAVES[form_type] = leaves
+    GENERATORS[form_type] = generator
+    if fields is not None:
+        FIELDS[form_type] = fields
+    if form_type not in FORM_TYPES:
+        FORM_TYPES.append(form_type)
 
 
 def iter_leaves(form_type: str, truth: dict):
     """Yield (path, value, field) for every scored leaf of a ground-truth document."""
+    if form_type in LEAVES:
+        yield from LEAVES[form_type](truth)
+        return
     if form_type == "w2_sheet":
         for i, item in enumerate(truth["w2s"]):
             for f in W2:

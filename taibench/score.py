@@ -50,7 +50,7 @@ def _get(doc, path: str):
 
 
 def box_name(path: str) -> str:
-    return re.sub(r"^w2s\[\d+\]\.", "", path)
+    return re.sub(r"^\w+\[\d+\]\.", "", path)
 
 
 def score_doc(form_type: str, truth: dict, answer: dict | None) -> list[dict]:

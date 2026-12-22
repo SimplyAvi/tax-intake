@@ -13,7 +13,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from . import forms
+from . import forms, states
 
 PROMPT = """You are reading {title}. The image{s} may be a clean scan, a phone photo or a fax.
 Fill in the JSON from what is printed on it.
@@ -45,23 +45,27 @@ def main(argv=None):
     ap.add_argument("--data", default="data")
     ap.add_argument("--model", required=True)
     ap.add_argument("--split", default="heldout", choices=["heldout", "train", "all"])
+    ap.add_argument("--pack", default="federal", help="federal, a state code in lower case such as ny, or all")
     ap.add_argument("--qualities", default="clean,phone,fax")
     ap.add_argument("--out", required=True)
     ap.add_argument("--host", default="http://localhost:11434")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--rotate", action="store_true", help="read each document in one quality only, rotating through --qualities by document order")
     ap.add_argument("--every", type=int, default=1, help="take every Nth selected document (a sample of a large split)")
     a = ap.parse_args(argv)
     data, out = Path(a.data), Path(a.out)
+    states.load_all()
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists():
         done = {(r["doc_id"], r["quality"]) for r in map(json.loads, open(out))}
-    docs = [d for d in load_manifest(data) if a.split == "all" or d["split"] == a.split][:: a.every]
+    docs = [d for d in load_manifest(data) if (a.split == "all" or d["split"] == a.split) and a.pack in ("all", d.get("pack", "federal"))][:: a.every]
     if a.limit:
         docs = docs[: a.limit]
     with open(out, "a") as log:
+        quals = a.qualities.split(",")
         for n, d in enumerate(docs, 1):
-            for q in a.qualities.split(","):
+            for q in ([quals[(n - 1) % len(quals)]] if a.rotate else quals):
                 if (d["doc_id"], q) in done:
                     continue
                 images = [(data / p).read_bytes() for p in d["images"][q]]

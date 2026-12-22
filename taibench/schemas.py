@@ -2,12 +2,13 @@
 import json
 from pathlib import Path
 
-from . import forms
+from . import forms, states
 
 DIR = Path(__file__).resolve().parent.parent / "schemas"
 
 
 def write_all() -> list[Path]:
+    states.load_all()
     DIR.mkdir(exist_ok=True)
     out = []
     for ft in forms.FORM_TYPES:

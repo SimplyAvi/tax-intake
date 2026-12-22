@@ -12,16 +12,16 @@ from pypdf.generic import NameObject, TextStringObject
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets" / "irs"
 IRS = "https://www.irs.gov/pub/"
-# layout -> (blank PDF path on irs.gov, zero-based page holding Copy B for the recipient, share of the page height to keep)
+# layout -> (blank PDF URL, zero-based pages to fill, share of each page's height to keep); Copy B is the recipient's copy.
 BLANKS = {
-    "w2_2025": ("irs-prior/fw2--2025.pdf", 3, 0.5),
-    "w2_2026": ("irs-pdf/fw2.pdf", 3, 0.5),
-    "irs_1099int": ("irs-pdf/f1099int.pdf", 3, 0.5),
-    "irs_1099div": ("irs-pdf/f1099div.pdf", 3, 0.5),
-    "nec_dec2026": ("irs-pdf/f1099nec.pdf", 3, 0.5),
-    "nec_apr2025": ("irs-prior/f1099nec--2025.pdf", 3, 0.5),
-    "irs_1099r": ("irs-pdf/f1099r.pdf", 3, 0.5),
-    "irs_1098": ("irs-pdf/f1098.pdf", 2, 0.5),
+    "w2_2025": (IRS + "irs-prior/fw2--2025.pdf", [3], 0.5),
+    "w2_2026": (IRS + "irs-pdf/fw2.pdf", [3], 0.5),
+    "irs_1099int": (IRS + "irs-pdf/f1099int.pdf", [3], 0.5),
+    "irs_1099div": (IRS + "irs-pdf/f1099div.pdf", [3], 0.5),
+    "nec_dec2026": (IRS + "irs-pdf/f1099nec.pdf", [3], 0.5),
+    "nec_apr2025": (IRS + "irs-prior/f1099nec--2025.pdf", [3], 0.5),
+    "irs_1099r": (IRS + "irs-pdf/f1099r.pdf", [3], 0.5),
+    "irs_1098": (IRS + "irs-pdf/f1098.pdf", [2], 0.5),
 }
 
 
@@ -31,14 +31,14 @@ YEAR_WIDGET = {"irs_1099int": "CalendarYear2_1", "irs_1099div": "f2_1", "nec_dec
 
 def blank_path(layout: str) -> Path:
     """Download the blank form once; the IRS refuses clients without a browser-like user agent."""
-    rel, _, _ = BLANKS[layout]
-    dest = ASSETS / rel.replace("/", "_")
+    url = BLANKS[layout][0]
+    dest = ASSETS / url.split("//", 1)[1].replace("/", "_")
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
-        req = urllib.request.Request(IRS + rel, headers={"User-Agent": "Mozilla/5.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         data = urllib.request.urlopen(req, timeout=120).read()
         if not data.startswith(b"%PDF"):
-            raise RuntimeError(f"{IRS + rel} did not return a PDF")
+            raise RuntimeError(f"{url} did not return a PDF")
         dest.write_bytes(data)
     return dest
 
@@ -181,6 +181,24 @@ VALUES = {"w2_2025": _w2_values, "w2_2026": _w2_values, "irs_1099int": _int_valu
           "nec_apr2025": _nec_values, "irs_1099r": _r_values, "irs_1098": _1098_values}
 
 
+def register(layout: str, url: str, pages: list[int], crop: float, values_fn, year_widget: str | None = None):
+    """Add a PDF layout (used by state packs)."""
+    BLANKS[layout] = (url, pages, crop)
+    VALUES[layout] = values_fn
+    if year_widget:
+        YEAR_WIDGET[layout] = year_widget
+
+
+def _qualified(a) -> str:
+    """Dotted field name from the root down; state PDFs name their fields this way (LN1_AMT.0)."""
+    parts, o = [], a
+    while o is not None:
+        if "/T" in o:
+            parts.append(str(o["/T"]))
+        o = o["/Parent"].get_object() if "/Parent" in o else None
+    return ".".join(reversed(parts))
+
+
 def _tail(name: str) -> str:
     return re.sub(r"\[\d+\]$", "", name)
 
@@ -190,26 +208,34 @@ def fill(layout: str, truth: dict, meta: dict) -> bytes:
     values, checks = VALUES[layout](truth, meta, layout)
     if layout in YEAR_WIDGET:
         values[YEAR_WIDGET[layout]] = "2026"
-    _, page, _ = BLANKS[layout]
+    _, page_nos, _ = BLANKS[layout]
     writer = PdfWriter()
-    writer.append(PdfReader(str(blank_path(layout))), pages=[page])
-    pg = writer.pages[0]
-    texts = {}
-    for annot in pg.get("/Annots") or []:
-        a = annot.get_object()
-        name = _tail(str(a.get("/T")))
-        if a.get("/FT") == "/Tx" and name in values:
-            texts[str(a["/T"])] = values[name]
-            # The IRS fields print in dark blue; scanned and mailed copies are black.
-            a[NameObject("/DA")] = TextStringObject(re.sub(r"[\d.]+ [\d.]+ [\d.]+ rg", "0 g", str(a.get("/DA", ""))))
-        elif a.get("/FT") == "/Btn" and name in checks:
-            on = next(k for k in a["/AP"]["/N"].keys() if k != "/Off")
-            a[NameObject("/V")] = NameObject(on)
-            a[NameObject("/AS")] = NameObject(on)
-    missing = set(values) - {_tail(k) for k in texts}
+    writer.append(PdfReader(str(blank_path(layout))), pages=page_nos)
+    seen = set()
+    for pg in writer.pages:
+        texts = {}
+        for annot in pg.get("/Annots") or []:
+            a = annot.get_object()
+            qual = _qualified(a)
+            name = qual if qual in values or qual in checks else _tail(str(a.get("/T")))
+            ft = a.get("/FT") or (a["/Parent"].get_object().get("/FT") if "/Parent" in a else None)
+            if ft == "/Tx" and name in values:
+                v = values[name]
+                maxlen = a.get("/MaxLen") or (a["/Parent"].get_object().get("/MaxLen") if "/Parent" in a else None)
+                if maxlen and len(v) > maxlen and re.fullmatch(r"\d{3}-\d{2}-\d{4}|\d{2}-\d{7}", v):
+                    v = v.replace("-", "")  # the state forms take nine digits with no dashes; a longer value would be cut off mid-number
+                texts[qual if name == qual else str(a["/T"])] = v
+                # The IRS fields print in dark blue; scanned and mailed copies are black.
+                a[NameObject("/DA")] = TextStringObject(re.sub(r"[\d.]+ [\d.]+ [\d.]+ rg", "0 g", str(a.get("/DA", ""))))
+            elif ft == "/Btn" and name in checks:
+                on = next(k for k in a["/AP"]["/N"].keys() if k != "/Off")
+                a[NameObject("/V")] = NameObject(on)
+                a[NameObject("/AS")] = NameObject(on)
+        seen |= {k if k in values else _tail(k) for k in texts}
+        writer.update_page_form_field_values(pg, texts, auto_regenerate=False)
+    missing = set(values) - seen
     if missing:
-        raise KeyError(f"{layout}: widgets not on the page: {sorted(missing)}")
-    writer.update_page_form_field_values(pg, texts, auto_regenerate=False)
+        raise KeyError(f"{layout}: widgets not on the page(s): {sorted(missing)}")
     writer.set_need_appearances_writer(True)
     buf = io.BytesIO()
     writer.write(buf)

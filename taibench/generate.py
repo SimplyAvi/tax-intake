@@ -10,7 +10,7 @@ import random
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from . import degrade, forms, render_html, render_pdf
+from . import degrade, forms, render_html, render_pdf, states
 
 HOLDOUT_EVERY = 5  # every fifth document of each layout is held out: exactly 20% of every layout
 
@@ -35,7 +35,11 @@ def build_one(args: tuple) -> dict:
     spec, out_dir, seed = args
     rng = random.Random(f"{seed}/{spec['doc_id']}")
     ft, layout = spec["form_type"], spec["layout"]
-    truth, meta = forms.make_truth(ft, layout, rng)
+    if spec.get("pack"):
+        mod = states.load(spec["pack"].upper())  # a spawned worker starts without the pack's forms
+        ft, layout, truth, meta = mod.build_doc(spec, seed)
+    else:
+        truth, meta = forms.make_truth(ft, layout, rng)
     if layout in render_pdf.BLANKS:
         pages = render_pdf.rasterize(render_pdf.fill(layout, truth, meta), layout)
     else:
@@ -61,13 +65,19 @@ def main(argv=None):
     ap.add_argument("--count", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--ny-households", type=int, default=0, help="also build the New York pack from this many fake households")
     ap.add_argument("--only", help="comma-separated layouts to build")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    specs = plan(a.count)
+    specs = plan(a.count) if a.count else []
+    if a.ny_households:
+        # New York ids continue after the federal ones so the federal ids and truth never change.
+        specs += states.load("NY").plan(a.ny_households, 1000, a.seed)
     if a.only:
         specs = [s for s in specs if s["layout"] in a.only.split(",")]
+    if a.ny_households:
+        states.load("NY")
     for layout in {s["layout"] for s in specs if s["layout"] in render_pdf.BLANKS}:
         render_pdf.blank_path(layout)  # download before the workers start
     with ProcessPoolExecutor(a.jobs) as pool:
