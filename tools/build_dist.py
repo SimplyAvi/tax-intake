@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -38,8 +39,10 @@ def build(out: Path, lock: bool) -> None:
     ignore = shutil.ignore_patterns("__pycache__", "*.pyc", "schemas")
     shutil.copytree(ROOT / "taipilot", out / "taipilot", ignore=ignore)
     (out / "taipilot" / "schemas").mkdir()
-    for p in sorted((ROOT / "schemas").glob("*.schema.json")):
-        shutil.copy(p, out / "taipilot" / "schemas" / p.name)
+    sys.path.insert(0, str(ROOT))
+    from taipilot.forms import FORM_TYPES  # only the schemas the app reads, so an unrelated bench schema change leaves dist alone
+    for name in FORM_TYPES:
+        shutil.copy(ROOT / "schemas" / f"{name}.schema.json", out / "taipilot" / "schemas" / f"{name}.schema.json")
     for name in ("install.sh", "INSTALL.md"):
         shutil.copy(ROOT / "pilot" / name, out / name)
     meta = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]

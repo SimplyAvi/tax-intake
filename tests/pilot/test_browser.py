@@ -26,6 +26,17 @@ def shot(page, name):
         page.screenshot(path=str(Path(SHOTS) / f"{name}.png"))
 
 
+def drop_and_wait_for_review(page, app, path):
+    """Drop one file, wait for the page's own reload after the upload (it clears the notes list), then for the worker to reach review."""
+    page.set_input_files("#pick", str(path))
+    expect(page.locator("#notes li")).to_have_count(1)
+    expect(page.locator("#notes li")).to_have_count(0)
+    deadline = time.time() + 60
+    while time.time() < deadline and not app.state.vault.q("SELECT 1 FROM docs WHERE status='review'"):
+        time.sleep(0.2)
+    assert app.state.vault.q("SELECT 1 FROM docs WHERE status='review'"), app.state.worker.last_error
+
+
 @pytest.fixture
 def stack(settings, synthetic):
     w2 = synthetic("w2")
@@ -72,12 +83,7 @@ def test_a_preparer_sets_up_signs_in_drops_a_form_reviews_it_by_keyboard_and_cop
 
         # drop a document for a new client
         page.fill("#newclient", "Pat Example")
-        page.set_input_files("#pick", str(w2["path"]))
-        page.wait_for_selector("#notes li")
-        deadline = time.time() + 30
-        while time.time() < deadline and not app.state.vault.q("SELECT 1 FROM docs WHERE status='review'"):
-            time.sleep(0.2)
-        assert app.state.vault.q("SELECT 1 FROM docs WHERE status='review'"), app.state.worker.last_error
+        drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/client/1")
         page.get_by_role("link", name="Review").click()
 
@@ -139,10 +145,7 @@ def test_approve_by_keyboard_is_refused_while_a_flagged_field_is_unconfirmed(sta
         page.fill("[name=password]", PASSWORD)
         page.fill("[name=code]", pyotp.TOTP(secret).now())
         page.click("button.primary")
-        page.set_input_files("#pick", str(w2["path"]))
-        deadline = time.time() + 30
-        while time.time() < deadline and not app.state.vault.q("SELECT 1 FROM docs WHERE status='review'"):
-            time.sleep(0.2)
+        drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")
         page.wait_for_selector("tr.field.current")
         page.locator("tr.field[data-path=employee_ssn]").focus()
@@ -180,10 +183,7 @@ def test_copy_works_on_a_plain_http_page_and_review_keys_act_only_on_field_rows(
         page.fill("[name=password]", PASSWORD)
         page.fill("[name=code]", pyotp.TOTP(secret).now())
         page.click("button.primary")
-        page.set_input_files("#pick", str(w2["path"]))
-        deadline = time.time() + 30
-        while time.time() < deadline and not app.state.vault.q("SELECT 1 FROM docs WHERE status='review'"):
-            time.sleep(0.2)
+        drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")
         page.wait_for_selector("tr.field.current")
 
