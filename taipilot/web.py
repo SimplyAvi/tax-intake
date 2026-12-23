@@ -19,7 +19,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import auth, handoff, imaging, pipeline, report, review
+from . import auth, handoff, imaging, pipeline, report, review, roles
 from . import config
 from .config import Settings
 from .forms import FORM_TYPES, TITLES
@@ -157,6 +157,34 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
     def bad(msg, status=400):
         return JSONResponse({"error": msg}, status_code=status)
 
+    def deny(request: Request, status: int, text: str):
+        """Every refusal for a signed-in person is written to the audit log, so probing shows up."""
+        s = request.state.session
+        v.audit(s.username, "access_denied", new=f"{request.method} {request.url.path} as {s.role}")
+        return PlainTextResponse(text, status)
+
+    def only(request: Request, allowed) -> Response | None:
+        """Refuses a signed-in person whose role is not in `allowed`."""
+        if request.state.session.role in allowed:
+            return None
+        return deny(request, 403, "Not allowed for your role")
+
+    def client_access(request: Request, cid: int | None, allowed=roles.STAFF) -> Response | None:
+        """None when the person's role may open this client's content and the client is assigned to them. A client that does not exist and one that
+        is not theirs get the same answer, so a person cannot find out which clients the office has."""
+        if (r := only(request, allowed)):
+            return r
+        s = request.state.session
+        if cid is None or not v.one("SELECT 1 FROM assignments WHERE preparer_id=? AND client_id=?", (s.preparer_id, cid)):
+            return deny(request, 404, "Not found")
+        return None
+
+    def client_of(table: str, rid: int) -> int | None:
+        row = {"docs": lambda: v.one("SELECT client_id FROM docs WHERE id=?", (rid,)),
+               "files": lambda: v.one("SELECT client_id FROM files WHERE id=?", (rid,)),
+               "pages": lambda: v.one("SELECT f.client_id FROM pages p JOIN files f ON f.id=p.file_id WHERE p.id=?", (rid,))}[table]()
+        return row["client_id"] if row else None
+
     @app.get("/health")
     def health():
         return {"ok": True, "locked": not v.unlocked, "needs_setup": not v.exists}
@@ -180,7 +208,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         if not err:
             try:
                 v.create(passphrase)
-                secret = auth.add_preparer(v, username, password, is_admin=True)
+                secret = auth.add_preparer(v, username, password, role=roles.ADMIN)
                 v.audit(username, "setup")
             except auth.AuthError as e:
                 v.lock()
@@ -250,14 +278,22 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
 
     # ------------------------------------------------------------- clients and uploads
     @app.get("/")
-    def home(request: Request):
+    def home(request: Request, q: str = "", sort: str = ""):
         if (r := gate(request)):
             return r
+        role = request.state.session.role
+        if role not in roles.STAFF:
+            return RedirectResponse("/admin" if role == roles.ADMIN else "/audit", 303)
         clients = v.q("""SELECT c.*, (SELECT count(*) FROM docs d WHERE d.client_id=c.id) docs,
             (SELECT count(*) FROM docs d WHERE d.client_id=c.id AND d.status IN ('review','manual')) open_docs,
             (SELECT count(*) FROM files f WHERE f.client_id=c.id AND f.status IN ('queued','working')) queued
-            FROM clients c ORDER BY c.name""")
-        return page(request, "clients.html", clients=clients, csrf=request.state.session.csrf, watch=str(settings.watch_dir), error=worker.last_error)
+            FROM clients c JOIN assignments a ON a.client_id=c.id AND a.preparer_id=? ORDER BY c.name""", (request.state.session.preparer_id,))
+        total = len(clients)
+        words = q.lower().split()
+        clients = [c for c in clients if all(w in c["name"].lower() for w in words)]
+        if sort == "last":  # "Pat Example" files under Example
+            clients.sort(key=lambda c: (c["name"].split() or [""])[-1].lower())
+        return page(request, "clients.html", clients=clients, total=total, q=q, sort=sort, csrf=request.state.session.csrf, watch=str(settings.watch_dir), error=worker.last_error)
 
     @app.post("/upload")
     async def upload(request: Request, files: list[UploadFile] = File(...), client_id: str = Form(""), new_client: str = Form("")):
@@ -265,8 +301,27 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
             return JSONResponse({"error": "sign in"}, 401)
         if request.headers.get("x-csrf") != request.state.session.csrf:
             return bad("bad token", 403)
-        who = request.state.session.username
-        cid = int(client_id) if client_id.isdigit() and v.one("SELECT 1 FROM clients WHERE id=?", (int(client_id),)) else pipeline.client_id_for(v, new_client or "Unassigned")
+        s = request.state.session
+        who = s.username
+        if (r := only(request, roles.STAFF)):
+            return JSONResponse({"error": "Not allowed for your role"}, r.status_code)
+        if client_id.isdigit():
+            if (r := client_access(request, int(client_id))):
+                return JSONResponse({"error": "Choose one of your clients"}, r.status_code)
+            cid = int(client_id)
+        else:
+            name = new_client.strip()
+            if not name:
+                return bad("Choose a client or type a new client name.")
+            existing = v.one("SELECT id FROM clients WHERE name=?", (name,))
+            if existing and not v.one("SELECT 1 FROM assignments WHERE preparer_id=? AND client_id=?", (s.preparer_id, existing["id"])):
+                return bad("Choose another client name.", 409)
+            if existing:
+                cid = existing["id"]
+            else:
+                cid = pipeline.client_id_for(v, name)
+                v.x("INSERT INTO assignments(preparer_id, client_id) VALUES(?,?)", (s.preparer_id, cid))
+                v.audit(who, "create_client", cid)
         notes = []
         for f in files:
             data = await f.read()
@@ -280,11 +335,9 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
 
     @app.get("/client/{cid}")
     def client(request: Request, cid: int):
-        if (r := gate(request)):
+        if (r := gate(request)) or (r := client_access(request, cid)):
             return r
         c = v.one("SELECT * FROM clients WHERE id=?", (cid,))
-        if c is None:
-            return PlainTextResponse("No such client", 404)
         docs = v.q("SELECT d.*, (SELECT count(*) FROM fields f WHERE f.doc_id=d.id AND f.flags!='[]' AND f.approved=0) flagged FROM docs d WHERE client_id=? ORDER BY id", (cid,))
         files = v.q("SELECT * FROM files WHERE client_id=? ORDER BY id", (cid,))
         finds = v.q("SELECT * FROM findings WHERE client_id=? AND doc_id IS NULL", (cid,))
@@ -293,7 +346,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
 
     @app.post("/client/{cid}/expected")
     async def expected(request: Request, cid: int):
-        if (r := gate(request)):
+        if (r := gate(request)) or (r := client_access(request, cid)):
             return r
         form = await request.form()
         if not await csrf_ok(request, form):
@@ -309,7 +362,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
 
     @app.post("/file/{fid}/retry")
     async def retry(request: Request, fid: int):
-        if (r := gate(request)):
+        if (r := gate(request)) or (r := client_access(request, client_of("files", fid))):
             return r
         form = await request.form()
         if not await csrf_ok(request, form):
@@ -321,11 +374,10 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
     # ------------------------------------------------------------- review
     @app.get("/doc/{did}")
     def doc_page(request: Request, did: int):
-        if (r := gate(request)):
+        if (r := gate(request)) or (r := client_access(request, client_of("docs", did))):
             return r
         d = v.one("SELECT * FROM docs WHERE id=?", (did,))
-        if d is None:
-            return PlainTextResponse("No such document", 404)
+        v.audit(request.state.session.username, "read_fields", d["client_id"], did)
         rows = []
         for f in v.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (did,)):
             flags = json.loads(f["flags"])
@@ -340,8 +392,11 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
     def page_image(request: Request, pid: int):
         if gate(request):
             return Response(status_code=401)
-        p = v.one("SELECT mime, image FROM pages WHERE id=?", (pid,))
-        return Response(p["image"], media_type=p["mime"]) if p else Response(status_code=404)
+        if (r := client_access(request, client_of("pages", pid))):
+            return r
+        p = v.one("SELECT mime, image, doc_id, file_id FROM pages WHERE id=?", (pid,))
+        v.audit(request.state.session.username, "read_image", client_of("pages", pid), p["doc_id"], f"page {pid}")
+        return Response(p["image"], media_type=p["mime"])
 
     @app.post("/doc/{did}/field")
     async def field_post(request: Request, did: int):
@@ -349,6 +404,8 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
             return JSONResponse({"error": "sign in"}, 401)
         if not await csrf_ok(request):
             return bad("bad token", 403)
+        if (r := client_access(request, client_of("docs", did))):
+            return r
         body = await request.json()
         who = request.state.session.username
         try:
@@ -369,6 +426,8 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
             return JSONResponse({"error": "sign in"}, 401)
         if not await csrf_ok(request):
             return bad("bad token", 403)
+        if (r := client_access(request, client_of("docs", did), roles.CAN_APPROVE)):
+            return r
         try:
             n = review.approve_doc(v, request.state.session.username, did)
         except review.ReviewError as e:
@@ -377,7 +436,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
 
     @app.post("/doc/{did}/reopen")
     async def reopen(request: Request, did: int):
-        if (r := gate(request)):
+        if (r := gate(request)) or (r := client_access(request, client_of("docs", did), roles.CAN_APPROVE)):
             return r
         form = await request.form()
         if not await csrf_ok(request, form):
@@ -391,7 +450,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
     @app.post("/doc/{did}/type")
     async def form_type(request: Request, did: int):
         """Another form type for a page: read it again as that form (read=1), or type a manual-entry page's boxes by hand."""
-        if (r := gate(request)):
+        if (r := gate(request)) or (r := client_access(request, client_of("docs", did))):
             return r
         form = await request.form()
         if not await csrf_ok(request, form):
@@ -406,16 +465,17 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
     # ------------------------------------------------------------- hand-off
     @app.get("/client/{cid}/handoff")
     def handoff_page(request: Request, cid: int, software: str = "generic"):
-        if (r := gate(request)):
+        if (r := gate(request)) or (r := client_access(request, cid)):
             return r
         if software not in handoff.SOFTWARE:
             return PlainTextResponse("Unknown software", 404)
         c = v.one("SELECT * FROM clients WHERE id=?", (cid,))
+        v.audit(request.state.session.username, "read_handoff", cid, new=software)
         return page(request, "handoff.html", c=c, sh=handoff.sheet(v, cid, software), software=software, softwares=handoff.SOFTWARE, csrf=request.state.session.csrf)
 
     @app.get("/client/{cid}/handoff.{ext}")
     def handoff_file(request: Request, cid: int, ext: str, software: str = "generic"):
-        if (r := gate(request)):
+        if (r := gate(request)) or (r := client_access(request, cid)):
             return r
         if software not in handoff.SOFTWARE or ext not in ("csv", "pdf"):
             return PlainTextResponse("Unknown format", 404)
@@ -449,26 +509,32 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         return page(request, "report.html", rep=rep, text=report.render(rep), csrf=request.state.session.csrf, saved=str(path))
 
     def admin_page(request, status=200, error=None, notice=None):
-        rows = v.q("SELECT id, username, is_admin, active, locked_until FROM preparers ORDER BY username")
-        audit = v.q("SELECT * FROM audit ORDER BY id DESC LIMIT 100")
-        return page(request, "admin.html", status=status, preparers=rows, audit=audit, intact=v.audit_intact(), csrf=request.state.session.csrf,
-                    error=error, notice=notice, now=time.time())
+        rows = v.q("""SELECT p.id, p.username, p.role, p.active, p.locked_until,
+            (SELECT count(*) FROM assignments a WHERE a.preparer_id=p.id) clients FROM preparers p ORDER BY p.username""")
+        total = len(rows)
+        q, role_f = request.query_params.get("q", ""), request.query_params.get("role", "")
+        rows = [r for r in rows if q.lower() in r["username"].lower() and (not role_f or r["role"] == role_f)]
+        return page(request, "admin.html", status=status, preparers=rows, total=total, q=q, role_f=role_f, csrf=request.state.session.csrf, error=error, notice=notice, now=time.time(),
+                    roles=roles, staff=roles.STAFF)
 
     async def admin_post(request: Request):
         """The signed-in administrator and the form, or the refusal to send back."""
         if (r := gate(request)):
             return r, None
+        if (r := only(request, roles.CAN_ADMIN)):
+            return r, None
         form = await request.form()
-        if not request.state.session.is_admin or not await csrf_ok(request, form):
+        if not await csrf_ok(request, form):
             return PlainTextResponse("Not allowed", 403), None
         return None, form
 
+    def other_active_admins(pid: int) -> int:
+        return v.one("SELECT count(*) n FROM preparers WHERE role='admin' AND active=1 AND id!=?", (pid,))["n"]
+
     @app.get("/admin")
     def admin(request: Request):
-        if (r := gate(request)):
+        if (r := gate(request)) or (r := only(request, roles.CAN_ADMIN)):
             return r
-        if not request.state.session.is_admin:
-            return PlainTextResponse("Administrators only", 403)
         return admin_page(request)
 
     @app.post("/admin/preparers")
@@ -477,12 +543,12 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         if r:
             return r
         s = request.state.session
-        username, password = str(form.get("username", "")), str(form.get("password", ""))
+        username, password, role = str(form.get("username", "")), str(form.get("password", "")), str(form.get("role", roles.PREPARER))
         try:
-            secret = await run_in_threadpool(auth.add_preparer, v, username, password)
+            secret = await run_in_threadpool(auth.add_preparer, v, username, password, role)
         except auth.AuthError as e:
             return admin_page(request, 400, error=str(e))
-        v.audit(s.username, "add_preparer", new=username.strip())
+        v.audit(s.username, "add_account", new=f"{username.strip()} as {role}")
         return page(request, "enroll.html", username=username.strip(), secret=secret, qr=auth.qr_svg(auth.provisioning_uri(username.strip(), secret)))
 
     @app.post("/admin/preparers/{pid}/active")
@@ -496,11 +562,69 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
             return PlainTextResponse("No such preparer", 404)
         if row["id"] == s.preparer_id and not on:
             return admin_page(request, 400, error="You cannot turn off the account you are signed in with.")
+        if not on and row["role"] == roles.ADMIN and row["active"] and not other_active_admins(pid):
+            return admin_page(request, 400, error="The office must keep one active administrator.")
         v.x("UPDATE preparers SET active=? WHERE id=?", (int(on), pid))
         if not on:
             sessions.drop_user(pid)
         v.audit(s.username, "preparer_on" if on else "preparer_off", new=row["username"])
         return RedirectResponse("/admin", 303)
+
+    @app.post("/admin/preparers/{pid}/role")
+    async def preparer_role(request: Request, pid: int):
+        r, form = await admin_post(request)
+        if r:
+            return r
+        s = request.state.session
+        row, role = v.one("SELECT * FROM preparers WHERE id=?", (pid,)), str(form.get("role", ""))
+        if row is None:
+            return PlainTextResponse("No such preparer", 404)
+        if role not in roles.ROLES:
+            return admin_page(request, 400, error="That role does not exist.")
+        if row["role"] == roles.ADMIN and role != roles.ADMIN and row["active"] and not other_active_admins(pid):
+            return admin_page(request, 400, error="The office must keep one active administrator.")
+        with v.tx() as c:
+            c.execute("UPDATE preparers SET role=? WHERE id=?", (role, pid))
+            if role not in roles.STAFF:
+                c.execute("DELETE FROM assignments WHERE preparer_id=?", (pid,))
+            v.audit(s.username, "change_role", new=f"{row['username']}: {row['role']} to {role}", conn=c)
+        sessions.drop_user(pid)
+        return RedirectResponse("/admin", 303)
+
+    @app.get("/admin/preparers/{pid}/clients")
+    def assign_form(request: Request, pid: int):
+        if (r := gate(request)) or (r := only(request, roles.CAN_ADMIN)):
+            return r
+        return assign_page(request, pid)
+
+    def assign_page(request, pid, status=200, saved=False):
+        person = v.one("SELECT id, username, role FROM preparers WHERE id=?", (pid,))
+        if person is None or person["role"] not in roles.STAFF:
+            return PlainTextResponse("Clients are assigned to preparers and reviewers", 404)
+        clients = v.q("""SELECT c.id, c.name, EXISTS(SELECT 1 FROM assignments a WHERE a.client_id=c.id AND a.preparer_id=?) mine
+            FROM clients c ORDER BY c.name""", (pid,))
+        return page(request, "assign.html", status=status, person=person, clients=clients, csrf=request.state.session.csrf, saved=saved, roles=roles)
+
+    @app.post("/admin/preparers/{pid}/clients")
+    async def assign_save(request: Request, pid: int):
+        r, form = await admin_post(request)
+        if r:
+            return r
+        person = v.one("SELECT id, username, role FROM preparers WHERE id=?", (pid,))
+        if person is None or person["role"] not in roles.STAFF:
+            return PlainTextResponse("Clients are assigned to preparers and reviewers", 404)
+        want = {int(x) for x in form.getlist("client") if str(x).isdigit()}
+        want &= {r["id"] for r in v.q("SELECT id FROM clients")}
+        have = {r["client_id"] for r in v.q("SELECT client_id FROM assignments WHERE preparer_id=?", (pid,))}
+        s = request.state.session
+        with v.tx() as c:
+            for cid in sorted(want - have):
+                c.execute("INSERT INTO assignments(preparer_id, client_id) VALUES(?,?)", (pid, cid))
+                v.audit(s.username, "assign_client", cid, new=person["username"], conn=c)
+            for cid in sorted(have - want):
+                c.execute("DELETE FROM assignments WHERE preparer_id=? AND client_id=?", (pid, cid))
+                v.audit(s.username, "unassign_client", cid, new=person["username"], conn=c)
+        return assign_page(request, pid, saved=True)
 
     @app.post("/admin/preparers/{pid}/newkey")
     async def preparer_new_key(request: Request, pid: int):
@@ -515,13 +639,29 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         v.audit(request.state.session.username, "new_one_time_code_key", new=row["username"])
         return page(request, "enroll.html", username=row["username"], secret=secret, qr=auth.qr_svg(auth.provisioning_uri(row["username"], secret)))
 
+    @app.get("/audit")
+    def audit_log(request: Request, user: str = "", action: str = "", client: str = ""):
+        """The log with field values withheld: an entry that names a field says which box changed and by whom, never what was typed in it."""
+        if (r := gate(request)) or (r := only(request, roles.CAN_READ_LOG)):
+            return r
+        who = request.state.session.username
+        v.audit(who, "read_audit_log", new=f"user={user or '*'} action={action or '*'}")
+        where, args = [], []
+        for col, val in (("preparer", user), ("action", action), ("client_id", client.lstrip("#"))):
+            if val:
+                where.append(f"{col}=?")
+                args.append(val)
+        rows = v.q(f"SELECT * FROM audit {'WHERE ' + ' AND '.join(where) if where else ''} ORDER BY id DESC LIMIT 200", tuple(args))
+        shown = [{**dict(a), "old": None if a["path"] else a["old"], "new": None if a["path"] else a["new"], "withheld": bool(a["path"] and (a["old"] or a["new"]))} for a in rows]
+        users = [r["preparer"] for r in v.q("SELECT DISTINCT preparer FROM audit ORDER BY preparer")]
+        actions = [r["action"] for r in v.q("SELECT DISTINCT action FROM audit ORDER BY action")]
+        return page(request, "audit.html", audit=shown, intact=v.audit_intact(), users=users, actions=actions, user_f=user, action_f=action, client_f=client)
+
     # ------------------------------------------------------------- settings (this Mac only, like setup)
     @app.get("/admin/settings")
     def settings_form(request: Request):
-        if (r := gate(request)):
+        if (r := gate(request)) or (r := only(request, roles.CAN_ADMIN)):
             return r
-        if not request.state.session.is_admin:
-            return PlainTextResponse("Administrators only", 403)
         return page(request, "settings.html", st=settings, csrf=request.state.session.csrf, error=None, saved=False, typed=None, ask_files=0)
 
     @app.post("/admin/settings")

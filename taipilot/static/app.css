@@ -27,3 +27,19 @@ details.retype{position:relative}details.retype summary{cursor:pointer;color:var
 details.retype form{position:absolute;z-index:5;top:28px;left:0;width:360px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
 details.retype p{font-size:13px;margin:8px 0 0}.reading{border-color:var(--accent)}.reading~.pages img{max-width:100%}
 .nofound{display:block;font-size:12px;font-weight:400;color:var(--warn)}.useprinted{font-size:12px;padding:0 6px;margin-left:4px}
+
+.rolepill{font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin-right:6px}.rolepill.admin{color:var(--accent);border-color:var(--accent)}.rolepill.auditor{color:var(--warn);border-color:var(--warn)}.rolepill.reviewer{color:var(--ok);border-color:var(--ok)}
+.intro{background:var(--card);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin:0 0 14px}.intro strong{display:block;margin-bottom:2px}.intro details{margin-top:6px}
+.steps{display:flex;gap:10px;margin:0 0 14px;flex-wrap:wrap}.steps span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:13px}.steps .cur{border-color:var(--accent);color:var(--accent);font-weight:600}
+.checks label{display:flex;gap:10px;align-items:center;margin:0;padding:8px 4px;border-bottom:1px solid var(--line);color:var(--fg);font-size:15px}.checks input{width:auto;margin:0}.checks .row{margin-top:12px}
+select.auto{width:auto;display:inline-block}.withheld{color:var(--muted);font-style:italic}
+body.gate{background:var(--bg)}.gate-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);min-height:100vh}
+.gate-side{background:var(--accent);color:#fff;padding:40px 36px}.gate-side .brand{color:#fff;font-size:20px}.gate-side h2{font-size:24px;line-height:1.25;margin:28px 0 18px}
+.gate-how{padding-left:20px}.gate-how li{margin:0 0 12px}.gate-fine{opacity:.85;font-size:13px;margin-top:30px}
+.gate-main{padding:40px 36px;max-width:560px;width:100%;margin:0 auto}.gate-card{margin:0 0 14px}.gate-card h1{margin-top:0}
+.gate-steps{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 20px;flex-wrap:wrap}.gate-steps li{border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:13px;color:var(--muted);background:var(--card)}
+.gate-steps .cur{border-color:var(--accent);color:var(--accent);font-weight:600}.gate-steps .done{color:var(--ok);border-color:var(--ok)}
+.pw{display:flex;gap:6px;align-items:center}.pw input{flex:1}.code{font-size:26px;letter-spacing:.3em;text-align:center;font-family:ui-monospace,Menlo,monospace}
+button.wide{width:100%;margin-top:10px;padding:10px 14px;font-size:16px}.gate-help{color:var(--muted);font-size:14px}.how{padding-left:20px}
+@media (max-width:760px){.gate-grid{grid-template-columns:1fr}.gate-side{padding:24px 20px}}
+.search{margin:0 0 8px}.inlinecheck{display:flex;gap:6px;align-items:center}.inlinecheck input{width:auto;margin:0}.checks label[hidden]{display:none}

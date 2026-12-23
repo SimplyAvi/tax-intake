@@ -616,7 +616,7 @@ def main(argv=None) -> int:
     try:
         if a.warm:
             env.vault.create(PASSPHRASE)
-            auth.add_preparer(env.vault, "avery", PASSWORD, is_admin=True)
+            auth.add_preparer(env.vault, "avery", PASSWORD, role="admin")
             env.ingest("Maria Alvarez", maria_doc(env))
             seed_others(env)
             print("model answers kept:", len(list(env.model.cache.glob("*.json"))))

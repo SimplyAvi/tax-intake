@@ -8,7 +8,7 @@
 <button class="primary" name="read" value="1">Read it again as this form</button>
 <p class="muted">The model reads the page again against the boxes of the form you pick. What was read, confirmed or corrected on this {{ TITLES[d.form_type] }} is replaced.</p></form></details>
 {% endif %}
-{% if d.status != "reading" %}<span class="muted keys"><kbd>Tab</kbd> next field <kbd>N</kbd> next flagged <kbd>F</kbd> fix <kbd>Enter</kbd> confirm flagged / approve form</span>{% endif %}</div>
+{% if d.status != "reading" %}<span class="muted keys"><kbd>Tab</kbd> next field <kbd>N</kbd> next flagged <kbd>F</kbd> fix <kbd>Enter</kbd> confirm flagged{% if user.role == "reviewer" %} / approve form{% endif %}</span>{% endif %}</div>
 {% if d.status == "manual" %}
 <section class="card narrow"><h2>This page was not recognised</h2><p>Pick its form. The model can read the page as that form, or you can type its boxes by hand.</p>
 <form method="post" action="/doc/{{ d.id }}/type"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Form<select name="form_type">{% for t in form_types %}<option value="{{ t }}">{{ TITLES[t] }}</option>{% endfor %}</select></label><button class="primary" name="read" value="1">Read it as this form</button> <button>Enter by hand</button></form></section>
@@ -27,6 +27,7 @@
 </tbody></table></div></div>
 <div class="actions"><span id="msg" role="status" aria-live="polite"></span>
 {% if d.status == "approved" %}<form method="post" action="/doc/{{ d.id }}/reopen"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Reopen for changes</button></form>
-{% else %}<button id="approve" class="primary">Approve this form</button>{% endif %}</div>
+{% elif user.role == "reviewer" %}<button id="approve" class="primary">Approve this form</button>
+{% else %}<span class="muted">Check and confirm the fields. A reviewer approves this form.</span>{% endif %}</div>
 {% endif %}
-{% endblock %}{% block scripts %}{% if d.status in ("review", "approved") %}<script src="/static/review.js" data-doc="{{ d.id }}" data-status="{{ d.status }}"></script>{% endif %}{% endblock %}
+{% endblock %}{% block scripts %}{% if d.status in ("review", "approved") %}<script src="/static/review.js" data-doc="{{ d.id }}" data-status="{{ d.status }}" data-approver="{{ 1 if user.role == 'reviewer' else 0 }}"></script>{% endif %}{% endblock %}

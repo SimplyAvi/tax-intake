@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Audit log{% endblock %}{% block main %}
+<h1>Audit log</h1>
+<div class="intro"><strong>Who looked at or changed what</strong>Every sign-in, every time a document's fields or page images were opened, every export and every refused request is listed. Typed values are withheld, so reading the log never reveals client data.</div>
+<form method="get" action="/audit" class="row"><label>Person<select name="user" class="auto"><option value="">everyone</option>{% for u in users %}<option {{ "selected" if u == user_f else "" }}>{{ u }}</option>{% endfor %}</select></label>
+<label>Action<select name="action" class="auto"><option value="">everything</option>{% for a in actions %}<option {{ "selected" if a == action_f else "" }}>{{ a }}</option>{% endfor %}</select></label><label>Client number<input name="client" value="{{ client_f }}" size="4" placeholder="#"></label><button>Show</button>{% if user_f or action_f or client_f %}<a href="/audit">Clear</a>{% endif %}</form>
+<p class="muted">Last 200 entries. Chain check: <strong>{{ "intact" if intact else "BROKEN: an entry was changed or removed" }}</strong>.</p>
+<section class="card"><table class="list audit"><thead><tr><th>When</th><th>Person</th><th>Action</th><th>Client</th><th>Field</th><th>From</th><th>To</th></tr></thead><tbody>
+{% for a in audit %}<tr><td class="ts" data-ts="{{ a.ts }}">{{ a.ts|int }}</td><td>{{ a.preparer }}</td><td>{{ a.action }}</td><td>{{ ("#" ~ a.client_id) if a.client_id else "" }}</td><td>{{ a.path or "" }}</td>
+{% if a.withheld %}<td class="withheld">withheld</td><td class="withheld">withheld</td>{% else %}<td>{{ a.old or "" }}</td><td>{{ a.new or "" }}</td>{% endif %}</tr>{% endfor %}</tbody></table></section>
+{% endblock %}{% block scripts %}<script src="/static/copy.js"></script>{% endblock %}

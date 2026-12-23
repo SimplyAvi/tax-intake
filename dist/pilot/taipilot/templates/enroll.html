@@ -1,6 +1,0 @@
-{% extends "base.html" %}{% block main %}
-<section class="card narrow"><h1>Add {{ username }} to an authenticator app</h1>
-<p>Scan this code with an authenticator app on the preparer's phone, or type the key. Sign-in needs the password and the six-digit code from the app. This page shows the key once.</p>
-<div class="qr" aria-label="Authenticator QR code">{{ qr|safe }}</div>
-<p>Key: <code>{{ secret }}</code></p>
-<p><a class="primary" href="/">Continue</a></p></section>{% endblock %}

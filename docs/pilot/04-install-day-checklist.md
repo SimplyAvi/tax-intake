@@ -18,10 +18,10 @@
 
 ## On site: the Firm creates its own secrets (we step out of the room or look away)
 11. [ ] **The Firm takes over the Mac itself.** The Firm creates its own administrator account for the Mac and sets its own password, adds that account as a FileVault unlock user, signs out of our setup account, and deletes it. (We set up the Box at our office, so we know the password we used; it must not work afterwards.)
-12. [ ] Open **Open Tax Intake.command**. On the setup page the Firm's Qualified Individual types the **database passphrase** (12 characters or more) twice, and the administrator's user name and password.
+12. [ ] Open **Open Tax Intake.command**. On the setup page the Firm's Qualified Individual types the **database passphrase** (12 characters or more) twice, and the office administrator's user name and password (this account cannot open client documents).
 13. [ ] The passphrase is written down by the Firm and put in the Firm's safe. **We do not see it and do not keep a copy.**
 14. [ ] The administrator scans the QR code on their phone and signs in with the one-time code.
-15. [ ] The administrator adds each preparer (own user name, password, own phone code).
+15. [ ] The administrator adds each person under **People** with a role (preparer, reviewer, auditor; own user name, password, own phone code), then assigns each preparer and reviewer their clients. At least one reviewer is needed: only a reviewer approves a form.
 
 ## On site: prove it works with made-up documents
 16. [ ] Drop three of our made-up test documents (a W-2, a 1099-INT, a phone photo of a W-2) under a client named "Test Client".
