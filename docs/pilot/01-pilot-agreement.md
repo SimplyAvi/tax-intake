@@ -8,7 +8,28 @@
 
 **2. Client data stays at the Firm.** All client documents and all data the Software reads or stores stay on the Box, in the Firm's office, in an encrypted database whose passphrase only the Firm knows. Provider will never access client data: no remote access, no screen sharing while client data is open, no copies, no backups, no logs that contain client data. Provider's installation and support visits use made-up test documents only. The Software sends nothing out of the Box and has no telemetry.
 
-**3. The only report that leaves the Firm.** Each week the Firm may save the Software's weekly counts report and email it to Provider. The report holds whole-number counts only (documents received, fields read, flagged, corrected and approved, minutes per client with no name). It holds no client names, identification numbers, addresses or dollar amounts, and the Firm can read it before sending. Provider will use it only to evaluate and improve the Software, will not sell or share it, and will not try to identify any client from it. [Attorney: confirm against 26 CFR 301.7216-2(o); see the questions list.]
+**3. The only report that leaves the Firm.** Each week the Firm may save the Software's weekly counts report and email it to Provider. The report holds whole numbers, a date and name-and-number lists, and exactly these lines:
+
+<!-- report-lines:start -->
+- week ending
+- files received
+- pages received
+- documents by form
+- pages sent to manual entry
+- fields read
+- fields flagged
+- fields corrected
+- fields corrected by form and box
+- minutes per approved client
+- fields approved
+- documents approved
+- files failed
+- sign ins
+- failed sign ins
+- exports
+<!-- report-lines:end -->
+
+It holds no client names, identification numbers, addresses or dollar amounts, and the Firm can read it before sending. Provider will use it only to evaluate and improve the Software, will not sell or share it, and will not try to identify any client from it. [Attorney: confirm against 26 CFR 301.7216-2(o); see the questions list.]
 
 **4. The preparer is responsible.** A Firm preparer reviews every field of every form beside its image before approving it, and the Firm's preparer reviews, signs and is responsible for every return. The Software can misread a field. Its flags help the preparer and do not replace the preparer's review. Provider gives no tax advice and the Software gives none; every tax position is the Firm's.
 

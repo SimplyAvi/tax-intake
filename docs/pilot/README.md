@@ -6,7 +6,7 @@ Everything needed to put the intake app (`taipilot/`) in front of two or three 1
 |---|---|---|---|
 | 1 | [`01-pilot-agreement.md`](01-pilot-agreement.md) | the firm signs | draft for attorney review |
 | 2 | [`02-wisp-addendum.md`](02-wisp-addendum.md) | added to the firm's written information security plan | draft for attorney review |
-| 3 | [`03-pitch.md`](03-pitch.md), [`03b-outreach-email.md`](03b-outreach-email.md) | firms, sent by the captain | draft for attorney review |
+| 3 | [`03-pitch.md`](03-pitch.md), [`03b-outreach-email.md`](03b-outreach-email.md) | firms, sent by the project's sender | draft for attorney review |
 | 4 | [`04-install-day-checklist.md`](04-install-day-checklist.md) | us, on site | draft for attorney review |
 | 5 | [`05-attorney-questions.md`](05-attorney-questions.md) | the attorney | the agenda for the hour |
 | 6 | [`training/`](training/README.md): ten numbered, narrated videos | each preparer at the firm | recorded from a simulated run, fake people only |
@@ -14,7 +14,7 @@ Everything needed to put the intake app (`taipilot/`) in front of two or three 1
 ## Order of work
 
 1. Give the attorney the packet (1 to 5, `pilot/INSTALL.md`, the source and the security tests named in the addendum) a few days before the hour.
-2. After the attorney's changes: update 1 to 4, then send the outreach email to the candidate firms (the captain does that).
+2. After the attorney's changes: update 1 to 4, then send the outreach email to the candidate firms (the project's sender does that).
 3. For each firm that agrees: sign the agreement and addendum, send the videos, do the install day, collect the weekly counts report.
 4. At the end: the erase and return steps in the checklist.
 

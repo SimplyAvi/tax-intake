@@ -21,10 +21,10 @@
 
 **What it takes from you.** About two hours on install day, ten short training videos (about 14 minutes in all), one preparer champion, a short pilot agreement and a security plan addendum (both reviewed by our attorney), and a weekly email with the counts report.
 
-**What we can say about accuracy today.** In a lab test on 48 made-up forms (clean scans and phone photos), the model read every field correctly. That test used made-up forms, not real clients, so the pilot exists to find out how it does on yours. Your preparer's review is what makes each return right.
+**What we can say about accuracy today.** We have run two lab tests, both on made-up forms and never on real clients. On a small test of 24 made-up documents, each read as a clean scan and as a phone photo, the model read all 363 fields correctly. On a larger test of 100 held-out made-up documents, the model read 98.12% of the fields that matter correctly (1099 of 1120) and filled in 2 boxes that were blank on the form. That is below the 99.5% we set as our own bar, so the app flags uncertain fields and never approves anything by itself. The pilot exists to find out how it does on your clients' documents. Your preparer's review is what makes each return right.
 
 **Requirements.** An Apple-silicon Mac (we supply it), FileVault on, a locked office, and a preparer who will check each field.
 
-**Next step.** Reply to this email and we will send the one-page agreement, the security addendum and the training videos, and set up a short call.
+**Next step.** Reply to this email and we will send the short agreement, the security addendum and the training videos, and set up a short call.
 
 [Name] · [phone] · [email]

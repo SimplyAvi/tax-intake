@@ -1,25 +1,25 @@
 WEBVTT
 
 1
-00:00:00.417 --> 00:00:03.817
+00:00:00.412 --> 00:00:03.812
 Lesson 6. A page the app cannot read.
 
 2
-00:00:04.658 --> 00:00:12.558
-Not every page is a form the app reads. Open James Brennan. His third document says Needs manual entry.
+00:00:04.654 --> 00:00:12.679
+Not every page is a form the app reads. Open James Brennan. His second document says Needs manual entry.
 
 3
-00:00:13.261 --> 00:00:22.936
-This page is a brokerage sales statement, which the app does not read. It never invents values for a page it does not understand. Open it.
+00:00:13.388 --> 00:00:24.038
+The app could not tell what this page is. A crumpled page or a poor photo can do that. It never invents values for a page it does not understand. Open it.
 
 4
-00:00:23.648 --> 00:00:40.048
-The page is shown with a list of forms. If it is a form the app can read, pick its type and the app builds an empty set of boxes for you. If it is something else, such as a cover letter, leave it and enter that data in your tax software as you always have.
+00:00:24.743 --> 00:00:44.268
+The page is shown with a list of forms. You can see this one is a 1099-INT, a form the app can read, so you pick its type and the app builds an empty set of boxes for you. If it is something else, such as a cover letter, leave it and enter that data in your tax software as you always have.
 
 5
-00:00:40.755 --> 00:00:46.505
-For the demonstration, pick Form 1099-INT, and press Enter by hand.
+00:00:44.972 --> 00:00:49.322
+Pick Form 1099-INT, and press Enter by hand.
 
 6
-00:00:47.210 --> 00:01:02.560
+00:00:50.024 --> 00:01:05.374
 The boxes are empty. Press F on a box, type what you read on the picture, and press Enter. Everything you type here is checked by the same rules, and approved the same way. Next lesson: checks across a client's whole set of documents.

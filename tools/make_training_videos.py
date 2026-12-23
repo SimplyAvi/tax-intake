@@ -1,11 +1,11 @@
 """Record the numbered training videos from a simulated run of the intake app: real server, real encrypted database, real headless Chrome,
-fake people only (the 25 made-up households of taxsim, whose SSNs are in the range SSA reserves for advertising).
+fake people only (four of the 25 made-up households of taxsim, whose SSNs are in the range SSA reserves for advertising).
 
-    python -m taxsim.packet --only 01 02 03 17 22                      # the five households' documents, once
+    python -m taxsim.packet --only 01 02 03 17                         # the four households' documents, once
     python tools/make_training_videos.py --out DIR --tts-python PATH   # PATH: a Python that runs tools/narrate_kokoro.py
 
 The model is the real local model (Ollama), read once through a recording proxy and replayed from disk, so a lesson never waits minutes for a
-page; two documents carry a deliberately altered reading so the lessons can teach flagged fields and corrections.
+page; two documents carry a deliberately altered reading, and one page is forced to the class "other" (a 1099-INT photo the app cannot place), so the lessons can teach flagged fields, corrections and manual entry.
 Each lesson is narrated in the Kokoro voice, captioned on screen with the same words, and written as DIR/NN-name.mp4 with a .vtt captions file.
 Nothing leaves this Mac."""
 from __future__ import annotations
@@ -70,7 +70,7 @@ class ReplayModel:
     """Stands in for the model server the app talks to. Every request goes to the real local model once; the answer is kept on disk and replayed
     on later runs (the model is deterministic: temperature 0 and a fixed seed), so a recording never waits minutes for a page.
 
-    Two things are changed on purpose, so the lessons can teach flagged fields: a document may carry `misread` (fields both readings get wrong,
+    Three things are changed on purpose, so the lessons can teach flagged fields: a document may carry `misread` (fields both readings get wrong,
     the way a real model can) and `differ` (fields the second reading gets differently), and a document may be forced to the class "other".
     Documents are queued in upload order and each file holds one page, the same rule the app's own scripted stand-in uses."""
 
@@ -129,12 +129,12 @@ class ReplayModel:
 class Env:
     """The running app and everything the lessons share."""
 
-    def __init__(self, work: Path, cache: Path):
+    def __init__(self, work: Path, model):
         self.work = work
         self.settings = config.Settings(home=work / "home")
         self.settings.watch_dir = work / "inbox"
         self.settings.validate()
-        self.model = ReplayModel(cache)
+        self.model = model
         self.settings.ollama_host = self.model.url
         self.app = create_app(self.settings, filevault_check=lambda: True, start_worker=False)
         self.app.state.worker.poll = 0.2
@@ -151,6 +151,11 @@ class Env:
         self.secret = None
         self.state_file = work / "state.json"
 
+    def next_code(self) -> str:
+        """A one-time code the app has not seen yet: each code works once, so wait for the next 30-second step."""
+        time.sleep(max(0, 31 - time.time() % 30))
+        return pyotp.TOTP(self.secret).now()
+
     @property
     def vault(self):
         return self.app.state.vault
@@ -161,7 +166,7 @@ class Env:
         self.vault.lock()
         self.model.close()
 
-    # ---- seeding: the documents of the five households, read by the real pipeline
+    # ---- seeding: the documents of the other three households, read by the real pipeline
     def doc(self, persona: str, doc_id: str, quality: str = "clean", misread: dict | None = None, differ: dict | None = None, force_form: str | None = None):
         return {"path": next((PERSONAS / persona / doc_id).glob(f"{quality}-p1.*")), "misread": misread or {}, "differ": differ or {}, "force_form": force_form}
 
@@ -197,12 +202,13 @@ class Lesson:
 
     # --- visible actions, written to be watched: the pointer moves, typing is slow
     def point(self, loc):
+        # Centered, never at the window's edge: the caption bar covers the bottom 84 pixels, where the form's status line and Approve button sit.
+        loc.evaluate("e => e.scrollIntoView({block: 'center'})")
         box = loc.bounding_box()
         if box:
             self.page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, steps=18)
 
     def click(self, loc):
-        loc.scroll_into_view_if_needed()
         self.point(loc)
         time.sleep(0.25)
         loc.click()
@@ -213,7 +219,6 @@ class Lesson:
 
     def select(self, loc):
         """Move the pointer to a review row and make it the current field; a click can land on its read-only input, which does not select the row."""
-        loc.scroll_into_view_if_needed()
         self.point(loc)
         time.sleep(0.25)
         loc.focus()
@@ -248,9 +253,9 @@ def lesson(number, slug, title):
 
 
 def maria_doc(env):
-    """Maria's W-2 as a phone photo. Both readings add a stray full stop to the employer name (a mistake nothing flags), and the second reading
+    """Maria's W-2 as a clean scan (on a phone photo the app's outline can land on the wrong box, which would teach the wrong thing). Both readings add a stray full stop to the employer name (a mistake nothing flags), and the second reading
     gets box 2 differently (a flagged field)."""
-    return env.doc("01-maria-alvarez", "w2-agency", "phone", misread={"employer_name": "Bronx Riverside Home Care Agency Inc.."}, differ={"box2_federal_withheld": "310.00"})
+    return env.doc("01-maria-alvarez", "w2-agency", "clean", misread={"employer_name": "Bronx Riverside Home Care Agency Inc.."}, differ={"box2_federal_withheld": "310.00"})
 
 
 @lesson(1, "start-and-sign-in", "Start the app and sign in")
@@ -297,7 +302,7 @@ def lesson_2(l, env):
         l.point(l.page.locator("#drop"))
         l.page.set_input_files("#pick", str(maria["path"]))
         l.page.wait_for_selector("#notes li", timeout=20000)
-    l.say("Now drop the files on the box, or press choose files. PDF, JPG, PNG and HEIC all work, including a photo taken with a phone. This one is a phone photo of her W-2.", choose)
+    l.say("Now drop the files on the box, or press choose files. PDF, JPG, PNG and HEIC all work, including a photo taken with a phone. This one is a scan of her W-2.", choose)
 
     def wait_read():
         deadline = time.time() + 60
@@ -317,8 +322,7 @@ def seed_others(env):
     """The other three households, read ahead of time by the real pipeline, as a busy week would have left them."""
     e = env
     e.ingest("James Brennan", e.doc("02-james-brennan", "w2-kestrel"))
-    e.ingest("James Brennan", e.doc("02-james-brennan", "1099int-lantern", "phone"))
-    e.ingest("James Brennan", e.doc("02-james-brennan", "1099b-orchard", force_form="other"))
+    e.ingest("James Brennan", e.doc("02-james-brennan", "1099int-lantern", "phone", force_form="other"))
     e.ingest("Rosa Delgado", e.doc("17-rosa-delgado", "w2-calderone", misread={"box4_ss_tax": "2,582.00"}))
     e.ingest("Rosa Delgado", e.doc("17-rosa-delgado", "1099nec-bayside"))
     w2s = [e.ingest("Priya and Arjun Chowdhury", e.doc("03-priya-and-arjun-chowdhury", "w2-eastview")),
@@ -339,7 +343,7 @@ def lesson_3(l, env):
         l.click(l.page.get_by_role("link", name="Review").first)
         l.page.wait_for_selector("tr.field.current")
     l.say("This is where the work happens. On the left is the picture of the page. On the right are the fields the app read. You compare them, field by field, and the form is yours only when you approve it.", open_doc)
-    l.say("First, check the name at the top. It says which form the app believes this is, and it must match the picture. The field list follows the printed form. Use Tab, or the arrow keys, to move down it. As you move, the box on the picture where that value was read is outlined, so your eyes go straight to the right place.",
+    l.say("First, check the name at the top. It says which form the app believes this is, and it must match the picture. The field list follows the printed form. Use Tab, or the arrow keys, to move down it. As you move, the app outlines the box on the picture where it thinks that value was read. Treat the outline as a guide only. It can be off, so always read the printed form itself.",
           lambda: [l.key("ArrowDown", 1.1) for _ in range(5)])
     l.say("The app does not decide that a form is right. It only points at what looks wrong. A field is flagged in two cases. The two readings of the page disagreed, or one of the built-in checks failed, for example a Social Security number that cannot exist, or tax that does not fit the wages.",
           lambda: l.page.wait_for_timeout(500))
@@ -376,10 +380,9 @@ def lesson_5(l, env):
           lambda: (l.page.locator("tr.field").first.focus(), l.key("n", 1.8)))
 
     def try_approve():
-        l.key("Enter", 0.5)
-        l.page.locator("tr.field").first.focus()
-        l.key("ArrowDown", 0.4)
         l.click(l.page.locator("#approve"))
+        l.page.wait_for_selector("#msg:not(:empty)")
+        l.point(l.page.locator("#msg"))
         l.page.wait_for_timeout(1200)
     l.say("Try to approve while a flagged field is still open, and the app refuses. It tells you how many are left. This is on purpose: a flagged field always gets a human decision first.", try_approve)
     l.say("Compare with the picture. The printed amount is the right one, and the reading was wrong. Press F, type the correct amount, and press Enter.",
@@ -393,12 +396,12 @@ def lesson_5(l, env):
 
 @lesson(6, "manual-entry", "A page the app cannot read")
 def lesson_6(l, env):
-    l.say("Not every page is a form the app reads. Open James Brennan. His third document says Needs manual entry.",
+    l.say("Not every page is a form the app reads. Open James Brennan. His second document says Needs manual entry.",
           lambda: (l.page.goto("/"), l.click(l.page.get_by_role("link", name="James Brennan")), l.page.wait_for_selector("table.list")))
-    l.say("This page is a brokerage sales statement, which the app does not read. It never invents values for a page it does not understand. Open it.", lambda: l.click(l.page.get_by_role("link", name="Review").nth(2)))
-    l.say("The page is shown with a list of forms. If it is a form the app can read, pick its type and the app builds an empty set of boxes for you. If it is something else, such as a cover letter, leave it and enter that data in your tax software as you always have.",
+    l.say("The app could not tell what this page is. A crumpled page or a poor photo can do that. It never invents values for a page it does not understand. Open it.", lambda: l.click(l.page.get_by_role("link", name="Review").nth(1)))
+    l.say("The page is shown with a list of forms. You can see this one is a 1099-INT, a form the app can read, so you pick its type and the app builds an empty set of boxes for you. If it is something else, such as a cover letter, leave it and enter that data in your tax software as you always have.",
           lambda: l.page.wait_for_timeout(500))
-    l.say("For the demonstration, pick Form 1099-INT, and press Enter by hand.",
+    l.say("Pick Form 1099-INT, and press Enter by hand.",
           lambda: (l.page.select_option("select[name=form_type]", "1099int"), l.click(l.page.get_by_role("button", name="Enter by hand")), l.page.wait_for_selector("tr.field.current")))
     l.say("The boxes are empty. Press F on a box, type what you read on the picture, and press Enter. Everything you type here is checked by the same rules, and approved the same way. Next lesson: checks across a client's whole set of documents.", lambda: l.page.wait_for_timeout(500))
 
@@ -423,11 +426,11 @@ def lesson_7(l, env):
 
 @lesson(8, "hand-off-to-tax-software", "Hand off to your tax software")
 def lesson_8(l, env):
-    def open_esther():
+    def open_chowdhury():
         l.page.goto("/")
         l.click(l.page.get_by_role("link", name="Priya and Arjun Chowdhury"))
         l.page.wait_for_selector("select[name=software]")
-    l.say("This app does not file anything. Your tax software still calculates and files the return. The app's last job is to hand you the approved values in the order your software asks for them. Open a client whose W-2s are approved: Priya and Arjun Chowdhury.", open_esther)
+    l.say("This app does not file anything. Your tax software still calculates and files the return. The app's last job is to hand you the approved values in the order your software asks for them. Open a client whose W-2s are approved: Priya and Arjun Chowdhury.", open_chowdhury)
     l.say("Under Hand off to the tax software, choose the software your firm uses, and press Open entry sheet. The screen orders for the common programs are built in.",
           lambda: (l.page.select_option("select[name=software]", "lacerte"), l.click(l.page.get_by_role("button", name="Open entry sheet")), l.page.wait_for_selector("table.sheet")))
     l.say("The entry sheet lists each approved field in the order of the screen in your tax software. Only approved fields with a value appear.", lambda: l.point(l.page.locator("table.sheet").first))
@@ -511,6 +514,35 @@ def narrate(env: Env, lessons, tts_python: str, voice: str, cache: Path) -> dict
     return paths
 
 
+def start_path(lesson: Lesson) -> str:
+    return "/setup" if lesson.number == 1 else "/unlock" if lesson.number == 10 else "/"
+
+
+def walk(env: Env) -> list[int]:
+    """Run every lesson's actions against the app in Chrome the way record() does, with no narration, captions or video and no waiting for
+    speech. The tests use it to learn that a screen change broke a lesson. Returns the lesson numbers that ran."""
+    from playwright.sync_api import sync_playwright
+
+    ran = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel="chrome", headless=True)
+        for lesson in build_lessons(env, dry=False):
+            kw = {"viewport": VIEW, "base_url": env.url}
+            if lesson.number > 1 and env.state_file.exists():
+                kw["storage_state"] = str(env.state_file)
+            ctx = browser.new_context(**kw)
+            ctx.set_default_timeout(20000)
+            lesson.page = ctx.new_page()
+            lesson.page.goto(start_path(lesson))
+            for _, action in lesson.steps:
+                if action:
+                    action()
+            ctx.close()
+            ran.append(lesson.number)
+        browser.close()
+    return ran
+
+
 def record(env: Env, lesson: Lesson, audio: dict[str, Path], out: Path, tmp: Path):
     from playwright.sync_api import sync_playwright
 
@@ -526,7 +558,7 @@ def record(env: Env, lesson: Lesson, audio: dict[str, Path], out: Path, tmp: Pat
         origin = time.time()
         page = ctx.new_page()
         lesson.page = page
-        page.goto("/" if lesson.number > 1 and lesson.number != 10 else "/setup" if lesson.number == 1 else "/unlock")
+        page.goto(start_path(lesson))
         title_text = lesson.texts[0]
         page.evaluate("t => { sessionStorage.setItem('tai-title', JSON.stringify(t)); showTitle(t); }", [f"Lesson {lesson.number}: {lesson.title}", lesson.subtitle])
         cues = []
@@ -571,17 +603,16 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--tts-python", required=True, help="a Python that can run tools/narrate_kokoro.py")
     ap.add_argument("--voice", default="af_heart")
-    ap.add_argument("--only", type=int, nargs="*")
     ap.add_argument("--cache", type=Path, help="where the model's answers are kept (default: inside the working folder)")
     ap.add_argument("--warm", action="store_true", help="only read every household document through the real model to fill the cache")
     ap.add_argument("--work", type=Path, help="working folder (default: a new temporary one)")
     a = ap.parse_args(argv)
     if not (PERSONAS / "01-maria-alvarez").exists():
-        sys.exit("Build the household documents first: python -m taxsim.packet --only 01 02 03 17 22")
+        sys.exit("Build the household documents first: python -m taxsim.packet --only 01 02 03 17")
     a.out.mkdir(parents=True, exist_ok=True)
     work = a.work or Path(tempfile.mkdtemp(prefix="tai-videos-"))
     work.mkdir(parents=True, exist_ok=True)
-    env = Env(work, a.cache or work / "model-cache")
+    env = Env(work, ReplayModel(a.cache or work / "model-cache"))
     try:
         if a.warm:
             env.vault.create(PASSPHRASE)
@@ -590,12 +621,9 @@ def main(argv=None) -> int:
             seed_others(env)
             print("model answers kept:", len(list(env.model.cache.glob("*.json"))))
             return 0
-        env.next_code = lambda: (time.sleep(max(0, 31 - time.time() % 30)) or pyotp.TOTP(env.secret).now())
         audio = narrate(env, build_lessons(env, dry=True), a.tts_python, a.voice, work / "audio")
         lessons = build_lessons(env, dry=False)
         for l in lessons:
-            if a.only and l.number not in a.only:
-                continue
             out = a.out / f"{l.number:02d}-{l.slug}.mp4"
             end = record(env, l, audio, out, work)
             print(f"{out.name}: {end:.0f} s", flush=True)

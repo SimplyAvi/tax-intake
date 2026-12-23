@@ -4,7 +4,7 @@
 
 ## The facts in one paragraph
 
-We lend a Mac to a small 1040 firm. A local AI model on that Mac reads the firm's clients' W-2s and 1099s; the preparer reviews every field and signs the return; the firm's own tax software calculates and files. Client data never leaves the Mac. We never access it. We visit to install, using made-up documents. Each week the firm may email us a counts report: whole numbers of documents, fields read, flagged, corrected and approved, counts by form type and box, and minutes per client without a name. The pilot is free, February 1 to April 15, 2027, and the Mac is erased or returned at the end. The firms are in New York; we are in [state].
+We lend a Mac to a small 1040 firm. A local AI model on that Mac reads the firm's clients' W-2s and 1099s; the preparer reviews every field and signs the return; the firm's own tax software calculates and files. Client data never leaves the Mac. We never access it. We visit to install, using made-up documents. Each week the firm may email us a counts report whose exact lines are listed under question 1 (pages, documents, fields read, flagged, corrected and approved, counts by form type and by box, manual-entry pages, failed files, sign-ins, exports, and minutes per client without a name). The pilot is free, February 1 to April 15, 2027, and the Mac is erased or returned at the end. The firms are in New York; we are in [state].
 
 ## The four questions we know we have
 
@@ -70,7 +70,7 @@ Section 6 of the agreement caps our liability at [$ amount] and excludes consequ
 6. **No tax advice.** Is the statement in the agreement and the pitch enough? Do the screens' words (flags such as "does not fit") cross into advice? Does Circular 230 apply to us or only to the firm?
 7. **FTC Safeguards Rule and the WISP addendum.** Is the addendum enough for the firm to say the pilot is covered by its program? Are we a "service provider" under 314.4(f) with no data access, and does the addendum's honest statement of gaps (no per-client delete, no automatic two-year disposal, unencrypted office-address HTTP) expose the firm or us?
 8. **State law.** The firms are in New York. Does New York's SHIELD Act, General Business Law 899-bb, or New York tax-preparer rules add duties on us or the firm? Does New York restrict disclosure of return information beyond the federal rules?
-9. **Marketing claims.** The pitch says a lab test on 48 made-up forms read every field correctly. Is that statement, with its caveat, safe under FTC Act section 5, or should it be dropped?
+9. **Marketing claims.** The pitch gives two lab results on made-up forms: all 363 fields right on 24 documents, and 98.12% of core fields right (1099 of 1120) with 2 invented values on 100 held-out documents, which is below our own 99.5% bar. Is stating both, with the caveat that no real client was used, safe under FTC Act section 5, or should the accuracy paragraph be dropped or reworded?
 10. **Open-source licenses.** The model (qwen3.8, Apache 2.0) and the Python packages we ship: do we need notices in the package, and is lending the Box with them a distribution?
 11. **Recording and training videos.** The videos use made-up people only. Do we need anything else before the firms view them, and should the firm sign a training log?
 12. **Entity and signatures.** Which entity signs for us, and does it need a business license or a registration to lend equipment and software in the firm's state?

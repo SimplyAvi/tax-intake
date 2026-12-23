@@ -1,4 +1,4 @@
-# Outreach email (the captain sends it)
+# Outreach email (the project's sender sends it)
 
 > **DRAFT FOR ATTORNEY REVIEW** before first use. Send each firm its own copy by hand; do not attach client or firm data of any kind.
 
@@ -10,7 +10,7 @@ I am building a small tool that reads clients' W-2s and 1099s on a Mac in your o
 
 I am looking for two or three 1040 firms to try it free from February 1 to April 15, 2027. We lend the Mac, set it up with made-up test documents, and ask only for a weekly counts report with no names, numbers or amounts that you read before you send it.
 
-Would a 20-minute call this month work? I can send a one-page overview, the pilot agreement and the security addendum beforehand so your own advisor can read them.
+Would a 20-minute call this month work? I can send a short overview, the pilot agreement and the security addendum beforehand so your own advisor can read them.
 
 Thank you,
 [Name]
