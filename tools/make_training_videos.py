@@ -253,7 +253,7 @@ def lesson(number, slug, title):
 
 
 def maria_doc(env):
-    """Maria's W-2 as a clean scan (on a phone photo the app's outline can land on the wrong box, which would teach the wrong thing). Both readings add a stray full stop to the employer name (a mistake nothing flags), and the second reading
+    """Maria's W-2 as a clean scan (the app's outline is only a guide and can sit on the wrong box on any page, worst on a phone photo; the lessons say so). Both readings add a stray full stop to the employer name (a mistake nothing flags), and the second reading
     gets box 2 differently (a flagged field)."""
     return env.doc("01-maria-alvarez", "w2-agency", "clean", misread={"employer_name": "Bronx Riverside Home Care Agency Inc.."}, differ={"box2_federal_withheld": "310.00"})
 

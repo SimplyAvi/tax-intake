@@ -1,4 +1,4 @@
-"""The ten training lessons keep working against the app (review finding no-end-to-end-test-of-lessons: a screen change that broke a lesson went
+"""The ten training lessons keep working against the app (a screen change that broke a lesson would go
 unnoticed until the next recording).
 
 The lessons' own actions run in headless Chrome against the real app and a real encrypted database, with no narration, captions or video. The
@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+pytest.importorskip("playwright.sync_api")
+CHROME = Path("/Applications/Google Chrome.app")
 ROOT = Path(__file__).resolve().parents[2]
 ANSWERS = Path(__file__).parent / "lesson_model_answers"
 
@@ -24,6 +26,7 @@ def tool():
     return mod
 
 
+@pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
 def test_every_lesson_runs_against_the_app_and_leaves_its_work_in_the_database(tool, tmp_path):
     personas = tmp_path / "personas"
     subprocess.run([sys.executable, "-m", "taxsim.packet", "--only", "01", "02", "03", "17", "--out", str(personas)], cwd=ROOT, check=True, capture_output=True)
