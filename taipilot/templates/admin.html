@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}People{% endblock %}{% block main %}
 <h1>People</h1>
-<div class="intro"><strong>Who can sign in, and what each person can do</strong>Each person has one role. Preparers and reviewers see only the clients you give them. As office administrator you add people and choose their clients, but you never see a client's documents.
+<div class="intro"><strong>Who can sign in, and what each person can do</strong>Each person has one role. Preparers and reviewers see only the clients you give them. As office administrator you add people and choose their clients, but you never see a client's documents. This separation is checked by the audit log, not prevented: you choose new accounts' passwords and clients, so the auditor reviews the log's account and assignment entries (add_account, assign_client, change_role).
 <details><summary>What each role can do</summary><ul>{% for r in roles.ROLES %}<li><strong>{{ roles.LABELS[r] }}:</strong> {{ roles.BLURBS[r] }}</li>{% endfor %}</ul></details></div>
 {% if profile_error %}<p class="error" role="alert">{{ profile_error }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}

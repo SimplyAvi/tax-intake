@@ -108,5 +108,5 @@ else
 fi
 
 say "Done"
-echo "Open  $OPEN  (or http://127.0.0.1:$PORT/) to create the database and the first preparer."
+echo "Open  $OPEN  (or http://127.0.0.1:$PORT/) to create the database and the office administrator."
 echo "The page is served to this Mac only. See INSTALL.md to allow one office address."

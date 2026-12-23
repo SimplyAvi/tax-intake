@@ -11,7 +11,7 @@
 | Item | Entry |
 |---|---|
 | Qualified Individual, 16 CFR 314.4(a) | [Firm names one person: name, role, phone]. The Firm keeps this role. Provider does not take it. |
-| Box administrator | [Firm names the same or another person]. The administrator account creates and turns off accounts, sets each account's role and assigns clients; it cannot open client documents. |
+| Box administrator | [Firm names the same or another person]. The administrator account creates and turns off accounts, sets each account's role and assigns clients; it cannot open client documents with its own account. Because it also creates accounts, chooses their passwords and assigns clients, that limit rests on the audit log: the auditor reviews the account, role and assignment entries (`add_account`, `change_role`, `assign_client`, `sign_in`). |
 | Provider contact for the pilot | [name, email, phone]. Provider hears about problems the Firm chooses to describe; it never needs client data to help. |
 | Firm owner or senior officer, 314.4(i) | [name]. Receives the Qualified Individual's written annual report. |
 

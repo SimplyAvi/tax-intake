@@ -26,7 +26,8 @@
 <td class="why">{% for f in r.flag_list %}<span class="flag {{ f.level }}">{{ f.msg }}{% if f.kind == "printed" and d.status == "review" %} <button type="button" class="useprinted">Use the printed text</button>{% endif %}</span>{% endfor %}<span class="ok" {% if r.needs or not r.flag_list %}hidden{% endif %}>confirmed</span></td></tr>{% endfor %}
 </tbody></table></div></div>
 <div class="actions"><span id="msg" role="status" aria-live="polite"></span>
-{% if d.status == "approved" %}<form method="post" action="/doc/{{ d.id }}/reopen"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Reopen for changes</button></form>
+{% if d.status == "approved" and user.role != "reviewer" %}<span class="muted">A reviewer can reopen this form.</span>
+{% elif d.status == "approved" %}<form method="post" action="/doc/{{ d.id }}/reopen"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Reopen for changes</button></form>
 {% elif user.role == "reviewer" %}<button id="approve" class="primary">Approve this form</button>
 {% else %}<span class="muted">Check and confirm the fields. A reviewer approves this form.</span>{% endif %}</div>
 {% endif %}

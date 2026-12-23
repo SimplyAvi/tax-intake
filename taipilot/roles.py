@@ -2,7 +2,7 @@
 
 admin     runs the office: accounts, roles, client assignment, settings. Sees no client content (no documents, fields, images or hand-off sheets).
 preparer  reads, corrects and hands off the documents of assigned clients.
-reviewer  does what a preparer does for assigned clients and is the only role that approves or reopens a document, so no one approves their own work alone.
+reviewer  does what a preparer does for assigned clients and is the only role that approves or reopens a document.
 auditor   reads the audit log and the chain check. Sees no client content and the log withholds field values.
 """
 from __future__ import annotations

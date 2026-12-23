@@ -315,7 +315,8 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
                 return bad("Choose a client or type a new client name.")
             existing = v.one("SELECT id FROM clients WHERE name=?", (name,))
             if existing and not v.one("SELECT 1 FROM assignments WHERE preparer_id=? AND client_id=?", (s.preparer_id, existing["id"])):
-                return bad("Choose another client name.", 409)
+                deny(request, 409, "")
+                return bad("A client with that name exists. Ask the office administrator to assign it to you.", 409)
             if existing:
                 cid = existing["id"]
             else:
@@ -639,6 +640,14 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         v.audit(request.state.session.username, "new_one_time_code_key", new=row["username"])
         return page(request, "enroll.html", username=row["username"], secret=secret, qr=auth.qr_svg(auth.provisioning_uri(row["username"], secret)))
 
+    def audit_new(a) -> str | None:
+        """Entries on the log page never carry typed values or an uploaded file's name (scan names often hold the client's name)."""
+        if a["path"]:
+            return None
+        if a["action"] == "upload" and a["new"] and " (" in a["new"]:
+            return "(" + a["new"].rsplit(" (", 1)[1]
+        return a["new"]
+
     @app.get("/audit")
     def audit_log(request: Request, user: str = "", action: str = "", client: str = ""):
         """The log with field values withheld: an entry that names a field says which box changed and by whom, never what was typed in it."""
@@ -652,7 +661,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
                 where.append(f"{col}=?")
                 args.append(val)
         rows = v.q(f"SELECT * FROM audit {'WHERE ' + ' AND '.join(where) if where else ''} ORDER BY id DESC LIMIT 200", tuple(args))
-        shown = [{**dict(a), "old": None if a["path"] else a["old"], "new": None if a["path"] else a["new"], "withheld": bool(a["path"] and (a["old"] or a["new"]))} for a in rows]
+        shown = [{**dict(a), "old": None if a["path"] else a["old"], "new": audit_new(a), "withheld": bool(a["path"] and (a["old"] or a["new"]))} for a in rows]
         users = [r["preparer"] for r in v.q("SELECT DISTINCT preparer FROM audit ORDER BY preparer")]
         actions = [r["action"] for r in v.q("SELECT DISTINCT action FROM audit ORDER BY action")]
         return page(request, "audit.html", audit=shown, intact=v.audit_intact(), users=users, actions=actions, user_f=user, action_f=action, client_f=client)

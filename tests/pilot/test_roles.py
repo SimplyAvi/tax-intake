@@ -90,7 +90,9 @@ def test_a_preparer_uploads_only_into_their_own_clients_and_a_new_client_becomes
     def upload(**form):
         return pat.post("/upload", files=[("files", ("scan.png", o["png"], "image/png"))], data=form, headers={"x-csrf": csrf_of(pat)})
     assert upload(client_id=str(o["client"]["Sam Other"])).status_code == 404
-    assert upload(new_client="Sam Other").status_code == 409  # the name is taken by a client that is not theirs; no hint it exists
+    taken = upload(new_client="Sam Other")  # the name belongs to a client that is not theirs: refused and audited, not split into a near-duplicate
+    assert taken.status_code == 409 and "Ask the office administrator" in taken.json()["error"]
+    assert audit(v, "access_denied")[-1]["preparer"] == "pat"
     assert upload().status_code == 400
     ok = upload(new_client="Lee New")
     assert ok.status_code == 200
@@ -265,3 +267,16 @@ def test_long_lists_of_clients_people_and_log_entries_can_be_searched_and_filter
     rows = re.findall(r"<tr><td class=\"ts\"[^>]*>\d+</td><td>(\w+)</td><td>(\w+)</td><td>([^<]*)</td>", admin.get(f"/audit?client={mine}").text)
     assert rows and {client for *_, client in rows} == {f"#{mine}"}
     assert ("riley", "read_fields", f"#{mine}") in rows
+
+
+def test_the_log_page_hides_an_uploaded_file_name_and_a_preparer_is_not_offered_a_reopen_they_cannot_use(office):
+    o, v = office, office["v"]
+    mine, did = o["client"]["Pat Example"], o["doc"]["Pat Example"]
+    review.approve_doc(v, "riley", did)
+    assert "w2-0.png" in v.one("SELECT new FROM audit WHERE action='upload' AND client_id=?", (mine,))["new"]
+    log = o["admin"].get("/audit").text
+    assert "w2-0.png" not in log and "(1 pages, upload)" in log
+    pat = session_as(o["app"], "pat", "preparer", mine)
+    assert "Reopen for changes" not in pat.get(f"/doc/{did}").text and "A reviewer can reopen this form" in pat.get(f"/doc/{did}").text
+    riley = session_as(o["app"], "riley2", "reviewer", mine)
+    assert "Reopen for changes" in riley.get(f"/doc/{did}").text
