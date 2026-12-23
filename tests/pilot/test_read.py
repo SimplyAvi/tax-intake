@@ -11,7 +11,7 @@ import time
 import pytest
 from PIL import Image
 
-from conftest import PASSPHRASE, load_document
+from conftest import PASSPHRASE, assign, load_document
 from model_stub import ScriptedModel
 from taipilot import config, forms, ollama, pipeline, review
 
@@ -113,13 +113,14 @@ def test_a_figure_read_from_another_box_is_flagged_with_the_printed_text_and_the
 
 
 @needs_text_reader
-def test_the_review_page_says_not_found_with_an_open_original_link_and_offers_the_printed_text(app, signed_in, settings, synthetic):
+def test_the_review_page_says_not_found_with_an_open_original_link_and_offers_the_printed_text(app, reviewer_in, settings, synthetic):
     """Intent: TAI-21: a value not found is drawn with no outline and says so in its row with Open original."""
     w2 = synthetic("w2")
     t = w2["truth"]
     model = ScriptedModel([{"form": "w2", "truth": {**t, "control_number": "ZZ-9999-NOT-PRINTED", "box2_federal_withheld": t["box1_wages"]}}])
     did = load_document(app.state.vault, settings, model, w2)
-    html = signed_in.get(f"/doc/{did}").text
+    assign(app, "riley", app.state.vault.one("SELECT client_id FROM docs WHERE id=?", (did,))["client_id"])
+    html = reviewer_in.get(f"/doc/{did}").text
     pid = app.state.vault.one("SELECT id FROM pages")["id"]
     ctl = html[html.index('data-path="control_number"'):]
     ctl = ctl[:ctl.index("</tr>")]
