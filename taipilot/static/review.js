@@ -29,7 +29,7 @@
     if (!b || !box) return null;
     const o = document.createElement('div'); o.className = `outline ${kind}`;
     o.style.left = b[0] / 10 + '%'; o.style.top = b[1] / 10 + '%'; o.style.width = (b[2] - b[0]) / 10 + '%'; o.style.height = (b[3] - b[1]) / 10 + '%';
-    const t = document.createElement('span'); t.className = 'otag'; t.textContent = text; if (b[1] < 60) t.classList.add('below');
+    const t = document.createElement('span'); t.className = 'otag'; t.textContent = text; if (b[1] < 60 || kind !== 'now') t.classList.add('below'); if (b[0] > 600) t.classList.add('right');  // other boxes' tags sit under their outline, away from the current value's tag; right-hand boxes grow leftwards, inside the page
     o.appendChild(t); box.appendChild(o);
     return o;
   }
