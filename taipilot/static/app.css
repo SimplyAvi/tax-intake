@@ -61,7 +61,7 @@ table.list{width:100%;border-collapse:collapse}.list th,.list td{padding:9px 8px
 .fline{display:flex;gap:10px;align-items:baseline}.flabel{flex:1;color:var(--muted);font-size:13.5px}.val{border:0;background:transparent;padding:3px 4px;width:44%;text-align:right;font-size:14.5px;color:var(--fg);margin:0;overflow:hidden;text-overflow:ellipsis}.val:not([readonly]){background:var(--card);border:1px solid var(--accent);text-align:left}
 .mark{width:18px;text-align:center;font-weight:700;color:var(--ok)}.field.open .mark{color:var(--warn)}
 .fmeta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:3px;font-size:13px}.matchnote{color:var(--muted)}.nofound{color:var(--warn)}
-.source{border:1px solid var(--line);background:var(--accentbg);color:var(--accent);border-radius:7px;padding:1px 9px;font-size:12.5px;text-decoration:none}.source:hover{background:var(--card)!important}
+.source{border:1px solid var(--line);background:var(--accentbg);color:var(--accent);border-radius:7px;padding:1px 9px;font-size:12.5px;text-decoration:none}.source:hover{background:var(--card)!important}.source{text-align:left}.source .nb{white-space:nowrap}
 .linkish{border:0;background:none;color:var(--accent);padding:0 4px;margin-left:auto;font-size:13px}
 .flag{margin:6px 0 0;font-size:13px;padding:6px 10px;border-radius:7px}.flag.warn{background:var(--warnbg);color:var(--warn)}.flag.error{background:var(--errbg);color:var(--err)}
 .decide{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.decide button{padding:4px 12px;font-size:13.5px}.decide .useprinted{background:var(--okbg);color:var(--ok);border-color:transparent}
