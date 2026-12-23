@@ -76,12 +76,13 @@
   }
   async function confirm() {
     if (!await act('confirm', rows[cur])) return;
+    if (editing) return;  // a Correct opened while the save was in flight owns the current row; moving on would send its text to the next value
     const n = nextOpen(cur);
     if (n >= 0) { go(n); say(`${remaining()} flagged field(s) left`); } else { rows[cur].focus(); say(approver ? 'All flagged fields confirmed. Press Enter to approve the form.' : 'All flagged fields confirmed. A reviewer approves this form.'); }
   }
   async function settled(action, row, text) {
     if (await act(action, row)) say(text);
-    rows[cur].focus();
+    if (!editing) rows[cur].focus();
   }
   async function approve() {
     try { await post('approve'); } catch (e) { return say(e.message, true); }
@@ -89,13 +90,15 @@
   }
   function edit(row) {
     cur = rows.indexOf(row); rows.forEach(r => r.classList.remove('current')); row.classList.add('current'); outline(row);
-    const inp = row.querySelector('.val'); inp.dataset.stored = inp.value; editing = inp; inp.readOnly = false; inp.focus(); inp.select();
+    const inp = row.querySelector('.val'); inp.dataset.stored = inp.value; inp.dataset.path = row.dataset.path; editing = inp; inp.readOnly = false; inp.focus(); inp.select();
   }
   async function endEdit(save) {
-    const inp = editing; editing = null; inp.readOnly = true;
-    if (!save) { inp.value = inp.dataset.stored; rows[cur].focus(); return; }
-    try { apply((await post('field', {action: 'correct', path: rows[cur].dataset.path, value: inp.value})).fields); say('Saved the correction.'); } catch (e) { inp.value = inp.dataset.stored; say(e.message, true); }
-    rows[cur].focus();
+    // The edited row is named by its path: the current row may have moved since the edit opened, and a save reply rebuilds rows.
+    const inp = editing, path = inp.dataset.path; editing = null; inp.readOnly = true;
+    const back = () => { const r = byPath(path); if (r) { cur = rows.indexOf(r); r.focus(); } };
+    if (!save) { inp.value = inp.dataset.stored; back(); return; }
+    try { apply((await post('field', {action: 'correct', path, value: inp.value})).fields); say('Saved the correction.'); } catch (e) { inp.value = inp.dataset.stored; say(e.message, true); }
+    if (!editing) back();
   }
 
   fieldsBox.addEventListener('focusin', e => {

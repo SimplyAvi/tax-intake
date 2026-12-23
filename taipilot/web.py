@@ -133,7 +133,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
     def model_strip(request) -> dict:
         """What the local-model strip says: the model's name, and the page being read now. A page of a client the person is not assigned is counted, never named."""
         s = request.state.session
-        now = v.one("""SELECT f.id, f.name, f.client_id, c.name client, (SELECT count(*) FROM pages p WHERE p.file_id=f.id) pages,
+        now = v.one("""SELECT c.name client, (SELECT count(*) FROM pages p WHERE p.file_id=f.id) pages,
             EXISTS(SELECT 1 FROM assignments a WHERE a.preparer_id=? AND a.client_id=f.client_id) mine
             FROM files f JOIN clients c ON c.id=f.client_id WHERE f.status='working' ORDER BY f.id LIMIT 1""", (s.preparer_id,))
         waiting = v.one("SELECT count(*) n FROM files WHERE status IN ('queued','working')")["n"]
@@ -358,7 +358,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         if (r := gate(request)) or (r := client_access(request, cid)):
             return r
         c = v.one("SELECT * FROM clients WHERE id=?", (cid,))
-        docs = [dict(d) for d in v.q("""SELECT d.*, f.name file_name, f.created received,
+        docs = [dict(d) for d in v.q("""SELECT d.*, f.name file_name,
             (SELECT count(*) FROM fields x WHERE x.doc_id=d.id AND x.flags!='[]' AND x.approved=0) flagged FROM docs d JOIN files f ON f.id=d.file_id
             WHERE d.client_id=? ORDER BY d.id""", (cid,))]
         for d in docs:

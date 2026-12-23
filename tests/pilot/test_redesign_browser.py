@@ -269,3 +269,41 @@ def test_a_reviewer_uses_the_other_reading_follows_a_check_to_its_boxes_hands_of
         page.click("button.primary")
         page.wait_for_url("**/login")
         browser.close()
+
+
+def test_a_correct_opened_while_a_keep_is_still_saving_is_saved_into_its_own_value(settings, synthetic):
+    """Intent: review finding on 41b0175, a slow Keep reply moved the current row to the next flagged value, so the Enter that ended a Correct saved its text there."""
+    w2 = synthetic("w2")
+    model = ScriptedModel([{"form": "w2", "truth": w2["truth"], "b_changes": {"box1_wages": "1.00", "box2_federal_withheld": "9.99"}}])
+    server, app = serve(settings, model)
+    try:
+        with playwright.sync_playwright() as p:
+            browser, page = browser_page(p, server)
+            set_up_office(page)
+            sign_in(page, "riley", add_account(app, "riley", "reviewer"))
+            page.wait_for_selector("#drop")
+            drop_and_wait_for_review(page, app, w2["path"])
+            page.goto("/doc/1")
+            page.wait_for_selector(".field.current")
+            held = []
+            page.route("**/doc/1/field", lambda route: held.append(route) if "confirm" in (route.request.post_data or "") else route.continue_())
+            first = page.locator(".field[data-needs='1']").first
+            first.locator("button.keep").click()
+            page.locator(".field[data-path=employer_name] button.correct").first.click()
+            page.keyboard.type("Typed While Saving")
+            while not held:
+                page.wait_for_timeout(50)
+            held.pop().continue_()
+            page.wait_for_function("() => document.querySelectorAll(\".field[data-needs='1']\").length === 1")
+            page.keyboard.press("Enter")
+            expect(page.locator("#msg")).to_contain_text("Saved the correction")
+            assert v_value(app, "employer_name") == "Typed While Saving"
+            assert app.state.vault.one("SELECT corrected FROM fields WHERE path='box2_federal_withheld'")["corrected"] == 0
+            browser.close()
+    finally:
+        stop(server, app, model)
+
+
+def v_value(app, path):
+    r = app.state.vault.one("SELECT * FROM fields WHERE path=?", (path,))
+    return review.effective(r)

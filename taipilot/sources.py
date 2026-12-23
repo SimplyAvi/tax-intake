@@ -1,8 +1,6 @@
 """Where a check looked: the boxes a finding concerns, so the review page can outline them and the client page can show them together."""
 from __future__ import annotations
 
-import json
-
 from .pipeline import data_of
 
 # For a finding on one box, the other boxes whose numbers its rule uses (the rule is in checks.py).
