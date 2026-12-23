@@ -102,16 +102,19 @@ def test_a_firms_own_screen_order_is_read_from_its_data_folder_and_survives_a_re
 
 
 def test_a_broken_profiles_file_keeps_the_shipped_orders_and_the_problem_is_shown_on_the_handoff_page(settings):
+    """Bug fixed in "tolerate a bad profiles file": a typo in the firm's profiles.json stopped the app."""
     from taipilot.web import create_app
     settings.home.mkdir(parents=True, exist_ok=True)
     try:
-        for text, why in (('{"ultratax": {"first": {"w2": ["box1_wages"]},}', "Expecting"), ('{"ultratax": {"first": ["box1_wages"]}}', "must be an object"),
+        # Python 3.13 reworded the JSON decoder's reasons (a trailing comma no longer reads "Expecting property name"); the position it reports,
+        # which tells the firm where the typo is, is worded the same on every version the app supports.
+        for text, why in (('{"ultratax": {"first": {"w2": ["box1_wages"]},}', "line 1 column"), ('{"ultratax": {"first": ["box1_wages"]}}', "must be an object"),
                           ('{"ultratax": {"first": {"w2": "box1_wages"}}}', "must be a list")):
             (settings.home / "profiles.json").write_text(text)
             app = create_app(settings, filevault_check=lambda: True, start_worker=False)
             assert handoff.PROFILES_ERROR["msg"] and why in handoff.PROFILES_ERROR["msg"] and "built-in screen orders" in handoff.PROFILES_ERROR["msg"]
             assert handoff.screen_order("ultratax", "w2", ["box1_wages", "employer_ein"])[0] == "employer_ein"
-            if why == "Expecting":
+            if why == "line 1 column":
                 from conftest import local, setup_firm, sign_in
                 c = local(app)
                 sign_in(c, setup_firm(c))
