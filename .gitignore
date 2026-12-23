@@ -8,3 +8,4 @@ adapters/
 assets/
 *.egg-info/
 build/
+dist/

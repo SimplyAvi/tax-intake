@@ -1,14 +1,18 @@
 {% extends "base.html" %}{% block title %}Clients{% endblock %}{% block main %}
-<h1>Clients</h1>
+<h1>Your clients</h1>
+<div class="intro"><strong>Add documents, then review them</strong>You see only the clients assigned to you. Drop a document, or type a new client name to start one, then open the client to check what was read. {% if user.role == "reviewer" %}As a reviewer you approve the forms.{% else %}A reviewer approves your forms once you have checked them.{% endif %}</div>
 {% if error %}<p class="error" role="alert">Reading stopped: {{ error }}</p>{% endif %}
 <section class="card"><h2>Add documents</h2>
 <div id="drop" class="drop" tabindex="0">Drop PDF, JPG, PNG or HEIC files here, or <label class="linklike">choose files<input id="pick" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.heif" hidden></label></div>
 <div class="row"><label>For client
 <select id="client"><option value="">New client (type a name)</option>{% for c in clients %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
 <label>New client name<input id="newclient"></label></div>
-<p class="muted">The watched folder is <code>{{ watch }}</code>. A folder named for a client inside it files its documents to that client; loose files go to Unassigned. Files are removed from the folder once stored.</p>
+<p class="muted">The watched folder is <code>{{ watch }}</code>. A folder named for a client inside it files its documents to that client; loose files go to Unassigned. A client made this way waits for the office administrator to assign it to someone. Files are removed from the folder once stored.</p>
 <ul id="notes" class="notes" aria-live="polite"></ul></section>
+{% if total > 5 or q %}<form method="get" action="/" class="row search"><label>Find a client<input type="search" name="q" value="{{ q }}" placeholder="Name or last name" autofocus></label>
+<label>Order<select name="sort" class="auto"><option value="">First name</option><option value="last" {{ "selected" if sort == "last" else "" }}>Last name</option></select></label><button>Search</button>{% if q or sort %}<a href="/">Clear</a>{% endif %}</form>
+<p class="muted">{{ clients|length }} of {{ total }} clients.</p>{% endif %}
 <section class="card"><table class="list"><thead><tr><th>Client</th><th>Documents</th><th>To review</th><th>Reading</th></tr></thead><tbody>
 {% for c in clients %}<tr><td><a href="/client/{{ c.id }}">{{ c.name }}</a></td><td>{{ c.docs }}</td><td>{{ c.open_docs }}</td><td>{{ c.queued or "" }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">No clients yet. Drop a document above.</td></tr>{% endfor %}</tbody></table></section>
+{% else %}<tr><td colspan="4" class="muted">{% if q %}No client matches "{{ q }}".{% else %}No clients are assigned to you yet.{% endif %} Add a document for a new client above, or ask the office administrator to assign you one.</td></tr>{% endfor %}</tbody></table></section>
 {% endblock %}{% block scripts %}<script src="/static/upload.js"></script>{% endblock %}

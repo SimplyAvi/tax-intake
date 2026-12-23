@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Tax Intake{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head><body class="gate">
+<div class="gate-grid">
+<aside class="gate-side">
+<a class="brand" href="/">Tax Intake</a>
+<h2>Client tax documents, read for you and checked by you</h2>
+<ol class="gate-how">
+<li><strong>Add</strong> a photo, scan or file of a W-2 or 1099. The app reads every box.</li>
+<li><strong>Check</strong> each value beside the page it came from, with its box outlined.</li>
+<li><strong>Approve</strong> and hand the numbers to your tax software.</li>
+</ol>
+<p class="gate-fine">Everything stays on this computer, encrypted. Each person signs in with their own account and sees only what their role allows.</p>
+</aside>
+<main class="gate-main">
+<ol class="gate-steps" aria-label="Where you are">{% block steps %}{% endblock %}</ol>
+{% block main %}{% endblock %}
+</main></div>
+<script src="/static/auth.js"></script>
+</body></html>

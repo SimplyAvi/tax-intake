@@ -1,5 +1,5 @@
 (() => {
-  const me = document.currentScript, doc = me.dataset.doc, approved = me.dataset.status === 'approved';
+  const me = document.currentScript, doc = me.dataset.doc, approved = me.dataset.status === 'approved', approver = me.dataset.approver === '1';
   const csrf = document.querySelector('meta[name=csrf]').content;
   const rows = [...document.querySelectorAll('tr.field')], msg = document.getElementById('msg');
   let cur = 0, editing = null;
@@ -53,7 +53,7 @@
   async function confirm() {
     try { apply((await post('field', {action: 'confirm', path: rows[cur].dataset.path})).fields); } catch (e) { return say(e.message, true); }
     const n = nextOpen(cur);
-    if (n >= 0) { go(n); say(`${remaining()} flagged field(s) left`); } else say('All flagged fields confirmed. Press Enter to approve the form.');
+    if (n >= 0) { go(n); say(`${remaining()} flagged field(s) left`); } else say(approver ? 'All flagged fields confirmed. Press Enter to approve the form.' : 'All flagged fields confirmed. A reviewer approves this form.');
   }
   async function approve() {
     try { await post('approve'); } catch (e) { return say(e.message, true); }
@@ -84,10 +84,14 @@
       e.preventDefault();
       if (needs(rows[cur])) confirm();
       else if (remaining()) { say(`${remaining()} flagged field(s) must be confirmed first. Press N.`, true); go(nextOpen(cur)); }
-      else approve();
+      else if (approver) approve();
+      else say('A reviewer approves this form.');
     }
   });
   document.getElementById('fields').addEventListener('click', e => { const b = e.target.closest('button.useprinted'); if (b) usePrinted(b.closest('tr.field')); });
   const btn = document.getElementById('approve'); if (btn) btn.addEventListener('click', approve);
-  if (rows.length) { const first = nextOpen(-1); go(first >= 0 ? first : 0); }
+  // The hand-off sheet links each number here as ?field=<path>: open on that box, outlined on the page image.
+  const wanted = rows.findIndex(r => r.dataset.path === new URLSearchParams(location.search).get('field'));
+  if (wanted >= 0) go(wanted);
+  else if (rows.length) { const first = nextOpen(-1); go(first >= 0 ? first : 0); }
 })();

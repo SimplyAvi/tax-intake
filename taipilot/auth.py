@@ -1,4 +1,4 @@
-"""Preparer sign-in: password plus a one-time code, sessions held in memory, idle expiry."""
+"""Account sign-in: password plus a one-time code, sessions held in memory, idle expiry."""
 from __future__ import annotations
 
 import io
@@ -11,6 +11,7 @@ import segno
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
+from . import roles
 from .vault import Vault
 
 MAX_FAILED = 5
@@ -29,21 +30,27 @@ class AuthError(Exception):
 class Session:
     preparer_id: int
     username: str
-    is_admin: bool
+    role: str
     csrf: str
     last_seen: float
 
+    @property
+    def is_admin(self) -> bool:
+        return self.role == roles.ADMIN
 
-def add_preparer(vault: Vault, username: str, password: str, is_admin=False) -> str:
-    """Create a preparer and return the one-time-code secret to enroll in an authenticator app."""
+
+def add_preparer(vault: Vault, username: str, password: str, role: str = roles.PREPARER) -> str:
+    """Create an account with a role and return the one-time-code secret to enroll in an authenticator app."""
     username = username.strip()
+    if role not in roles.ROLES:
+        raise AuthError("that role does not exist")
     if not username or len(password) < MIN_PASSWORD:
         raise AuthError(f"a user name and a password of at least {MIN_PASSWORD} characters are required")
     if vault.one("SELECT 1 FROM preparers WHERE username=?", (username,)):
         raise AuthError("that user name is taken")
     secret = pyotp.random_base32()
-    vault.x("INSERT INTO preparers(username,pw_hash,totp_secret,is_admin,created) VALUES(?,?,?,?,?)",
-            (username, _ph.hash(password), secret, int(is_admin), time.time()))
+    vault.x("INSERT INTO preparers(username,pw_hash,totp_secret,role,created) VALUES(?,?,?,?,?)",
+            (username, _ph.hash(password), secret, role, time.time()))
     return secret
 
 
@@ -90,7 +97,7 @@ class Sessions:
         self.v.x("UPDATE preparers SET failed=0, totp_confirmed=1 WHERE id=?", (row["id"],))
         self.v.audit(row["username"], "sign_in")
         token = secrets.token_urlsafe(32)
-        self._s[token] = Session(row["id"], row["username"], bool(row["is_admin"]), secrets.token_urlsafe(24), self.clock())
+        self._s[token] = Session(row["id"], row["username"], row["role"], secrets.token_urlsafe(24), self.clock())
         return token
 
     @staticmethod

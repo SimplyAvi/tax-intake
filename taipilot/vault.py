@@ -15,8 +15,10 @@ from .config import Settings
 
 SCHEMA = """
 CREATE TABLE preparers(id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, pw_hash TEXT NOT NULL, totp_secret TEXT NOT NULL,
-  totp_confirmed INTEGER NOT NULL DEFAULT 0, last_totp_step INTEGER NOT NULL DEFAULT 0, is_admin INTEGER NOT NULL DEFAULT 0,
+  totp_confirmed INTEGER NOT NULL DEFAULT 0, last_totp_step INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL DEFAULT 'preparer',
   active INTEGER NOT NULL DEFAULT 1, failed INTEGER NOT NULL DEFAULT 0, locked_until REAL NOT NULL DEFAULT 0, created REAL NOT NULL);
+CREATE TABLE assignments(preparer_id INTEGER NOT NULL REFERENCES preparers(id), client_id INTEGER NOT NULL REFERENCES clients(id),
+  PRIMARY KEY(preparer_id, client_id));
 CREATE TABLE clients(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, expected TEXT NOT NULL DEFAULT '{}', created REAL NOT NULL);
 CREATE TABLE files(id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL REFERENCES clients(id), name TEXT NOT NULL, kind TEXT NOT NULL,
   sha256 TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued', error TEXT, source TEXT NOT NULL, created REAL NOT NULL);
@@ -70,15 +72,26 @@ class Vault:
         except sqlcipher3.DatabaseError:
             conn.close()
             raise WrongPassphrase("that passphrase does not open this database") from None
+        self._migrate(conn)
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
 
     @staticmethod
     def _migrate(conn) -> None:
+        """A database made before roles existed has is_admin and no role or assignments; its administrators keep administering and its other
+        accounts become preparers with no clients until an administrator assigns some."""
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(preparers)")}
+        if not cols:
+            return  # a new database: create() writes the current schema
         have = {r["name"] for r in conn.execute("PRAGMA table_info(fields)")}
         for col, typ in (("page", "INTEGER"), ("match", "TEXT"), ("printed", "TEXT")):  # a database made before outlines came from the printed text
             if col not in have:
                 conn.execute(f"ALTER TABLE fields ADD COLUMN {col} {typ}")
+        if "role" not in cols:
+            conn.execute("ALTER TABLE preparers ADD COLUMN role TEXT NOT NULL DEFAULT 'preparer'")
+            conn.execute("UPDATE preparers SET role='admin' WHERE is_admin=1")
+        conn.execute("CREATE TABLE IF NOT EXISTS assignments(preparer_id INTEGER NOT NULL REFERENCES preparers(id), "
+                     "client_id INTEGER NOT NULL REFERENCES clients(id), PRIMARY KEY(preparer_id, client_id))")
 
     def create(self, passphrase: str) -> None:
         if self.exists:

@@ -10,7 +10,7 @@ from pathlib import Path
 import pyotp
 import pytest
 
-from conftest import LiveServer, PASSPHRASE, PASSWORD, misread_as_1099int
+from conftest import LiveServer, PASSPHRASE, PASSWORD, add_account, misread_as_1099int
 from model_stub import ScriptedModel
 from taipilot import review
 from taipilot.web import create_app
@@ -30,6 +30,7 @@ def shot(page, name):
 def drop_and_wait_for_review(page, app, path, status="review"):
     """Drop one file, wait for the page's own reload after the upload (it clears the notes list), then for the worker to reach review
     (or manual entry, for a page the model did not recognise)."""
+    page.fill("#newclient", "Pat Example")  # a document must name its client; there is no shared Unassigned client for a signed-in person
     page.set_input_files("#pick", str(path))
     expect(page.locator("#notes li")).to_have_count(1)
     expect(page.locator("#notes li")).to_have_count(0)
@@ -54,19 +55,24 @@ def stop(server, app, model):
     model.close()
 
 
-def set_up_and_sign_in(page):
+def sign_in_page(page, username, secret):
+    page.goto("/login")
+    page.fill("[name=username]", username)
+    page.fill("[name=password]", PASSWORD)
+    page.fill("[name=code]", pyotp.TOTP(secret).now())
+    page.click("button.primary")
+
+
+def set_up_and_sign_in(page, app):
+    """The office administrator sets the office up; the work is then done as a reviewer, who does everything a preparer does and approves."""
     page.goto("/setup")
     page.fill("[name=passphrase]", PASSPHRASE)
     page.fill("[name=passphrase2]", PASSPHRASE)
     page.fill("[name=username]", "avery")
     page.fill("[name=password]", PASSWORD)
     page.click("text=Create database")
-    secret = page.locator("code").inner_text().strip()
-    page.goto("/login")
-    page.fill("[name=username]", "avery")
-    page.fill("[name=password]", PASSWORD)
-    page.fill("[name=code]", pyotp.TOTP(secret).now())
-    page.click("button.primary")
+    page.locator("code").inner_text()
+    sign_in_page(page, "riley", add_account(app, "riley", "reviewer"))
 
 
 @pytest.fixture
@@ -99,10 +105,8 @@ def test_a_preparer_sets_up_signs_in_drops_a_form_reviews_it_by_keyboard_and_cop
         shot(page, "01-enroll")
         page.click("text=Continue")
         assert page.url.endswith("/login")
-        page.fill("[name=username]", "avery")
-        page.fill("[name=password]", PASSWORD)
-        page.fill("[name=code]", pyotp.TOTP(secret).now())
-        page.click("button.primary")
+        assert secret
+        sign_in_page(page, "riley", add_account(app, "riley", "reviewer"))
         page.wait_for_selector("#drop")
         shot(page, "02-clients")
 
@@ -135,8 +139,8 @@ def test_a_preparer_sets_up_signs_in_drops_a_form_reviews_it_by_keyboard_and_cop
         shot(page, "05-approved")
 
         audit = [(r["preparer"], r["action"], r["path"]) for r in app.state.vault.q("SELECT * FROM audit WHERE action LIKE '%field' OR action LIKE '%document'")]
-        assert ("avery", "confirm_field", "box2_federal_withheld") in audit and ("avery", "correct_field", "employer_name") in audit
-        assert audit.count(("avery", "approve_field", "employer_name")) == 1 and ("avery", "approve_document", None) in audit
+        assert ("riley", "confirm_field", "box2_federal_withheld") in audit and ("riley", "correct_field", "employer_name") in audit
+        assert audit.count(("riley", "approve_field", "employer_name")) == 1 and ("riley", "approve_document", None) in audit
         assert app.state.vault.one("SELECT value_final FROM fields WHERE path='employer_name'")["value_final"] == "Corrected Employer LLC"
 
         # hand-off: the entry sheet in a chosen screen order, one click copies a field
@@ -158,7 +162,7 @@ def test_approve_by_keyboard_is_refused_while_a_flagged_field_is_unconfirmed(sta
     with playwright.sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
-        set_up_and_sign_in(page)
+        set_up_and_sign_in(page, app)
         drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")
         page.wait_for_selector("tr.field.current")
@@ -185,7 +189,7 @@ def test_copy_works_on_a_plain_http_page_and_review_keys_act_only_on_field_rows(
             document.execCommand = c => { if (c === 'copy') window.__copied = document.activeElement.value; return real(c); };
         """)
         page = ctx.new_page()
-        set_up_and_sign_in(page)
+        set_up_and_sign_in(page, app)
         drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")
         page.wait_for_selector("tr.field.current")
@@ -226,7 +230,7 @@ def test_a_preparer_gives_a_misread_1099_r_its_form_type_and_reviews_the_new_rea
         with playwright.sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome", headless=True)
             page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
-            set_up_and_sign_in(page)
+            set_up_and_sign_in(page, app)
             page.fill("#newclient", "Pat Example")
             drop_and_wait_for_review(page, app, r["path"])
             page.goto("/client/1")
@@ -250,7 +254,7 @@ def test_a_preparer_gives_a_misread_1099_r_its_form_type_and_reviews_the_new_rea
             page.wait_for_selector(".pill.approved")
             browser.close()
         v = app.state.vault
-        assert [(e["preparer"], e["old"], e["new"]) for e in v.q("SELECT * FROM audit WHERE action='change_form_type'")] == [("avery", "1099int", "1099r")]
+        assert [(e["preparer"], e["old"], e["new"]) for e in v.q("SELECT * FROM audit WHERE action='change_form_type'")] == [("riley", "1099int", "1099r")]
         assert v.one("SELECT value_final FROM fields WHERE path='box1_gross_distribution'")["value_final"] == truth["box1_gross_distribution"]
     finally:
         stop(server, app, model)
@@ -265,7 +269,7 @@ def test_a_page_waiting_for_manual_entry_is_read_by_the_model_as_the_form_the_pr
         with playwright.sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome", headless=True)
             page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
-            set_up_and_sign_in(page)
+            set_up_and_sign_in(page, app)
             drop_and_wait_for_review(page, app, r["path"], status="manual")
             page.goto("/doc/1")
             page.get_by_label("Form").select_option(label="1099-R")
