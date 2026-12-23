@@ -3,7 +3,8 @@
 A value printed more than once (the same amount in boxes 1, 3 and 5; NY in two address blocks) takes the copy under its own box label, or the copy
 nearest its own party's address block on forms whose boxes carry no fixed label here. A box whose label has a printed amount under it that matches
 neither reading is reported as `differs`, with the printed text, instead of outlining some other copy of the value. Line 2 of a W-2's boxes 15 to 20
-is looked for below line 1's figure under the same label, so it is never checked against line 1."""
+is looked for below line 1's figure under the same label, so it is never checked against line 1. On a photo or fax, a figure beside a label (the
+next box's) never wins over the figure on the same row under the label itself."""
 from __future__ import annotations
 
 import re
@@ -105,9 +106,24 @@ def labels(pattern, lines: list[dict]) -> list[list[int]]:
     return sorted(out, key=lambda b: (round(b[1] / 8), b[0]))
 
 
+def _shared(b: list[int], label: list[int]) -> int:
+    """How much width a line shares with the label itself; zero or less for a line beside it."""
+    return min(b[2], label[2]) - max(b[0], label[0])
+
+
+def _same_row(a: list[int], b: list[int]) -> bool:
+    return 2 * (min(a[3], b[3]) - max(a[1], b[1])) >= min(a[3] - a[1], b[3] - b[1])
+
+
 def under(label: list[int], lines: list[dict], skip: re.Pattern | None = None) -> dict | None:
-    """The line below a label that sits in its column: the nearest row, and in it the line sharing the most width with the label."""
-    best, best_key = None, None
+    """The line below a label that sits in its column: the nearest row, and in it the line sharing the most width with the label.
+
+    The column reaches a little past the label's edges, and there the next box's figure can sit a few thousandths higher than this box's own on a
+    photo or fax, enough to fall in a nearer row (box 16's figure beside box 17's label). So a nearest line that shares no width with the label
+    gives way to a line on the same row that lies mostly under the label. Same row means their heights overlap by at least half the shorter one: a
+    box's own figure beside its label (box 6's, right of "6 Medicare tax withheld") only touches the next label down on a tilted photo, and must not
+    give way to it. Mostly under means at least half its width: on a payroll sheet the next box's figure can straddle a short label's edge."""
+    best, best_key, column = None, None, []
     for x in lines:
         b = x["box"]
         overlap = min(b[2], label[2] + 40) - max(b[0], label[0] - 20)
@@ -116,9 +132,15 @@ def under(label: list[int], lines: list[dict], skip: re.Pattern | None = None) -
             continue
         if skip and skip.search(x["text"]):
             continue
-        key = (round(gap / 15), -(min(b[2], label[2]) - max(b[0], label[0])))
+        column.append(x)
+        key = (round(gap / 15), -_shared(b, label))
         if best_key is None or key < best_key:
             best, best_key = x, key
+    if best and _shared(best["box"], label) <= 0:
+        b = best["box"]
+        row = [x for x in column if _same_row(x["box"], b) and 2 * _shared(x["box"], label) >= x["box"][2] - x["box"][0]]
+        if row:
+            return max(row, key=lambda x: _shared(x["box"], label))
     return best
 
 

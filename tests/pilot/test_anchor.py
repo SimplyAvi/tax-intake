@@ -1,13 +1,17 @@
 """Intent: the captain's ask that every value's review outline sit on that value's printed text (TAI-21, outlines by the printed text): the right copy
 of a value printed more than once, the printed text flagged when it differs from both readings, a reader glitch under the right label still matched,
 and a value not on the page drawn with no outline. Also the bug a review of the redesigned review page found: on a W-2 with two state rows, line 2
-of box 16 was outlined on line 1's figure and flagged as differing from it, and Use the printed text saved line 1's figure.
+of box 16 was outlined on line 1's figure and flagged as differing from it, and Use the printed text saved line 1's figure. And the bug a check of
+bench W-2s found on phone photos: line 1 of box 17 or 18 was flagged against the figure of the box to its left, which sits beside the label a few
+thousandths higher than the box's own figure.
 Fixtures: the lines Apple Vision read from three made-up W-2 pages made by the bench generator (a clean New York W-2, the same household's phone
 photo, a clean W-2 whose box 6 the reader tore), with the generator's printed values; the address lines in the city test are typed to the shape of a
 W-2 whose employer name repeats its city. The two-row W-2s are bench W-2s read clean, as a phone photo and as a fax: two_states is the one the bug
 showed on (seed 11, 0138-w2_2026: Ohio with Columbus on line 1, Texas on line 2 of boxes 15 to 17); two_locals (seed 2026, 0756-w2_2026: Pennsylvania
 with Pittsburgh on line 1, Ohio on line 2) also prints line 2 of boxes 18 to 20, Columbus city tax at 2.5% on the Ohio wages, added the way such a W-2
-prints it."""
+prints it. nj_phone and nc_phone are phone photos of bench W-2s (seed 2026, 0105-w2_2026 and 0207-w2_2026: New Jersey and North Carolina on line 1
+only) on which box 17 was flagged against box 16's figure; on nc_phone box 6's figure also sits right of its label, touching the next label down.
+torn_ein_phone is the phone photo of a third (seed 2026, 0109-w2_2026) whose EIN the reader tore."""
 import json
 from pathlib import Path
 
@@ -148,3 +152,48 @@ def test_a_misread_line_2_amount_is_reported_against_its_own_second_rows_figure_
     for path, (wrong, printed) in misread.items():
         assert (res[path].match, res[path].printed) == (anchor.DIFFERS, printed), path
         assert any(printed in t for t in printed_at(lines, res[path].box)), path
+
+
+# Line 1 of boxes 16 to 19 on three photos the bug showed on: a misread of each amount, and the figure Vision read under that box's own label,
+# which Use the printed text offers. On nj_phone and nc_phone box 16's figure sits beside box 17's label a few thousandths higher than box 17's own
+# figure, and on two_locals_phone box 17's figure sits beside box 18's label the same way.
+LINE1_ON_PHOTO = {"w2_nj_phone": {"box16_state1_wages": ("40,971.10", "40,791.10"), "box17_state1_tax": ("1,915.84", "1,951.84")},
+                  "w2_nc_phone": {"box16_state1_wages": ("94,846.40", "94,864.40"), "box17_state1_tax": ("3,617.09", "3,671.09")},
+                  "w2_two_locals_phone": {"box16_state1_wages": ("31,823.74", "31,832.74"), "box17_state1_tax": ("1,265.39", "1,256.39"),
+                                          "box18_local1_wages": ("31,382.74", "31,832.74"), "box19_local1_tax": ("1,072.61", "1,027.61")}}
+
+
+@pytest.mark.parametrize("name", LINE1_ON_PHOTO)
+def test_each_line_1_amount_of_boxes_16_to_19_on_a_photo_is_found_on_its_own_figure_not_the_one_beside_its_label(name):
+    lines, truth = load(name)
+    res = anchor.place("w2", items_for("w2", truth), [lines])
+    for path, (_, printed) in LINE1_ON_PHOTO[name].items():
+        assert res[path].match == anchor.FOUND, (path, res[path])
+        assert any(printed in t for t in printed_at(lines, res[path].box)), (path, printed_at(lines, res[path].box))
+
+
+@pytest.mark.parametrize("name", LINE1_ON_PHOTO)
+def test_a_misread_line_1_amount_on_a_photo_is_reported_against_its_own_boxs_figure_never_the_next_boxs(name):
+    lines, truth = load(name)
+    misread = LINE1_ON_PHOTO[name]
+    res = anchor.place("w2", items_for("w2", truth, **{p: wrong for p, (wrong, _) in misread.items()}), [lines])
+    for path, (wrong, printed) in misread.items():
+        assert (res[path].match, res[path].printed) == (anchor.DIFFERS, printed), path
+        assert any(printed in t for t in printed_at(lines, res[path].box)), path
+
+
+def test_a_misread_amount_whose_figure_sits_right_of_its_label_is_reported_against_that_figure_not_the_next_label_down():
+    # A figure beside a label gives way to a line on its own row under the label. On this tilted photo box 6's own figure (1,537.47) lies right of
+    # "6 Medicare tax withheld" and its foot touches "8 Allocated tips", which is under the label but not on the same row.
+    lines, truth = load("w2_nc_phone")
+    res = anchor.place("w2", items_for("w2", truth, box6_medicare_tax="1,573.47"), [lines])
+    assert (res["box6_medicare_tax"].match, res["box6_medicare_tax"].printed) == (anchor.DIFFERS, "1,537.47")
+
+
+def test_a_torn_figure_under_its_label_on_a_photo_still_matches_though_the_next_label_down_shares_more_width():
+    # Only a line that shares no width with the label gives way to another on its row. On this tilted photo the reader tore the EIN, which shares
+    # a little width with box b's label, while "c Employer's name, address, and ZIP code", on nearly the same row, shares far more.
+    lines, truth = load("w2_torn_ein_phone")
+    assert truth["employer_ein"] == "48-7203334" and not any(x["text"] == "48-7203334" for x in lines)
+    res = anchor.place("w2", items_for("w2", truth), [lines])
+    assert res["employer_ein"].match == anchor.FOUND and "48-720333ęź" in printed_at(lines, res["employer_ein"].box)

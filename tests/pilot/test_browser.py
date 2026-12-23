@@ -3,10 +3,11 @@ start to finish): first-time setup, sign in with password and one-time code, dro
 flagged fields confirmed one by one, a correction, approval, and the entry sheet with one-click copy. Also the fix for a 1099-R the model called a
 1099-INT in the pilot training run: the preparer gives the page its right type on the review screen and reviews the new reading. And the bug a
 review of the redesigned review page found on a W-2 with two state rows: line 2 of box 16 was outlined on line 1's figure and flagged against it,
-and Use the printed text saved line 1's figure.
-Fixtures: synthetic W-2s from the bench generator (the two-state one is the W-2 that bug showed on: seed 11, 0138-w2_2026, read through Apple
-Vision's recorded reading of that page), a scripted model standing in for Ollama, real headless Chrome, a real server socket and a real encrypted
-database."""
+and Use the printed text saved line 1's figure. And the bug a check of bench W-2s found on phone photos: box 17 was flagged against box 16's
+figure, which sits beside box 17's label, so a correct reading could not be approved without confirming a false flag.
+Fixtures: synthetic W-2s from the bench generator (the two-state one is the W-2 that bug showed on: seed 11, 0138-w2_2026, and the phone photo is
+seed 2026, 0105-w2_2026, each read through Apple Vision's recorded reading of that page), a scripted model standing in for Ollama, real headless
+Chrome, a real server socket and a real encrypted database."""
 import json
 import os
 import time
@@ -288,12 +289,28 @@ def test_a_page_waiting_for_manual_entry_is_read_by_the_model_as_the_form_the_pr
         stop(server, app, model)
 
 
+def bench_w2(tmp_path_factory, seed, doc_id, quality, reading):
+    """One bench W-2 page as a file to drop, its truth, and Apple Vision's recorded reading of that page from tests/pilot/fixtures."""
+    out = tmp_path_factory.mktemp(doc_id)
+    row = generate.build_one(({"form_type": "w2", "layout": "w2_2026", "doc_id": doc_id, "split": "train"}, str(out), seed))
+    reading = json.loads((Path(__file__).parent / "fixtures" / f"ocr_{reading}.json").read_text())
+    return {"truth": json.loads((out / row["truth"]).read_text())["fields"], "path": out / row["images"][quality][0], "reading": reading}
+
+
+def read_as_recorded(monkeypatch, w2):
+    """The live reader now and then exits with an error under load, and the review page then shows no outlines at all; the journeys about where a
+    value is placed and which printed figure it is checked against read the page as Vision recorded it."""
+    monkeypatch.setattr(ocr, "read_lines", lambda bin_dir, image, suffix=".png": [dict(x) for x in w2["reading"]])
+
+
 @pytest.fixture(scope="session")
 def two_state_w2(tmp_path_factory):
-    out = tmp_path_factory.mktemp("two_state_w2")
-    row = generate.build_one(({"form_type": "w2", "layout": "w2_2026", "doc_id": "0138-w2_2026", "split": "train"}, str(out), 11))
-    reading = json.loads((Path(__file__).parent / "fixtures" / "ocr_w2_two_states_clean.json").read_text())
-    return {"truth": json.loads((out / row["truth"]).read_text())["fields"], "path": out / row["images"]["clean"][0], "reading": reading}
+    return bench_w2(tmp_path_factory, 11, "0138-w2_2026", "clean", "w2_two_states_clean")
+
+
+@pytest.fixture(scope="session")
+def nj_phone_w2(tmp_path_factory):
+    return bench_w2(tmp_path_factory, 2026, "0105-w2_2026", "phone", "w2_nj_phone")
 
 
 def outline_on_image(page):
@@ -305,9 +322,7 @@ def outline_on_image(page):
 @pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
 def test_a_reviewer_checks_a_two_state_w2_whose_line_2_is_outlined_and_checked_on_its_own_row(settings, two_state_w2, monkeypatch):
     truth = two_state_w2["truth"]
-    # The live reader now and then exits with an error under load, and the review page then shows no outlines at all; this journey is about where
-    # each value is placed, so it reads the page as Vision recorded it.
-    monkeypatch.setattr(ocr, "read_lines", lambda bin_dir, image, suffix=".png": [dict(x) for x in two_state_w2["reading"]])
+    read_as_recorded(monkeypatch, two_state_w2)
     assert (truth["state1_code"], truth["box16_state1_wages"], truth["state2_code"], truth["box16_state2_wages"], truth["box17_state2_tax"]) == \
         ("OH", "38,078.62", "TX", "7,615.72", "304.63")
     model = ScriptedModel([{"form": "w2", "truth": {**truth, "box17_state2_tax": "304.68"}}])  # both reads miss one digit of box 17, line 2
@@ -351,5 +366,48 @@ def test_a_reviewer_checks_a_two_state_w2_whose_line_2_is_outlined_and_checked_o
         v = app.state.vault
         assert {r["path"]: r["value_final"] for r in v.q("SELECT * FROM fields WHERE path IN ('box16_state2_wages', 'box17_state2_tax')")} == \
             {"box16_state2_wages": "7,615.72", "box17_state2_tax": "304.63"}
+    finally:
+        stop(server, app, model)
+
+
+@pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
+def test_a_reviewer_approves_a_phone_photo_of_a_w2_whose_box_17_is_checked_against_its_own_figure_not_box_16s(settings, nj_phone_w2, monkeypatch):
+    truth = nj_phone_w2["truth"]
+    read_as_recorded(monkeypatch, nj_phone_w2)
+    assert (truth["state1_code"], truth["box16_state1_wages"], truth["box17_state1_tax"]) == ("NJ", "40,791.10", "1,951.84")
+    model = ScriptedModel([{"form": "w2", "truth": truth}])
+    server, app = serve(settings, model)
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+            page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
+            set_up_and_sign_in(page, app)
+            drop_and_wait_for_review(page, app, nj_phone_w2["path"])
+            page.goto("/client/1")
+            page.get_by_role("link", name="Review").click()
+            page.wait_for_selector("tr.field.current")
+
+            # box 17 matches its own printed figure, not box 16's figure beside its label, so nothing is flagged and approval goes straight through
+            wages, tax = page.locator("tr.field[data-path=box16_state1_wages]"), page.locator("tr.field[data-path=box17_state1_tax]")
+            expect(tax.locator(".flag")).to_have_count(0)
+            assert (wages.get_attribute("data-match"), tax.get_attribute("data-match")) == ("found", "found")
+            tax.focus()
+            shot(page, "11-phone-box-17-found")
+            page.click("#approve")
+            page.wait_for_selector(".pill.approved")
+
+            # from the entry sheet, Source opens box 17 outlined on its own figure: on box 16's row, to the right of box 16's outline
+            page.goto("/client/1/handoff?software=lacerte")
+            sheet = page.locator("table.sheet tr", has_text="Box 17 state income tax, line 1")
+            expect(sheet.locator("code")).to_have_text("1,951.84")
+            sheet.locator("a.source").click()
+            page.wait_for_selector("tr.field.current[data-path=box17_state1_tax]")
+            shot(page, "12-phone-box-17-source")
+            top17, left17, right17 = outline_on_image(page)
+            page.locator("tr.field[data-path=box16_state1_wages]").focus()
+            top16, left16, right16 = outline_on_image(page)
+            assert left17 > right16 and abs(top17 - top16) < 0.02, ((top16, left16, right16), (top17, left17, right17))
+            browser.close()
+        assert app.state.vault.one("SELECT value_final FROM fields WHERE path='box17_state1_tax'")["value_final"] == "1,951.84"
     finally:
         stop(server, app, model)

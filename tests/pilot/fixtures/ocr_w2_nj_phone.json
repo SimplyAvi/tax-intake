@@ -1,0 +1,623 @@
+[
+{
+"text": "b Employer identification number (EIN)",
+"box": [
+107,
+229,
+273,
+246
+]
+},
+{
+"text": "55-4227320",
+"box": [
+268,
+250,
+329,
+269
+]
+},
+{
+"text": "c Employer's name, address, and ZIP code",
+"box": [
+107,
+275,
+295,
+294
+]
+},
+{
+"text": "Cascade Software Inc",
+"box": [
+106,
+298,
+218,
+316
+]
+},
+{
+"text": "5744 Ridge Lane",
+"box": [
+106,
+316,
+193,
+335
+]
+},
+{
+"text": "Denver, CO 80203",
+"box": [
+106,
+335,
+199,
+356
+]
+},
+{
+"text": "d Control number",
+"box": [
+110,
+411,
+190,
+428
+]
+},
+{
+"text": "e Employee's first name and initial",
+"box": [
+113,
+457,
+258,
+476
+]
+},
+{
+"text": "Omar",
+"box": [
+110,
+480,
+140,
+496
+]
+},
+{
+"text": "2316 Mill Pond Dr",
+"box": [
+110,
+507,
+200,
+524
+]
+},
+{
+"text": "Newark, NJ 07102",
+"box": [
+110,
+525,
+202,
+542
+]
+},
+{
+"text": "f Employee's address and ZIP code",
+"box": [
+116,
+637,
+269,
+656
+]
+},
+{
+"text": "15 State Employer's state ID number",
+"box": [
+111,
+658,
+272,
+682
+]
+},
+{
+"text": "NJ",
+"box": [
+123,
+684,
+154,
+701
+]
+},
+{
+"text": "873728-825",
+"box": [
+203,
+687,
+263,
+704
+]
+},
+{
+"text": "a Employee's social security number",
+"box": [
+258,
+179,
+423,
+197
+]
+},
+{
+"text": "987-65-4321",
+"box": [
+308,
+204,
+373,
+221
+]
+},
+{
+"text": "OMB No. 1545-0029",
+"box": [
+438,
+200,
+533,
+217
+]
+},
+{
+"text": "7 Social security tips",
+"box": [
+508,
+367,
+610,
+387
+]
+},
+{
+"text": "8 Allocated tips",
+"box": [
+681,
+368,
+763,
+387
+]
+},
+{
+"text": "6,572.24",
+"box": [
+624,
+392,
+674,
+412
+]
+},
+{
+"text": "10 Dependent care benefits",
+"box": [
+677,
+415,
+814,
+439
+]
+},
+{
+"text": "11 Nonqualified plans",
+"box": [
+507,
+438,
+610,
+457
+]
+},
+{
+"text": "Last name",
+"box": [
+289,
+460,
+337,
+476
+]
+},
+{
+"text": "Silvestri",
+"box": [
+287,
+481,
+334,
+501
+]
+},
+{
+"text": "Suff.",
+"box": [
+475,
+461,
+498,
+478
+]
+},
+{
+"text": "Safe, accurate,",
+"box": [
+540,
+180,
+623,
+198
+]
+},
+{
+"text": "FAST! Use",
+"box": [
+540,
+196,
+594,
+213
+]
+},
+{
+"text": "ne+ file",
+"box": [
+622,
+180,
+723,
+211
+]
+},
+{
+"text": "1 Wages, tips, other compensation",
+"box": [
+505,
+223,
+660,
+245
+]
+},
+{
+"text": "40,791.10",
+"box": [
+616,
+248,
+671,
+269
+]
+},
+{
+"text": "3 Social security wages",
+"box": [
+508,
+272,
+622,
+292
+]
+},
+{
+"text": "Visit the IRS website at",
+"box": [
+739,
+175,
+850,
+192
+]
+},
+{
+"text": "www.irs.gov/efile.",
+"box": [
+739,
+194,
+831,
+213
+]
+},
+{
+"text": "2 Federal income tax withheld",
+"box": [
+681,
+223,
+828,
+240
+]
+},
+{
+"text": "6,133.90",
+"box": [
+800,
+247,
+850,
+267
+]
+},
+{
+"text": "4 Social security tax withheld",
+"box": [
+681,
+273,
+824,
+289
+]
+},
+{
+"text": "2,529.05",
+"box": [
+799,
+295,
+848,
+315
+]
+},
+{
+"text": "5 Medicare wages and tips",
+"box": [
+508,
+320,
+638,
+339
+]
+},
+{
+"text": "34,218.86",
+"box": [
+616,
+295,
+675,
+314
+]
+},
+{
+"text": "40,791.10",
+"box": [
+617,
+345,
+674,
+362
+]
+},
+{
+"text": "6 Medicare tax withheld",
+"box": [
+681,
+320,
+800,
+337
+]
+},
+{
+"text": "591.47",
+"box": [
+809,
+345,
+848,
+364
+]
+},
+{
+"text": "13 Statutory",
+"box": [
+505,
+484,
+559,
+503
+]
+},
+{
+"text": "Retirement",
+"box": [
+572,
+483,
+613,
+498
+]
+},
+{
+"text": "Third-part",
+"box": [
+625,
+486,
+661,
+501
+]
+},
+{
+"text": "14a Other",
+"box": [
+505,
+532,
+552,
+549
+]
+},
+{
+"text": "12a See instructions for box 12",
+"box": [
+678,
+463,
+824,
+481
+]
+},
+{
+"text": "TP",
+"box": [
+693,
+488,
+715,
+503
+]
+},
+{
+"text": "6,572.24",
+"box": [
+799,
+490,
+848,
+509
+]
+},
+{
+"text": "12b",
+"box": [
+677,
+513,
+699,
+527
+]
+},
+{
+"text": "TT",
+"box": [
+693,
+536,
+715,
+552
+]
+},
+{
+"text": "3,897.91",
+"box": [
+799,
+538,
+848,
+559
+]
+},
+{
+"text": "12c",
+"box": [
+678,
+559,
+699,
+575
+]
+},
+{
+"text": "12d",
+"box": [
+678,
+606,
+699,
+623
+]
+},
+{
+"text": "14b Treasury Tipped Occupation Code(s)",
+"box": [
+507,
+624,
+673,
+649
+]
+},
+{
+"text": "402",
+"box": [
+534,
+650,
+556,
+666
+]
+},
+{
+"text": "16 State wages, tips, etc.",
+"box": [
+320,
+665,
+431,
+687
+]
+},
+{
+"text": "40,791.10",
+"box": [
+382,
+691,
+433,
+712
+]
+},
+{
+"text": "17 State income tax",
+"box": [
+437,
+669,
+529,
+686
+]
+},
+{
+"text": "18 Local wages, tips, etc. 19 Local income tax",
+"box": [
+546,
+672,
+764,
+696
+]
+},
+{
+"text": "20 Locality name",
+"box": [
+780,
+681,
+850,
+699
+]
+},
+{
+"text": "1,951.84",
+"box": [
+495,
+695,
+542,
+712
+]
+},
+{
+"text": "Fom W-2",
+"box": [
+110,
+755,
+194,
+795
+]
+},
+{
+"text": "Wage and Tax Statement",
+"box": [
+193,
+767,
+372,
+795
+]
+},
+{
+"text": "Copy B-To Be Filed With Employee's FEDERAL Tax Return.",
+"box": [
+113,
+796,
+418,
+828
+]
+},
+{
+"text": "This information is being furnished to the Interal Revenue Service.",
+"box": [
+112,
+815,
+429,
+847
+]
+},
+{
+"text": "2026",
+"box": [
+447,
+766,
+540,
+806
+]
+},
+{
+"text": "Department of the Treasury-Internal Revenue Service",
+"box": [
+605,
+772,
+853,
+802
+]
+}
+]
