@@ -1,0 +1,704 @@
+[
+{
+"text": "a Employee's social security number",
+"box": [
+255,
+96,
+450,
+118
+]
+},
+{
+"text": "987-65-4327",
+"box": [
+312,
+128,
+390,
+148
+]
+},
+{
+"text": "Safe, accurate,",
+"box": [
+591,
+100,
+675,
+119
+]
+},
+{
+"text": "OMB No. 1545-0029",
+"box": [
+470,
+125,
+578,
+146
+]
+},
+{
+"text": "FAST! Use",
+"box": [
+587,
+120,
+649,
+137
+]
+},
+{
+"text": "TRSe+ file",
+"box": [
+684,
+103,
+796,
+139
+]
+},
+{
+"text": "b Employer identification number (EIN)",
+"box": [
+66,
+157,
+270,
+181
+]
+},
+{
+"text": "81-5019592",
+"box": [
+264,
+188,
+337,
+208
+]
+},
+{
+"text": "c Employer's name, address, and ZIP code",
+"box": [
+66,
+219,
+295,
+240
+]
+},
+{
+"text": "Harborview Medical Partners",
+"box": [
+62,
+249,
+244,
+269
+]
+},
+{
+"text": "7161 Maple Ave",
+"box": [
+62,
+274,
+162,
+296
+]
+},
+{
+"text": "Austin, TX 78701",
+"box": [
+62,
+298,
+168,
+321
+]
+},
+{
+"text": "d Control number",
+"box": [
+66,
+400,
+164,
+420
+]
+},
+{
+"text": "e Employee's first name and initial",
+"box": [
+66,
+460,
+248,
+483
+]
+},
+{
+"text": "James",
+"box": [
+63,
+495,
+106,
+511
+]
+},
+{
+"text": "4649 Willow Pkwy",
+"box": [
+62,
+523,
+176,
+551
+]
+},
+{
+"text": "Columbus, OH 43215",
+"box": [
+62,
+550,
+194,
+575
+]
+},
+{
+"text": "84090",
+"box": [
+280,
+431,
+319,
+451
+]
+},
+{
+"text": "Last name",
+"box": [
+286,
+460,
+343,
+479
+]
+},
+{
+"text": "Brennan",
+"box": [
+284,
+492,
+340,
+512
+]
+},
+{
+"text": "1 Wages, tips, other compensation",
+"box": [
+549,
+159,
+725,
+177
+]
+},
+{
+"text": "38,078.62",
+"box": [
+677,
+189,
+737,
+212
+]
+},
+{
+"text": "3 Social security wages",
+"box": [
+552,
+217,
+681,
+239
+]
+},
+{
+"text": "5 Medicare wages and tips",
+"box": [
+552,
+278,
+699,
+297
+]
+},
+{
+"text": "38,078.62",
+"box": [
+677,
+249,
+738,
+271
+]
+},
+{
+"text": "38,078.62",
+"box": [
+678,
+309,
+738,
+332
+]
+},
+{
+"text": "7 Social security tips",
+"box": [
+550,
+339,
+667,
+357
+]
+},
+{
+"text": "9",
+"box": [
+552,
+402,
+561,
+417
+]
+},
+{
+"text": "11 Nonqualified plans",
+"box": [
+546,
+431,
+667,
+449
+]
+},
+{
+"text": "Suff.",
+"box": [
+510,
+460,
+536,
+480
+]
+},
+{
+"text": "13 Statutory",
+"box": [
+547,
+489,
+604,
+507
+]
+},
+{
+"text": "employee",
+"box": [
+568,
+500,
+607,
+514
+]
+},
+{
+"text": "Retirement",
+"box": [
+627,
+487,
+671,
+501
+]
+},
+{
+"text": "plan",
+"box": [
+627,
+503,
+645,
+514
+]
+},
+{
+"text": "Third-party",
+"box": [
+686,
+489,
+729,
+503
+]
+},
+{
+"text": "sick pay",
+"box": [
+685,
+499,
+719,
+517
+]
+},
+{
+"text": "14a Other",
+"box": [
+545,
+552,
+601,
+570
+]
+},
+{
+"text": "Visit the IRS website at",
+"box": [
+818,
+100,
+938,
+117
+]
+},
+{
+"text": "www.irs.gov/efile.",
+"box": [
+818,
+121,
+918,
+139
+]
+},
+{
+"text": "2 Federal income tax withheld",
+"box": [
+751,
+156,
+914,
+177
+]
+},
+{
+"text": "4 Social security tax withheld",
+"box": [
+752,
+217,
+909,
+239
+]
+},
+{
+"text": "5,590.44",
+"box": [
+883,
+188,
+937,
+211
+]
+},
+{
+"text": "2,360.8ł",
+"box": [
+883,
+249,
+936,
+272
+]
+},
+{
+"text": "6 Medicare tax withheld",
+"box": [
+752,
+278,
+883,
+294
+]
+},
+{
+"text": "552.14",
+"box": [
+895,
+309,
+937,
+332
+]
+},
+{
+"text": "8 Allocated tips",
+"box": [
+752,
+341,
+840,
+357
+]
+},
+{
+"text": "10 Dependent care benefits",
+"box": [
+747,
+401,
+896,
+420
+]
+},
+{
+"text": "12a See instructions for box 12",
+"box": [
+745,
+460,
+908,
+480
+]
+},
+{
+"text": "DD",
+"box": [
+764,
+492,
+787,
+512
+]
+},
+{
+"text": "4,687.73",
+"box": [
+883,
+492,
+937,
+514
+]
+},
+{
+"text": "12b",
+"box": [
+747,
+523,
+768,
+537
+]
+},
+{
+"text": "12c",
+"box": [
+745,
+582,
+768,
+599
+]
+},
+{
+"text": "12d",
+"box": [
+745,
+642,
+768,
+660
+]
+},
+{
+"text": "f Employee's address and ZIP code",
+"box": [
+66,
+703,
+255,
+723
+]
+},
+{
+"text": "15 State Employer's state ID number",
+"box": [
+62,
+734,
+260,
+752
+]
+},
+{
+"text": "OН",
+"box": [
+72,
+764,
+94,
+784
+]
+},
+{
+"text": "755028-882",
+"box": [
+175,
+766,
+248,
+784
+]
+},
+{
+"text": "TX",
+"box": [
+72,
+824,
+93,
+844
+]
+},
+{
+"text": "189578-696",
+"box": [
+175,
+826,
+247,
+844
+]
+},
+{
+"text": "Form",
+"box": [
+58,
+892,
+95,
+910
+]
+},
+{
+"text": "W-2",
+"box": [
+91,
+860,
+161,
+910
+]
+},
+{
+"text": "Wage and Tax Statement",
+"box": [
+168,
+876,
+379,
+903
+]
+},
+{
+"text": "Copy B-To Be Filed With Employee's FEDERAL Tax Return.",
+"box": [
+58,
+920,
+436,
+943
+]
+},
+{
+"text": "This information is being furnished to the Internal Revenue Service.",
+"box": [
+58,
+946,
+450,
+966
+]
+},
+{
+"text": "14b Treasury Tipped Occupation Code(s)",
+"box": [
+546,
+674,
+738,
+694
+]
+},
+{
+"text": "16 State wages, tips, etc.",
+"box": [
+322,
+731,
+455,
+754
+]
+},
+{
+"text": "38,078.62",
+"box": [
+396,
+763,
+456,
+785
+]
+},
+{
+"text": "17 State income tax",
+"box": [
+460,
+734,
+571,
+750
+]
+},
+{
+"text": "1,572.55",
+"box": [
+533,
+763,
+585,
+786
+]
+},
+{
+"text": "18 Local wages, tips, etc. 19 Local income tax",
+"box": [
+591,
+734,
+843,
+752
+]
+},
+{
+"text": "38,078.62",
+"box": [
+667,
+763,
+726,
+786
+]
+},
+{
+"text": "1,200.99",
+"box": [
+803,
+766,
+856,
+786
+]
+},
+{
+"text": "20 Locality name",
+"box": [
+863,
+734,
+940,
+750
+]
+},
+{
+"text": "COLUMBUS",
+"box": [
+860,
+764,
+937,
+784
+]
+},
+{
+"text": "7,615.72",
+"box": [
+402,
+826,
+456,
+849
+]
+},
+{
+"text": "304.63",
+"box": [
+543,
+826,
+585,
+847
+]
+},
+{
+"text": "2026",
+"box": [
+475,
+858,
+584,
+907
+]
+},
+{
+"text": "Department of the Treasury-Internal Revenue Service",
+"box": [
+662,
+862,
+941,
+880
+]
+}
+]

@@ -2,7 +2,8 @@
 
 A value printed more than once (the same amount in boxes 1, 3 and 5; NY in two address blocks) takes the copy under its own box label, or the copy
 nearest its own party's address block on forms whose boxes carry no fixed label here. A box whose label has a printed amount under it that matches
-neither reading is reported as `differs`, with the printed text, instead of outlining some other copy of the value."""
+neither reading is reported as `differs`, with the printed text, instead of outlining some other copy of the value. Line 2 of a W-2's boxes 15 to 20
+is looked for below line 1's figure under the same label, so it is never checked against line 1."""
 from __future__ import annotations
 
 import re
@@ -27,6 +28,8 @@ TIN_LINE = re.compile(r"^[\s0-9OolI|SBZ-]{7,}$")
 # Only a printed figure that is whole (cents on an amount, nine digits on an identification number) can contradict a reading; a torn one is a reader glitch.
 CLEAN_FIGURE = {"money": re.compile(r"-?\d{1,3}(,\d{3})*\.\d{2}|-?\d+\.\d{2}"), "tin": re.compile(r"\d{2}-\d{7}|\d{3}-\d{2}-\d{4}|\d{9}")}
 BOX_NUMBER = re.compile(r"^box(\d+[a-z]?)_")
+# A W-2 prints boxes 15 to 20 on two rows under one label each; these keys are the second row's.
+W2_LINE2 = re.compile(r"(?:state|local|locality)2(?:_|$)")
 
 
 def n(s) -> str:
@@ -119,6 +122,18 @@ def under(label: list[int], lines: list[dict], skip: re.Pattern | None = None) -
     return best
 
 
+def below_first_row(label: list[int], lines: list[dict], skip: re.Pattern | None = None) -> list[int]:
+    """Where line 2 of a W-2's boxes 15 to 20 starts: a flat label at the foot of line 1's figure, so whatever looks under it, or picks the copy
+    nearest below it, reaches the second row and never line 1's figure. Line 1's figure is one that shares width with the label itself, and the
+    flat label spans only that shared width: under() also reaches a little past the label's edges, where the next box's figure can sit a few
+    thousandths higher than this box's on a photo or fax and win. With nothing printed under the label, the label itself."""
+    first = under(label, [x for x in lines if min(x["box"][2], label[2]) > max(x["box"][0], label[0])], skip)
+    if not first:
+        return label
+    b = first["box"]
+    return [max(label[0], b[0]), b[3], min(label[2], b[2]), b[3]]
+
+
 def leading_figure(line: dict) -> dict:
     """A figure followed by a word on the same line ("5,428.70 NYC", box 19 beside box 20) is cut to the figure."""
     m = re.match(r"^(\s*[$]?[0-9OolI|SBZ][0-9OolI|SBZ.,]*)\s+[A-Za-z]{2,}", line["text"])
@@ -181,7 +196,10 @@ def _one(form_type, it: Item, vals, cands, pages, zips, singles, taken) -> Place
             ls = labels(pat, lines)
             if ls:
                 idx = _index_of(it.path)
-                label = (pi, ls[idx] if idx is not None and idx < len(ls) else ls[0])
+                lb = ls[idx] if idx is not None and idx < len(ls) else ls[0]
+                if form_type in ("w2", "w2_sheet") and W2_LINE2.search(it.path.rsplit(".", 1)[-1]):
+                    lb = below_first_row(lb, lines, pat)
+                label = (pi, lb)
                 break
     party = _party(it.path)
     if party and it.path.rsplit(".", 1)[-1].endswith(("_city", "_state", "_zip")):

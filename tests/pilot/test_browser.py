@@ -1,8 +1,13 @@
 """Intent: the captain's whole flow in a real browser, the way a preparer uses it (standing direction: an end-to-end test that walks the workflow
 start to finish): first-time setup, sign in with password and one-time code, drop a document, review it by keyboard with the source box outlined,
 flagged fields confirmed one by one, a correction, approval, and the entry sheet with one-click copy. Also the fix for a 1099-R the model called a
-1099-INT in the pilot training run: the preparer gives the page its right type on the review screen and reviews the new reading.
-Fixtures: a synthetic W-2 from the bench generator, a scripted model standing in for Ollama, real headless Chrome, a real server socket and a real encrypted database."""
+1099-INT in the pilot training run: the preparer gives the page its right type on the review screen and reviews the new reading. And the bug a
+review of the redesigned review page found on a W-2 with two state rows: line 2 of box 16 was outlined on line 1's figure and flagged against it,
+and Use the printed text saved line 1's figure.
+Fixtures: synthetic W-2s from the bench generator (the two-state one is the W-2 that bug showed on: seed 11, 0138-w2_2026, read through Apple
+Vision's recorded reading of that page), a scripted model standing in for Ollama, real headless Chrome, a real server socket and a real encrypted
+database."""
+import json
 import os
 import time
 from pathlib import Path
@@ -12,7 +17,8 @@ import pytest
 
 from conftest import LiveServer, PASSPHRASE, PASSWORD, add_account, misread_as_1099int
 from model_stub import ScriptedModel
-from taipilot import review
+from taibench import generate
+from taipilot import ocr, review
 from taipilot.web import create_app
 
 playwright = pytest.importorskip("playwright.sync_api")
@@ -278,5 +284,72 @@ def test_a_page_waiting_for_manual_entry_is_read_by_the_model_as_the_form_the_pr
             expect(page.locator(".bar strong")).to_have_text("1099-R")
             assert page.locator("tr.field[data-path=box1_gross_distribution] .val").input_value() == r["truth"]["box1_gross_distribution"]
             browser.close()
+    finally:
+        stop(server, app, model)
+
+
+@pytest.fixture(scope="session")
+def two_state_w2(tmp_path_factory):
+    out = tmp_path_factory.mktemp("two_state_w2")
+    row = generate.build_one(({"form_type": "w2", "layout": "w2_2026", "doc_id": "0138-w2_2026", "split": "train"}, str(out), 11))
+    reading = json.loads((Path(__file__).parent / "fixtures" / "ocr_w2_two_states_clean.json").read_text())
+    return {"truth": json.loads((out / row["truth"]).read_text())["fields"], "path": out / row["images"]["clean"][0], "reading": reading}
+
+
+def outline_on_image(page):
+    """The outline's top and its left and right edges, as fractions of the page image."""
+    o, img = page.locator(".pagebox .outline").bounding_box(), page.locator(".pagebox img").bounding_box()
+    return (o["y"] - img["y"]) / img["height"], (o["x"] - img["x"]) / img["width"], (o["x"] + o["width"] - img["x"]) / img["width"]
+
+
+@pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
+def test_a_reviewer_checks_a_two_state_w2_whose_line_2_is_outlined_and_checked_on_its_own_row(settings, two_state_w2, monkeypatch):
+    truth = two_state_w2["truth"]
+    # The live reader now and then exits with an error under load, and the review page then shows no outlines at all; this journey is about where
+    # each value is placed, so it reads the page as Vision recorded it.
+    monkeypatch.setattr(ocr, "read_lines", lambda bin_dir, image, suffix=".png": [dict(x) for x in two_state_w2["reading"]])
+    assert (truth["state1_code"], truth["box16_state1_wages"], truth["state2_code"], truth["box16_state2_wages"], truth["box17_state2_tax"]) == \
+        ("OH", "38,078.62", "TX", "7,615.72", "304.63")
+    model = ScriptedModel([{"form": "w2", "truth": {**truth, "box17_state2_tax": "304.68"}}])  # both reads miss one digit of box 17, line 2
+    server, app = serve(settings, model)
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+            page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
+            set_up_and_sign_in(page, app)
+            drop_and_wait_for_review(page, app, two_state_w2["path"])
+            page.goto("/client/1")
+            page.get_by_role("link", name="Review").click()
+            page.wait_for_selector("tr.field.current")
+
+            # line 2 of box 16 matches its own printed row, so it carries no flag
+            wages2, tax2 = page.locator("tr.field[data-path=box16_state2_wages]"), page.locator("tr.field[data-path=box17_state2_tax]")
+            expect(wages2.locator(".flag")).to_have_count(0)
+            assert wages2.get_attribute("data-match") == "found"
+            # the misread line 2 of box 17 is flagged against line 2's printed figure, and that is the figure Use the printed text saves
+            expect(tax2.locator(".flag")).to_have_text("the printed text reads 304.63, not 304.68 Use the printed text")
+            tax2.focus()
+            shot(page, "09-two-state-line-2-flagged")
+            tax2.locator("button.useprinted").click()
+            expect(page.locator("#msg")).to_contain_text("Used the printed text")
+            expect(tax2.locator(".val")).to_have_value("304.63")
+            page.click("#approve")
+            page.wait_for_selector(".pill.approved")
+
+            # from the entry sheet, Source opens line 2 of box 16 outlined below line 1's figure, in the same column
+            page.goto("/client/1/handoff?software=lacerte")
+            sheet = page.locator("table.sheet tr", has_text="Box 16 state wages, line 2")
+            expect(sheet.locator("code")).to_have_text("7,615.72")
+            sheet.locator("a.source").click()
+            page.wait_for_selector("tr.field.current[data-path=box16_state2_wages]")
+            shot(page, "10-two-state-line-2-source")
+            top2, left2, right2 = outline_on_image(page)
+            page.locator("tr.field[data-path=box16_state1_wages]").focus()
+            top1, left1, right1 = outline_on_image(page)
+            assert top2 > top1 + 0.03 and left2 < right1 and left1 < right2, ((top1, left1, right1), (top2, left2, right2))
+            browser.close()
+        v = app.state.vault
+        assert {r["path"]: r["value_final"] for r in v.q("SELECT * FROM fields WHERE path IN ('box16_state2_wages', 'box17_state2_tax')")} == \
+            {"box16_state2_wages": "7,615.72", "box17_state2_tax": "304.63"}
     finally:
         stop(server, app, model)

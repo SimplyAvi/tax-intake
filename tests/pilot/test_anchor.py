@@ -1,9 +1,13 @@
 """Intent: the captain's ask that every value's review outline sit on that value's printed text (TAI-21, outlines by the printed text): the right copy
 of a value printed more than once, the printed text flagged when it differs from both readings, a reader glitch under the right label still matched,
-and a value not on the page drawn with no outline.
+and a value not on the page drawn with no outline. Also the bug a review of the redesigned review page found: on a W-2 with two state rows, line 2
+of box 16 was outlined on line 1's figure and flagged as differing from it, and Use the printed text saved line 1's figure.
 Fixtures: the lines Apple Vision read from three made-up W-2 pages made by the bench generator (a clean New York W-2, the same household's phone
 photo, a clean W-2 whose box 6 the reader tore), with the generator's printed values; the address lines in the city test are typed to the shape of a
-W-2 whose employer name repeats its city."""
+W-2 whose employer name repeats its city. The two-row W-2s are bench W-2s read clean, as a phone photo and as a fax: two_states is the one the bug
+showed on (seed 11, 0138-w2_2026: Ohio with Columbus on line 1, Texas on line 2 of boxes 15 to 17); two_locals (seed 2026, 0756-w2_2026: Pennsylvania
+with Pittsburgh on line 1, Ohio on line 2) also prints line 2 of boxes 18 to 20, Columbus city tax at 2.5% on the Ohio wages, added the way such a W-2
+prints it."""
 import json
 from pathlib import Path
 
@@ -94,3 +98,53 @@ def test_copies_of_a_value_that_lie_in_the_same_party_block_follow_that_party():
                                                         ("recipient_name", "Pat Doe"), ("recipient_street", "9 Oak Road"), ("recipient_state", "NY"))]
     res = anchor.place("1099int", items, [lines])
     assert res["payer_state"].box[1] < 200 and res["recipient_state"].box[1] > 470
+
+
+def printed_at(lines, box):
+    """The printed lines an outline sits on: those it overlaps whose height takes in the outline's middle."""
+    mid = (box[1] + box[3]) / 2
+    return [x["text"] for x in lines if x["box"][1] <= mid <= x["box"][3] and x["box"][0] < box[2] and box[0] < x["box"][2]]
+
+
+# The text Vision read on line 2 of each box in each fixture. The phone photo and the fax of two_locals print no readable OH on line 2 of box 15
+# (the photo lost it, the fax reads it in Cyrillic), so there is no line 2 text there to outline.
+LINE2_PRINTED = {
+    "w2_two_states_clean": {"state2_code": "TX", "state2_employer_id": "189578-696", "box16_state2_wages": "7,615.72", "box17_state2_tax": "304.63"},
+    "w2_two_states_phone": {"state2_code": "TX", "state2_employer_id": "189578-696", "box16_state2_wages": "7,615.72", "box17_state2_tax": "304.63"},
+    "w2_two_states_fax": {"state2_code": "TX", "state2_employer_id": "189578-696", "box16_state2_wages": "7,615.72", "box17_state2_tax": "304.63"},
+    "w2_two_locals_clean": {"state2_code": "OH", "state2_employer_id": "540361-571", "box16_state2_wages": "6,366.55", "box17_state2_tax": "254.66",
+                            "box18_local2_wages": "6,366.55", "box19_local2_tax": "159.16", "box20_locality2": "COLUMBUS"},
+    "w2_two_locals_phone": {"state2_employer_id": "540361-571", "box16_state2_wages": "6,366.55", "box17_state2_tax": "254.66",
+                            "box18_local2_wages": "6,366.5ął", "box19_local2_tax": "159.16 COLUMBUS", "box20_locality2": "159.16 COLUMBUS"},
+    "w2_two_locals_fax": {"state2_employer_id": "540361-571", "box16_state2_wages": "6,366.55", "box17_state2_tax": "254.66",
+                          "box18_local2_wages": "6,366.55", "box19_local2_tax": "159.16 COLUMBUS", "box20_locality2": "159.16 COLUMBUS"},
+}
+
+
+@pytest.mark.parametrize("name", LINE2_PRINTED)
+def test_each_line_2_value_of_boxes_15_to_20_is_found_on_its_own_second_row(name):
+    lines, truth = load(name)
+    res = anchor.place("w2", items_for("w2", truth), [lines])
+    for path, printed in LINE2_PRINTED[name].items():
+        assert res[path].match == anchor.FOUND, (path, res[path])
+        assert printed in printed_at(lines, res[path].box), (path, printed_at(lines, res[path].box))
+    if "box18_local2_wages" in LINE2_PRINTED[name]:  # boxes 16 and 18 print the same Ohio wages on line 2; each takes its own
+        assert res["box16_state2_wages"].box[2] < res["box18_local2_wages"].box[0]
+
+
+# A misread of each line 2 amount, and the figure Vision read clean on that line, which Use the printed text offers.
+MISREAD_LINE2 = {"w2_two_states": {"box16_state2_wages": ("7,615.27", "7,615.72"), "box17_state2_tax": ("304.36", "304.63")},
+                 "w2_two_locals": {"box16_state2_wages": ("6,336.55", "6,366.55"), "box17_state2_tax": ("245.66", "254.66"),
+                                   "box18_local2_wages": ("6,363.55", "6,366.55"), "box19_local2_tax": ("195.16", "159.16")}}
+
+
+@pytest.mark.parametrize("name", [f"{w}_{q}" for w in MISREAD_LINE2 for q in ("clean", "phone", "fax")])
+def test_a_misread_line_2_amount_is_reported_against_its_own_second_rows_figure_never_line_1s(name):
+    lines, truth = load(name)
+    misread = dict(MISREAD_LINE2[name.rsplit("_", 1)[0]])
+    if name == "w2_two_locals_phone":
+        del misread["box18_local2_wages"]  # the photo tore line 2 of box 18 (6,366.5ął), and a torn figure contradicts no reading
+    res = anchor.place("w2", items_for("w2", truth, **{p: wrong for p, (wrong, _) in misread.items()}), [lines])
+    for path, (wrong, printed) in misread.items():
+        assert (res[path].match, res[path].printed) == (anchor.DIFFERS, printed), path
+        assert any(printed in t for t in printed_at(lines, res[path].box)), path
