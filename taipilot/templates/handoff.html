@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import head, modelstrip %}{% set nav = "handoff" %}{% set step = 5 %}{% block title %}Entry sheet{% endblock %}{% block main %}
+{% extends "base.html" %}{% from "_macros.html" import head %}{% set nav = "handoff" %}{% set step = 5 %}{% block title %}Entry sheet{% endblock %}{% block main %}
 <p class="crumb"><a href="/client/{{ c.id }}">&larr; {{ c.name }}</a></p>
 {{ head("Entry sheet for " ~ c.name, "The approved values in the screen order of your tax software. Press Copy and paste into the matching field. Press Source beside a number to see the place on the original page it was read from.", "copy each value into the tax software, then download the PDF or CSV if you need a record.") }}
 {% if profile_error %}<p class="error" role="alert">{{ profile_error }}</p>{% endif %}

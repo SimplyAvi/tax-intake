@@ -18,3 +18,7 @@ def test_a_search_refuses_other_clients_and_a_swapped_last_and_first_name():
 
 def test_a_client_number_is_the_client_id_padded_to_four_digits():
     assert lists.number(7) == "C-0007"
+
+
+def test_a_client_number_filter_accepts_the_bare_id_and_the_shown_number():
+    assert [lists.client_id_of(s) for s in ("42", "#42", "0042", "C-0042", "c-0042")] == ["42"] * 5

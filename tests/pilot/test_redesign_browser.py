@@ -8,9 +8,11 @@ Fixtures: synthetic W-2 and 1099-R pages from the bench generator, a scripted mo
 the long list is 14 made-up clients written straight into the vault."""
 import pytest
 
-from conftest import add_account
+from conftest import PASSPHRASE, add_account, load_document
 from model_stub import ScriptedModel
+from taipilot import review
 from test_browser import CHROME, drop_and_wait_for_review, playwright, serve, shot, stop
+from test_read import needs_text_reader
 from test_roles_browser import browser_page, nav, set_up_office, sign_in
 
 expect = playwright.expect
@@ -32,14 +34,17 @@ def names(page):
     return page.locator("table.clients tbody td:first-child strong")
 
 
-def test_a_preparer_finds_a_client_by_name_or_number_with_filters_letters_and_pages_of_12(office):
-    server, app, _ = office
+def test_a_preparer_finds_a_client_by_name_or_number_with_filters_letters_and_pages_of_12(office, settings):
+    server, app, w2 = office
     v = app.state.vault
     with playwright.sync_playwright() as p:
         browser, page = browser_page(p, server)
         set_up_office(page)
         pat = add_account(app, "pat", "preparer")
         ids = [v.x("INSERT INTO clients(name,created) VALUES(?,0)", (f"Sam {last}",)) for last in SURNAMES]
+        model = ScriptedModel([{"form": "w2", "truth": w2["truth"]}])
+        load_document(v, settings, model, w2, client="Sam Garcia")  # the one client with a document, so the status filters have something to separate
+        model.close()
         pid = v.one("SELECT id FROM preparers WHERE username='pat'")["id"]
         for cid in ids:
             v.x("INSERT INTO assignments(preparer_id, client_id) VALUES(?,?)", (pid, cid))
@@ -75,7 +80,10 @@ def test_a_preparer_finds_a_client_by_name_or_number_with_filters_letters_and_pa
         expect(names(page)).to_have_text(["Lopez"])
         page.goto("/")
         page.get_by_role("link", name="No documents").click()
-        expect(page.locator(".count")).to_contain_text("of 14 matching")
+        expect(page.locator(".count")).to_contain_text("of 13 matching")
+        expect(names(page).filter(has_text="Garcia")).to_have_count(0)
+        page.get_by_role("link", name="To review").click()
+        expect(names(page)).to_have_text(["Garcia"])
         page.fill("input[name=q]", "zzz")
         page.keyboard.press("Enter")
         expect(page.locator("td.empty")).to_contain_text("No client matches")
@@ -85,6 +93,7 @@ def test_a_preparer_finds_a_client_by_name_or_number_with_filters_letters_and_pa
         browser.close()
 
 
+@needs_text_reader
 def test_a_reviewer_follows_each_value_to_its_place_settles_every_flag_and_only_then_approves(office):
     server, app, w2 = office
     v = app.state.vault
@@ -112,15 +121,34 @@ def test_a_reviewer_follows_each_value_to_its_place_settles_every_flag_and_only_
         expect(flagged.locator("button.keep")).to_be_visible()
         expect(flagged.locator("button.correct")).to_have_count(2)
 
-        # the Source chip zooms the page to the value, and the value is outlined with its label
-        chip = page.locator(".field button.source").first
-        if chip.count():
-            chip.click()
-            expect(page.locator(".outline.now")).to_be_visible()
-            expect(page.locator(".outline.now .otag")).not_to_be_empty()
-            page.get_by_role("button", name="Fit").click()
-            expect(page.locator(".outline.now")).to_be_visible()
+        # the Source chip zooms the page to its own value: the current row and the labelled outline move to the clicked chip's value
+        chips = page.locator(".field:has(button.source)")
+        target = chips.last
+        path, label = target.get_attribute("data-path"), target.get_attribute("data-label")
+        assert path != page.locator(".field.current").get_attribute("data-path")
+        target.locator("button.source").click()
+        expect(page.locator(".field.current")).to_have_attribute("data-path", path)
+        expect(page.locator(".outline.now .otag")).to_have_text(label)
+        assert page.locator("#pages").evaluate("e => e.style.width") == "200%"
+        zoom_label = page.locator("#zoom").inner_text()
+        page.locator("#zoom").click()
+        assert page.locator("#zoom").inner_text() != zoom_label
+        page.get_by_role("button", name="Fit").click()
+        assert page.locator("#pages").evaluate("e => e.style.width") == "100%"
+        expect(page.locator(".outline.now")).to_be_visible()
+        assert page.get_by_role("link", name="Open original").first.get_attribute("href").endswith(".img")
 
+        # a Correct edit left open ends when another button moves the current row; its text is not saved into that row
+        first = page.locator(".field").first
+        first_value = first.locator(".val").input_value()
+        first.locator("button.correct").first.click()
+        page.keyboard.type("0.01")
+        flagged.locator("button.source").click()
+        page.keyboard.press("Enter")
+        assert first.locator(".val").input_value() == first_value
+        assert v.one("SELECT count(*) n FROM audit WHERE action='correct_field'")["n"] == 0
+
+        page.get_by_role("button", name="Fit").click()
         for _ in range(6):
             keep = page.locator(".field[data-needs='1'] button.keep")
             if not keep.count():
@@ -189,4 +217,55 @@ def test_the_weekly_counts_are_tiles_and_bars_and_the_administrator_and_auditor_
         # the auditor never reaches a client's page, page image or crop
         for path in ("/client/1", "/doc/1", "/page/1.img", "/page/1.thumb", "/doc/1/crop?path=employee_ssn"):
             assert page.request.get(server.url + path).status == 403, path
+        browser.close()
+
+
+@needs_text_reader
+def test_a_reviewer_uses_the_other_reading_follows_a_check_to_its_boxes_hands_off_from_the_list_and_locks(office):
+    server, app, w2 = office
+    v = app.state.vault
+    with playwright.sync_playwright() as p:
+        browser, page = browser_page(p, server)
+        set_up_office(page)
+        sign_in(page, "riley", add_account(app, "riley", "reviewer"))
+        page.wait_for_selector("#drop")
+        drop_and_wait_for_review(page, app, w2["path"])
+
+        page.goto("/doc/1")
+        page.wait_for_selector(".field.current")
+        row = page.locator(".field[data-path=box2_federal_withheld]")
+        read_first = row.locator(".val").input_value()
+        row.locator("button.useother").click()
+        expect(row.locator(".val")).to_have_value("9.99")
+        assert read_first != "9.99" and v.one("SELECT value_final FROM fields WHERE path='box2_federal_withheld'")["value_final"] == "9.99"
+        expect(row).to_have_attribute("data-needs", "0")
+
+        # a check names the boxes it used; its link opens the page with them outlined and labelled
+        review.correct_field(v, "riley", 1, "box3_ss_wages", "100,000.00")
+        review.correct_field(v, "riley", 1, "box4_ss_tax", "1.00")
+        review.correct_field(v, "riley", 1, "box3_ss_wages", "50,000.00")
+        page.goto("/client/1")
+        page.get_by_role("link", name="Show the boxes").first.click()
+        page.wait_for_selector(".field.current")
+        assert "show=" in page.url
+        expect(page.locator(".outline.now")).to_be_visible()
+        expect(page.locator(".outline.uses, .outline.check").first).to_be_visible()
+        shot(page, "redesign-05-check-boxes")
+
+        # the Hand off list searches like the client list
+        page.get_by_role("link", name="Hand off").first.click()
+        expect(page.locator("h1")).to_contain_text("Hand off")
+        page.fill("input[name=q]", "Example, Pat")
+        page.keyboard.press("Enter")
+        expect(page.locator("table.list tbody td:first-child strong")).to_have_text(["Example"])
+        page.fill("input[name=q]", "nobody")
+        page.keyboard.press("Enter")
+        expect(page.locator("td.empty")).to_be_visible()
+
+        # Lock is in the left-hand menu and asks for the passphrase again
+        page.get_by_role("button", name="Lock").click()
+        page.wait_for_url("**/unlock")
+        page.fill("[name=passphrase]", PASSPHRASE)
+        page.click("button.primary")
+        page.wait_for_url("**/login")
         browser.close()

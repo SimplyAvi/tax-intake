@@ -46,6 +46,13 @@ def matches(query: str, cid: int, name: str) -> bool:
     return True
 
 
+def client_id_of(text: str) -> str:
+    """The id behind "42", "#42", "0042" or "C-0042"; anything else stays as typed and matches no client."""
+    s = text.strip().lstrip("#")
+    s = s[2:] if s.lower().startswith("c-") else s
+    return str(int(s)) if s.isdigit() else s
+
+
 @dataclass
 class Row:
     id: int

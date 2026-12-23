@@ -43,7 +43,7 @@ def audit(v, action):
 def other_client_routes(o):
     """Every route that reaches the content of Sam Other, with the method that reaches it."""
     cid, did, pid = o["client"]["Sam Other"], o["doc"]["Sam Other"], o["page"][o["client"]["Sam Other"]]
-    return [("get", f"/client/{cid}"), ("get", f"/doc/{did}"), ("get", f"/page/{pid}.img"), ("get", f"/client/{cid}/handoff"),
+    return [("get", f"/client/{cid}"), ("get", f"/doc/{did}"), ("get", f"/page/{pid}.img"), ("get", f"/page/{pid}.thumb"), ("get", f"/doc/{did}/crop?path=employer_name"), ("get", f"/client/{cid}/handoff"),
             ("get", f"/client/{cid}/handoff.csv"), ("get", f"/client/{cid}/handoff.pdf"), ("post", f"/client/{cid}/expected"),
             ("post", f"/doc/{did}/type"), ("post", f"/file/{o['v'].one('SELECT id FROM files WHERE client_id=?', (cid,))['id']}/retry")]
 
@@ -139,7 +139,7 @@ def test_the_office_administrator_manages_people_and_assignments_and_can_open_no
     sign_in(pat, v.one("SELECT totp_secret FROM preparers WHERE id=?", (pid,))["totp_secret"], "pat")
     assert names_in(pat.get("/").text) == ["Example, Pat"]
     admin.post(f"/admin/preparers/{pid}/clients", data={"csrf": csrf_of(admin)})
-    assert "Pat Example" not in pat.get("/").text and pat.get(f"/client/{mine}").status_code == 404
+    assert names_in(pat.get("/").text) == [] and pat.get(f"/client/{mine}").status_code == 404
     assert [(r["action"], r["client_id"]) for r in v.q("SELECT action, client_id FROM audit WHERE action LIKE '%assign_client' ORDER BY id")] == \
         [("assign_client", mine), ("unassign_client", mine)]
 
@@ -267,9 +267,9 @@ def test_long_lists_of_clients_people_and_log_entries_can_be_searched_and_filter
 
     mine = o["client"]["Pat Example"]
     session_as(o["app"], "riley", "reviewer", mine).get(f"/doc/{o['doc']['Pat Example']}")
-    rows = re.findall(r"<tr><td class=\"ts\"[^>]*>\d+</td><td>(\w+)</td><td>(\w+)</td><td>([^<]*)</td>", admin.get(f"/audit?client={mine}").text)
-    assert rows and {client for *_, client in rows} == {f"#{mine}"}
-    assert ("riley", "read_fields", f"#{mine}") in rows
+    rows = re.findall(r"<tr><td class=\"ts\"[^>]*>\d+</td><td>(\w+)</td><td>(\w+)</td><td>([^<]*)</td>", admin.get(f"/audit?client=C-{mine:04d}").text)
+    assert rows and {client for *_, client in rows} == {f"C-{mine:04d}"}  # the log names a client as every other page does, and accepts that name in its filter
+    assert ("riley", "read_fields", f"C-{mine:04d}") in rows
 
 
 def test_the_log_page_hides_an_uploaded_file_name_and_a_preparer_is_not_offered_a_reopen_they_cannot_use(office):
@@ -283,3 +283,27 @@ def test_the_log_page_hides_an_uploaded_file_name_and_a_preparer_is_not_offered_
     assert "Reopen for changes" not in pat.get(f"/doc/{did}").text and "A reviewer can reopen this form" in pat.get(f"/doc/{did}").text
     riley = session_as(o["app"], "riley2", "reviewer", mine)
     assert "Reopen for changes" in riley.get(f"/doc/{did}").text
+
+
+def test_the_client_page_names_each_checks_document_marks_a_kept_value_settled_and_links_every_copy_of_a_duplicate(office, settings, synthetic):
+    """Intent: the captain's ask for a quick link from each check to the numbers it used; a check names its document, settles with its value, and
+    a duplicate-upload check links both copies."""
+    o, v = office, office["v"]
+    mine, did = o["client"]["Pat Example"], o["doc"]["Pat Example"]
+    riley = session_as(o["app"], "riley", "reviewer", mine)
+    review.correct_field(v, "riley", did, "box3_ss_wages", "100,000.00")
+    review.correct_field(v, "riley", did, "box4_ss_tax", "1.00")
+    review.correct_field(v, "riley", did, "box3_ss_wages", "50,000.00")  # the typed tax no longer fits its wages: flagged again, not yet decided
+    page = riley.get(f"/client/{mine}").text
+    li = re.search(r"<li class=\"error\"><span><strong>W-2, w2-0.png:</strong>[^<]*</span>", page)
+    assert li and "(settled)" not in page
+    review.confirm_field(v, "riley", did, "box4_ss_tax")
+    assert "(settled)" in riley.get(f"/client/{mine}").text
+
+    w2 = synthetic("w2", 0)
+    model = ScriptedModel([{"form": "w2", "truth": w2["truth"]}])
+    second = load_document(v, settings, model, w2, client="Pat Example", name="copy.png", quality="phone")  # the same form photographed, so a different file
+    model.close()
+    links = re.findall(r'<a class="button showboxes" href="/doc/(\d+)\?show=([^"]+)"', riley.get(f"/client/{mine}").text)
+    dup = [(d, s) for d, s in links if "employer_ein" in s]
+    assert sorted(int(d) for d, _ in dup) == sorted([did, second]) and all(s == dup[0][1] for _, s in dup)

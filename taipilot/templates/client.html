@@ -14,7 +14,7 @@
 {% if f.status == "error" %}<form class="inline" method="post" action="/file/{{ f.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Try again</button></form>{% endif %}</p>{% endfor %}</section></div>
 <div>
 <section class="card"><h2>Checks across documents</h2>
-{% if checks %}<ul class="finds">{% for f in checks %}<li class="{{ f.level }}"><span>{{ f.message }}</span>{% if f.boxes or (f.doc and not f.path) %}<a class="button showboxes" href="/doc/{{ f.doc }}{{ '?show=' ~ f.show if f.show else '' }}">{{ "Show the boxes" if f.boxes else "Show the page" }}{% if f.boxes > 1 %} ({{ f.boxes }}){% endif %}</a>{% endif %}</li>{% endfor %}</ul>
+{% if checks %}<ul class="finds">{% for f in checks %}<li class="{{ 'settled' if f.settled else f.level }}"><span>{% if f.doc_name %}<strong>{{ f.doc_name }}:</strong> {% endif %}{{ f.message }}{% if f.settled %} <em>(settled)</em>{% endif %}</span><span class="row">{% for l in f.links %}<a class="button showboxes" href="/doc/{{ l.doc }}{{ '?show=' ~ l.show if l.show else '' }}">{{ "Show the boxes" if l.boxes else "Show the page" }}{% if l.name and f.links|length > 1 %}: {{ l.name }}{% endif %}</a>{% endfor %}</span></li>{% endfor %}</ul>
 {% else %}<p class="muted">No check has anything to say about this client.</p>{% endif %}</section>
 <section class="card"><h2>Forms expected from this client</h2>
 <form method="post" action="/client/{{ c.id }}/expected" class="row">{% for t in form_types %}<label>{{ TITLES[t] }}<input name="exp_{{ t }}" size="2" value="{{ expected.get(t, '') }}" inputmode="numeric"></label>{% endfor %}

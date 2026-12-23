@@ -85,3 +85,17 @@ def test_the_audit_log_shows_when_an_entry_is_changed_or_removed(vault, flagged_
     assert vault.audit_intact()
     vault.x("UPDATE audit SET preparer='someone else' WHERE id=2")
     assert not vault.audit_intact()
+
+
+def test_use_other_reading_takes_the_second_pass_logs_it_and_a_field_without_one_refuses(vault, flagged_doc):
+    """Intent: the captain's plan puts Use other reading beside each flagged value."""
+    did, truth = flagged_doc
+    review.use_other_reading(vault, "avery", did, "box2_federal_withheld")
+    row = vault.one("SELECT * FROM fields WHERE path='box2_federal_withheld'")
+    assert review.effective(row) == "9.99" and not review.needs_confirm(row)
+    entry = vault.one("SELECT * FROM audit WHERE action='correct_field'")
+    assert (entry["old"], entry["new"]) == (truth["box2_federal_withheld"], "9.99")
+    review.use_other_reading(vault, "avery", did, "box2_federal_withheld")  # now the first reading is the other one
+    assert review.effective(vault.one("SELECT * FROM fields WHERE path='box2_federal_withheld'")) == truth["box2_federal_withheld"]
+    with pytest.raises(review.ReviewError, match="no other reading"):
+        review.use_other_reading(vault, "avery", did, "employer_name")

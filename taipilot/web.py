@@ -139,7 +139,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         waiting = v.one("SELECT count(*) n FROM files WHERE status IN ('queued','working')")["n"]
         reading = None
         if now:
-            reading = {"client": now["client"] if now["mine"] else None, "pages": now["pages"], "waiting": waiting}
+            reading = {"client": now["client"] if now["mine"] else None, "pages": now["pages"]}
         return {"name": settings.model, "reading": reading, "waiting": waiting}
 
     def page(request, name, status=200, **ctx):
@@ -297,7 +297,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         f = lists.query_from(request.query_params)
         rows = lists.rows_for(v, request.state.session.preparer_id)
         return page(request, name, res=lists.apply(rows, f), f=f, path=path, statuses=lists.STATUSES, csrf=request.state.session.csrf, watch=str(settings.watch_dir),
-                    error=worker.last_error, all_clients=rows, role=role)
+                    error=worker.last_error, all_clients=rows)
 
     @app.get("/")
     def home(request: Request):
@@ -365,11 +365,17 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
             ids = json.loads(d["page_ids"])
             d["first_page"], d["pages"] = (ids[0] if ids else None), len(ids)
         files = v.q("SELECT * FROM files WHERE client_id=? ORDER BY id", (cid,))
+        named = {d["id"]: f"{TITLES.get(d['form_type'], d['form_type'])}, {d['file_name']}" for d in docs}
+        approved = {d["id"] for d in docs if d["status"] == "approved"}
         checks = []
         for f in v.q("SELECT * FROM findings WHERE client_id=? ORDER BY doc_id IS NOT NULL, id", (cid,)):
             boxes = sources.doc_check_boxes(f) if f["doc_id"] else sources.client_check_boxes(v, cid, f)
-            doc = boxes[0][0] if boxes else None
-            checks.append({**dict(f), "doc": doc, "show": sources.as_query(boxes, doc) if doc else "", "boxes": len({p for _, p in boxes if p})})
+            # A check on one value is settled once a person kept, corrected or approved that value; the check still ran, it no longer needs a decision.
+            row = v.one("SELECT flags, confirmed_sig FROM fields WHERE doc_id=? AND path=?", (f["doc_id"], f["path"])) if f["doc_id"] and f["path"] else None
+            settled = f["doc_id"] in approved or (row is not None and not review.needs_confirm(row))
+            links = [{"doc": d, "name": named.get(d, ""), "show": sources.as_query(boxes, d), "boxes": len({p for dd, p in boxes if dd == d and p})}
+                     for d in dict.fromkeys(d for d, _ in boxes)]
+            checks.append({**dict(f), "settled": settled, "doc_name": named.get(f["doc_id"], ""), "links": links})
         tiles = {"docs": len(docs), "review": sum(1 for d in docs if d["status"] in ("review", "manual")), "flagged": sum(d["flagged"] for d in docs if d["status"] == "review"),
                  "approved": sum(1 for d in docs if d["status"] == "approved")}
         people = [r["username"] for r in v.q("SELECT p.username FROM assignments a JOIN preparers p ON p.id=a.preparer_id WHERE a.client_id=? AND p.role IN ('preparer','reviewer') ORDER BY 1", (cid,))]
@@ -425,10 +431,9 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         sibs = v.q("SELECT id, form_type, status FROM docs WHERE client_id=? ORDER BY id", (d["client_id"],))
         client_row = v.one("SELECT * FROM clients WHERE id=?", (d["client_id"],))
         recv = v.one("SELECT name, created FROM files WHERE id=?", (d["file_id"],))
-        path_of = {r["path"]: r for r in rows}
         return page(request, "doc.html", d=d, rows=rows, pages=pages, sibs=sibs, c=client_row, csrf=request.state.session.csrf, form_types=FORM_TYPES, descriptions=FORM_HELP,
                     recv=recv, counts={"match": sum(1 for r in rows if r["value"] and r["match"] == "found"), "total": sum(1 for r in rows if r["value"]), "need": sum(1 for r in rows if r["needs"])},
-                    show=list(show), path_of=path_of)
+                    show=list(show))
 
     @app.get("/doc/{did}/crop")
     def crop(request: Request, did: int, path: str):
@@ -437,7 +442,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
             return r
         d = v.one("SELECT * FROM docs WHERE id=?", (did,))
         f = v.one("SELECT bbox, page FROM fields WHERE doc_id=? AND path=?", (did, path))
-        pid = sources.page_of(d["page_ids"], f["page"]) if f else None
+        pid = sources.page_of(json.loads(d["page_ids"]), f["page"]) if f else None
         if not f or not f["bbox"] or pid is None:
             return PlainTextResponse("This value was not found on its page", 404)
         img = v.one("SELECT image FROM pages WHERE id=?", (pid,))
@@ -548,9 +553,9 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
             where = {r["path"]: r for r in v.q("SELECT path, page, bbox FROM fields WHERE doc_id=?", (d["id"],))}
             for f in d["fields"]:
                 w = where.get(f["path"])
-                f["page_id"] = sources.page_of(json.dumps(ids), w["page"]) if w else None
+                f["page_id"] = sources.page_of(ids, w["page"]) if w else None
                 f["crop"] = bool(w and w["bbox"])
-        return page(request, "handoff.html", c=c, sh=sh, software=software, softwares=handoff.SOFTWARE, csrf=request.state.session.csrf, nav="clients", step=5)
+        return page(request, "handoff.html", c=c, sh=sh, software=software, softwares=handoff.SOFTWARE, csrf=request.state.session.csrf)
 
     @app.get("/client/{cid}/handoff.{ext}")
     def handoff_file(request: Request, cid: int, ext: str, software: str = "generic"):
@@ -740,7 +745,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         who = request.state.session.username
         v.audit(who, "read_audit_log", new=f"user={user or '*'} action={action or '*'}")
         where, args = [], []
-        for col, val in (("preparer", user), ("action", action), ("client_id", client.lstrip("#"))):
+        for col, val in (("preparer", user), ("action", action), ("client_id", lists.client_id_of(client))):
             if val:
                 where.append(f"{col}=?")
                 args.append(val)

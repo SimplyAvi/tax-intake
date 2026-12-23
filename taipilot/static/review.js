@@ -1,7 +1,7 @@
 (() => {
   const me = document.currentScript, doc = me.dataset.doc, approved = me.dataset.status === 'approved', approver = me.dataset.approver === '1';
   const csrf = document.querySelector('meta[name=csrf]').content;
-  const fieldsBox = document.getElementById('fields'), msg = document.getElementById('msg'), canvas = document.getElementById('canvas'), pagesEl = document.getElementById('pages');
+  const fieldsBox = document.getElementById('fields'), msg = document.getElementById('msg'), pagesEl = document.getElementById('pages');
   const original = document.getElementById('original'), pageNo = document.getElementById('pageno'), zoomBtn = document.getElementById('zoom');
   const showPaths = (me.dataset.show || '').split(',').filter(Boolean);
   const ZOOMS = [2, 3, 4];
@@ -106,6 +106,8 @@
   fieldsBox.addEventListener('click', e => {
     const b = e.target.closest('button'), row = e.target.closest('.field'); if (!row) return;
     if (!b) return;
+    // A button moves the current row, so an open edit ends first; its text would otherwise be saved into the row the button chose.
+    if (editing) endEdit(false);
     if (b.classList.contains('source')) { if (zoom === 1) setZoom(2); go(rows.indexOf(row)); }
     else if (approved) return;
     else if (b.classList.contains('keep')) { cur = rows.indexOf(row); confirm(); }

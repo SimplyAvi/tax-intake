@@ -55,6 +55,5 @@ def as_query(boxes: list[tuple[int, str | None]], doc_id: int) -> str:
     return ",".join(p for d, p in boxes if d == doc_id and p)
 
 
-def page_of(page_ids_json: str, index: int | None) -> int | None:
-    ids = json.loads(page_ids_json)
+def page_of(ids: list[int], index: int | None) -> int | None:
     return ids[index or 0] if ids and 0 <= (index or 0) < len(ids) else (ids[0] if ids else None)
