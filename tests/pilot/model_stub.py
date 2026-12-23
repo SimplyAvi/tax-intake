@@ -1,4 +1,4 @@
-"""A stand-in for Ollama that answers the app's three kinds of question from a script of synthetic documents.
+"""A stand-in for Ollama that answers the app's two kinds of question from a script of synthetic documents.
 
 It proves the app's handling of the model's answers, not the model's own reading; the live check with the real model covers that."""
 import json
@@ -14,8 +14,8 @@ class ScriptedModel:
     Tests that need each page's own values use one page per file. `before`, when set, is called with each request before it is answered: a test
     uses it to act the way a preparer would while the app waits for the model."""
 
-    def __init__(self, docs, boxes=True, fail_reads=False):
-        self.docs, self.boxes, self.fail_reads = list(docs), boxes, fail_reads
+    def __init__(self, docs, fail_reads=False):
+        self.docs, self.fail_reads = list(docs), fail_reads
         self.i, self.reads, self.requests, self.before = -1, 0, [], None
         self.lock = threading.Lock()
         outer = self
@@ -47,8 +47,6 @@ class ScriptedModel:
             self.i += 1
             self.reads = 0
             return json.dumps({"form": self.docs[self.i]["form"] if self.i < len(self.docs) else "other"}), 200
-        if "f0" in props:
-            return json.dumps({k: ([100, 20 + 30 * n, 400, 45 + 30 * n] if self.boxes else None) for n, k in enumerate(props)}), 200
         if self.fail_reads:
             return "{}", 500
         doc = self.docs[self.i]

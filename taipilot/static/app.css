@@ -26,3 +26,4 @@ tr.field{border-bottom:1px solid var(--line)}tr.field:focus,tr.field.current{out
 details.retype{position:relative}details.retype summary{cursor:pointer;color:var(--accent);font-size:14px}
 details.retype form{position:absolute;z-index:5;top:28px;left:0;width:360px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
 details.retype p{font-size:13px;margin:8px 0 0}.reading{border-color:var(--accent)}.reading~.pages img{max-width:100%}
+.nofound{display:block;font-size:12px;font-weight:400;color:var(--warn)}.useprinted{font-size:12px;padding:0 6px;margin-left:4px}

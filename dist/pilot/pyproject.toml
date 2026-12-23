@@ -13,4 +13,4 @@ build-backend = "setuptools.build_meta"
 packages = ["taipilot"]
 
 [tool.setuptools.package-data]
-taipilot = ["templates/*", "static/*", "profiles.json", "schemas/*"]
+taipilot = ["templates/*", "static/*", "profiles.json", "schemas/*", "ocr.swift"]

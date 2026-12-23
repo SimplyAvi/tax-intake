@@ -1,4 +1,4 @@
-"""Intake, classify, read twice, locate, check. Everything a file goes through before a preparer sees it."""
+"""Intake, classify, read twice, find each value on the page, check. Everything a file goes through before a preparer sees it."""
 from __future__ import annotations
 
 import hashlib
@@ -7,7 +7,7 @@ import re
 import time
 from decimal import Decimal, InvalidOperation
 
-from . import checks, imaging, ollama
+from . import anchor, checks, imaging, ocr, ollama
 from .config import Settings
 from .forms import FORM_TYPES, TITLES, leaves
 from .vault import Vault
@@ -38,11 +38,6 @@ Fill in the JSON from what is printed on it.
 - A check box is true only when it is marked.
 - Do not read values from the instructions, headings or from other forms."""
 
-LOCATE_PROMPT = """The image shows {title}. For each field below, give the bounding box of the printed value as [x1, y1, x2, y2],
-with every number from 0 to 1000 relative to the image width and height (0,0 is the top left corner).
-Use null if you cannot find that value. The value read for each field is in its description."""
-
-BOX_PAD_X, BOX_PAD_Y = 8, 4  # thousandths of the page width and height
 AMOUNT_RE = re.compile(r"[^0-9.\-]")
 
 
@@ -141,21 +136,15 @@ def read_pass(s: Settings, form_type: str, images: list[bytes], scale: int) -> d
     return out if isinstance(out, dict) else {}
 
 
-def locate(s: Settings, form_type: str, image: bytes, fields: list[tuple[str, str, str]]) -> dict[str, list[int]]:
-    """Boxes (0-1000 relative) of the values read. Best effort: the review screen works without them."""
-    props = {f"f{i}": {"type": ["array", "null"], "items": {"type": "integer"}, "minItems": 4, "maxItems": 4, "description": f"{label}: {val}"}
-             for i, (_, label, val) in enumerate(fields)}
-    schema = {"type": "object", "additionalProperties": False, "required": list(props), "properties": props}
-    ans = ollama.chat(s.ollama_host, s.model, schema, LOCATE_PROMPT.format(title=TITLES[form_type]), [imaging.scaled_png(image, s.scales[1])])
-    out = {}
-    for i, (path, _, _) in enumerate(fields):
-        b = ans.get(f"f{i}")
-        if isinstance(b, list) and len(b) == 4 and all(isinstance(n, int) for n in b):
-            x1, y1, x2, y2 = b
-            if x2 > x1 and y2 > y1:
-                # In the live check the model's boxes ran tight and clipped the last digit, so each is widened a little.
-                out[path] = [max(0, x1 - BOX_PAD_X), max(0, y1 - BOX_PAD_Y), min(1000, x2 + BOX_PAD_X), min(1000, y2 + BOX_PAD_Y)]
-    return out
+def printed_flag(row) -> dict | None:
+    """A field whose printed text under its box label is neither of the two readings is flagged like a disagreement until the value is the printed text."""
+    if row["match"] != anchor.DIFFERS or not row["printed"]:
+        return None
+    effective = row["value_final"] if row["value_final"] is not None or row["corrected"] else row["value_read"]
+    if norm(row["kind"], effective) == norm(row["kind"], row["printed"]):
+        return None
+    seen = " and ".join(dict.fromkeys(f"{v}" for v in (row["value_read"], row["value_alt"]) if v)) or "blank"
+    return {"kind": "printed", "level": "warn", "printed": row["printed"], "msg": f"the printed text reads {row['printed']}, not {seen}"}
 
 
 def _flags_for(kind_flags: dict, finds: list[checks.Finding]) -> dict[str, list]:
@@ -176,6 +165,9 @@ def recheck_doc(vault: Vault, doc_id: int) -> None:
     differ = {r["path"]: f"the two reads differ: {r['value_read'] or 'blank'} and {r['value_alt'] or 'blank'}"
               for r in rows if r["flags"] and any(f["kind"] == "differ" for f in json.loads(r["flags"]))}
     flags = _flags_for(differ, finds)
+    for r in rows:
+        if (f := printed_flag(r)):
+            flags.setdefault(r["path"], []).insert(0, f)
     with vault.tx() as c:
         for r in rows:
             c.execute("UPDATE fields SET flags=? WHERE id=?", (json.dumps(flags.get(r["path"], [])), r["id"]))
@@ -200,8 +192,9 @@ def refresh_client(vault: Vault, client_id: int) -> None:
             c.execute("INSERT INTO findings(client_id,doc_id,path,level,code,message) VALUES(?,?,?,?,?,?)", (client_id, None, f.path, f.level, f.code, f.message))
 
 
-def store_fields(vault: Vault, doc_id: int, form_type: str, a: dict, b: dict, boxes: dict) -> None:
-    """Insert one row per field. The first read is the value shown; a differing second read is kept and flags the field."""
+def store_fields(vault: Vault, doc_id: int, form_type: str, a: dict, b: dict, places: dict[str, anchor.Placement]) -> None:
+    """Insert one row per field. The first read is the value shown; a differing second read is kept and flags the field. A field also keeps the page
+    and box of its printed text and whether it was found, differs from the printed text, or is not on the page."""
     la = {p: (label, kind, v) for p, label, kind, v in leaves(form_type, a)}
     lb = {p: (label, kind, v) for p, label, kind, v in leaves(form_type, b)}
     order = list(la) + [p for p in lb if p not in la]
@@ -211,8 +204,33 @@ def store_fields(vault: Vault, doc_id: int, form_type: str, a: dict, b: dict, bo
             vb = lb.get(path, (0, 0, None))[2]
             differ = norm(kind, va) != norm(kind, vb)
             flags = [{"kind": "differ", "level": "warn", "msg": f"the two reads differ: {to_text(va) or 'blank'} and {to_text(vb) or 'blank'}"}] if differ else []
-            c.execute("INSERT INTO fields(doc_id,path,label,kind,ord,value_read,value_alt,flags,bbox) VALUES(?,?,?,?,?,?,?,?,?)",
-                      (doc_id, path, label, kind, n, to_text(va), to_text(vb), json.dumps(flags), json.dumps(boxes[path]) if path in boxes else None))
+            pl = places.get(path)
+            row = {"match": pl.match if pl else None, "printed": pl.printed if pl else None, "kind": kind, "value_read": to_text(va), "value_alt": to_text(vb),
+                   "value_final": None, "corrected": 0}
+            if (f := printed_flag(row)):
+                flags.insert(0, f)
+            c.execute("INSERT INTO fields(doc_id,path,label,kind,ord,value_read,value_alt,flags,bbox,page,match,printed) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                      (doc_id, path, label, kind, n, to_text(va), to_text(vb), json.dumps(flags), json.dumps(pl.box) if pl and pl.box else None,
+                       pl.page if pl else None, row["match"], row["printed"]))
+
+
+def place_values(s: Settings, form_type: str, vault: Vault, page_ids: list[int], a: dict, b: dict) -> dict[str, anchor.Placement]:
+    """Find each value read on its page by its printed text, reading every page with the Mac's own text reader. Best effort: review works without."""
+    la = {p: (kind, v) for p, _, kind, v in leaves(form_type, a)}
+    lb = {p: v for p, _, _, v in leaves(form_type, b)}
+    items = []
+    for path, (kind, va) in la.items():
+        vb = lb.get(path)
+        alt = to_text(vb) if norm(kind, va) != norm(kind, vb) else None
+        items.append(anchor.Item(path, kind, to_text(va) if va not in (None, "", False) else None, alt))
+    try:
+        pages = []
+        for pid in page_ids:
+            p = vault.one("SELECT mime, image FROM pages WHERE id=?", (pid,))
+            pages.append(ocr.read_lines(s.home / "bin", p["image"], ".jpg" if p["mime"] == "image/jpeg" else ".png"))
+        return anchor.place(form_type, items, pages)
+    except (ocr.OcrUnavailable, ValueError):
+        return {}  # outlines are a convenience; reading and review must not fail without them
 
 
 def group_pages(pages: list) -> list[tuple[str, list]]:
@@ -233,17 +251,11 @@ def read_doc(vault: Vault, s: Settings, doc_id: int) -> None:
     images = [vault.one("SELECT image FROM pages WHERE id=?", (pid,))["image"] for pid in ids]
     a = read_pass(s, form_type, images, s.scales[0])
     b = read_pass(s, form_type, images, s.scales[1])
-    boxes: dict = {}
-    if s.locate and len(images) == 1:
-        shown = [(p, lab, to_text(v)) for p, lab, _, v in leaves(form_type, a) if v not in (None, False, "")]
-        try:
-            boxes = locate(s, form_type, images[0], shown) if shown else {}
-        except ollama.ModelError:
-            boxes = {}  # outlines are a convenience; reading and review must not fail without them
+    places = place_values(s, form_type, vault, ids, a, b) if s.locate else {}
     with vault.tx() as c:
         for table in ("fields", "findings"):
             c.execute(f"DELETE FROM {table} WHERE doc_id=?", (doc_id,))
-    store_fields(vault, doc_id, form_type, a, b, boxes)
+    store_fields(vault, doc_id, form_type, a, b, places)
     recheck_doc(vault, doc_id)
     vault.x("UPDATE docs SET status='review' WHERE id=?", (doc_id,))
 

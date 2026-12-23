@@ -354,6 +354,8 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         try:
             if body.get("action") == "confirm":
                 review.confirm_field(v, who, did, body["path"])
+            elif body.get("action") == "printed":
+                review.use_printed_text(v, who, did, body["path"])
             else:
                 review.correct_field(v, who, did, body["path"], body.get("value"))
         except review.ReviewError as e:

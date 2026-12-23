@@ -27,7 +27,7 @@ CREATE TABLE docs(id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL REFERENCES 
   approved_by TEXT, approved_at REAL);
 CREATE TABLE fields(id INTEGER PRIMARY KEY, doc_id INTEGER NOT NULL REFERENCES docs(id), path TEXT NOT NULL, label TEXT NOT NULL,
   kind TEXT NOT NULL, ord INTEGER NOT NULL, value_read TEXT, value_alt TEXT, value_final TEXT, flags TEXT NOT NULL DEFAULT '[]',
-  confirmed_sig TEXT, corrected INTEGER NOT NULL DEFAULT 0, approved INTEGER NOT NULL DEFAULT 0, bbox TEXT, UNIQUE(doc_id, path));
+  confirmed_sig TEXT, corrected INTEGER NOT NULL DEFAULT 0, approved INTEGER NOT NULL DEFAULT 0, bbox TEXT, page INTEGER, match TEXT, printed TEXT, UNIQUE(doc_id, path));
 CREATE TABLE findings(id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL, doc_id INTEGER, path TEXT, level TEXT NOT NULL, code TEXT NOT NULL, message TEXT NOT NULL);
 CREATE TABLE audit(id INTEGER PRIMARY KEY, ts REAL NOT NULL, preparer TEXT NOT NULL, action TEXT NOT NULL, client_id INTEGER, doc_id INTEGER,
   path TEXT, old TEXT, new TEXT, prev_hash TEXT NOT NULL, hash TEXT NOT NULL);
@@ -73,6 +73,13 @@ class Vault:
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
 
+    @staticmethod
+    def _migrate(conn) -> None:
+        have = {r["name"] for r in conn.execute("PRAGMA table_info(fields)")}
+        for col, typ in (("page", "INTEGER"), ("match", "TEXT"), ("printed", "TEXT")):  # a database made before outlines came from the printed text
+            if col not in have:
+                conn.execute(f"ALTER TABLE fields ADD COLUMN {col} {typ}")
+
     def create(self, passphrase: str) -> None:
         if self.exists:
             raise FileExistsError("a database already exists")
@@ -89,6 +96,7 @@ class Vault:
     def unlock(self, passphrase: str) -> None:
         salt = bytes.fromhex(json.loads(self.s.kdf_path.read_text())["salt"])
         conn = self._open(derive_key(passphrase, salt))
+        self._migrate(conn)
         with self._lock:
             if self._conn:
                 self._conn.close()

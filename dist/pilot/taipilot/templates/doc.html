@@ -14,16 +14,16 @@
 <form method="post" action="/doc/{{ d.id }}/type"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Form<select name="form_type">{% for t in form_types %}<option value="{{ t }}">{{ TITLES[t] }}</option>{% endfor %}</select></label><button class="primary" name="read" value="1">Read it as this form</button> <button>Enter by hand</button></form></section>
 <div class="pages">{% for pid in pages %}<img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"> {% endfor %}</div>
 {% elif d.status == "reading" %}
-<section class="card narrow reading"><h2>Reading this page as a {{ TITLES[d.form_type] }}</h2><p>The model reads the page twice, at two image sizes, and then outlines each value. This takes a few minutes. You can work on other forms meanwhile; this page shows the fields as soon as they are read.</p></section>
+<section class="card narrow reading"><h2>Reading this page as a {{ TITLES[d.form_type] }}</h2><p>The model reads the page twice, at two image sizes, and then finds each value on the page with the Mac's own text reader. This takes a few minutes. You can work on other forms meanwhile; this page shows the fields as soon as they are read.</p></section>
 <div class="pages">{% for pid in pages %}<img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"> {% endfor %}</div>
 {% else %}
 <div class="split">
 <div class="pane image" id="imagepane"><div class="pages" id="pages">{% for pid in pages %}<div class="pagebox" data-page="{{ loop.index0 }}"><img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"><div class="outline" hidden></div></div>{% endfor %}</div></div>
 <div class="pane fields" id="fields"><table class="fieldlist"><tbody>
-{% for r in rows %}<tr class="field {{ 'flagged' if r.flag_list else '' }} {{ 'open' if r.needs else '' }}" tabindex="0" data-path="{{ r.path }}" data-bbox="{{ r.bbox_json }}" data-needs="{{ 1 if r.needs else 0 }}">
-<th scope="row">{{ r.label }}</th>
+{% for r in rows %}<tr class="field {{ 'flagged' if r.flag_list else '' }} {{ 'open' if r.needs else '' }}" tabindex="0" data-path="{{ r.path }}" data-bbox="{{ r.bbox_json }}" data-page="{{ r.page if r.page is not none else 0 }}" data-match="{{ r.match or '' }}" data-needs="{{ 1 if r.needs else 0 }}">
+<th scope="row">{{ r.label }}{% if r.match == "missing" %}<small class="nofound">Not found on the page. <a href="/page/{{ pages[0] }}.img" target="_blank" rel="noopener">Open original</a></small>{% endif %}</th>
 <td><input class="val" value="{{ r.value or '' }}" readonly tabindex="-1" aria-label="{{ r.label }}"></td>
-<td class="why">{% for f in r.flag_list %}<span class="flag {{ f.level }}">{{ f.msg }}</span>{% endfor %}<span class="ok" {% if r.needs or not r.flag_list %}hidden{% endif %}>confirmed</span></td></tr>{% endfor %}
+<td class="why">{% for f in r.flag_list %}<span class="flag {{ f.level }}">{{ f.msg }}{% if f.kind == "printed" and d.status == "review" %} <button type="button" class="useprinted">Use the printed text</button>{% endif %}</span>{% endfor %}<span class="ok" {% if r.needs or not r.flag_list %}hidden{% endif %}>confirmed</span></td></tr>{% endfor %}
 </tbody></table></div></div>
 <div class="actions"><span id="msg" role="status" aria-live="polite"></span>
 {% if d.status == "approved" %}<form method="post" action="/doc/{{ d.id }}/reopen"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Reopen for changes</button></form>

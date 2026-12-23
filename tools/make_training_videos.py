@@ -102,7 +102,7 @@ class ReplayModel:
                     doc = outer.docs[outer.i]
                     if doc.get("force_form"):
                         content = {"form": doc["force_form"]}
-                elif "f0" not in props:
+                else:
                     outer.reads += 1
                     doc = outer.docs[outer.i]
                     content.update(doc.get("misread", {}))

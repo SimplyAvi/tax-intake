@@ -1,0 +1,686 @@
+[
+{
+"text": "a Employee's social security number",
+"box": [
+255,
+96,
+450,
+117
+]
+},
+{
+"text": "987-65-4329",
+"box": [
+312,
+128,
+390,
+148
+]
+},
+{
+"text": "b Employer identification number (EIN)",
+"box": [
+66,
+157,
+270,
+181
+]
+},
+{
+"text": "80-8509443",
+"box": [
+264,
+187,
+337,
+209
+]
+},
+{
+"text": "c Employer's name, address, and ZIP code",
+"box": [
+66,
+219,
+295,
+242
+]
+},
+{
+"text": "Greenfield Hardware Co",
+"box": [
+62,
+249,
+213,
+269
+]
+},
+{
+"text": "8158 Birch Terrace",
+"box": [
+62,
+271,
+181,
+292
+]
+},
+{
+"text": "Yonkers, NY 10701",
+"box": [
+62,
+296,
+180,
+322
+]
+},
+{
+"text": "d Control number",
+"box": [
+66,
+399,
+164,
+420
+]
+},
+{
+"text": "e Employee's first name and initial",
+"box": [
+66,
+460,
+248,
+483
+]
+},
+{
+"text": "Tomas",
+"box": [
+63,
+492,
+106,
+510
+]
+},
+{
+"text": "4690 Cedar Way",
+"box": [
+62,
+525,
+165,
+548
+]
+},
+{
+"text": "Staten Island, NY 10301",
+"box": [
+62,
+552,
+210,
+575
+]
+},
+{
+"text": "Last name",
+"box": [
+286,
+462,
+343,
+479
+]
+},
+{
+"text": "Jankowski",
+"box": [
+283,
+491,
+354,
+512
+]
+},
+{
+"text": "f Employee's address and ZIP code",
+"box": [
+66,
+703,
+255,
+723
+]
+},
+{
+"text": "15 State Employer's state ID number",
+"box": [
+62,
+734,
+260,
+752
+]
+},
+{
+"text": "NY",
+"box": [
+72,
+764,
+93,
+784
+]
+},
+{
+"text": "87-3308373",
+"box": [
+175,
+763,
+247,
+784
+]
+},
+{
+"text": "16 State wages, tips, etc.",
+"box": [
+322,
+731,
+456,
+754
+]
+},
+{
+"text": "104,999.36",
+"box": [
+389,
+764,
+456,
+786
+]
+},
+{
+"text": "Form",
+"box": [
+58,
+892,
+94,
+910
+]
+},
+{
+"text": "W-2 Wage and Tax Statement",
+"box": [
+93,
+862,
+380,
+910
+]
+},
+{
+"text": "Copy B-To Be Filed With Employee's FEDERAL Tax Return.",
+"box": [
+58,
+920,
+436,
+943
+]
+},
+{
+"text": "This information is being furnished to the Internal Revenue Service.",
+"box": [
+58,
+946,
+450,
+966
+]
+},
+{
+"text": "Safe, accurate,",
+"box": [
+591,
+100,
+675,
+119
+]
+},
+{
+"text": "OMB No. 1545-0029",
+"box": [
+470,
+125,
+578,
+146
+]
+},
+{
+"text": "FAST! Use",
+"box": [
+588,
+120,
+649,
+137
+]
+},
+{
+"text": "TRSe+ file",
+"box": [
+684,
+103,
+796,
+139
+]
+},
+{
+"text": "1 Wages, tips, other compensation",
+"box": [
+550,
+159,
+725,
+177
+]
+},
+{
+"text": "104,999.36",
+"box": [
+668,
+188,
+736,
+211
+]
+},
+{
+"text": "3 Social security wages",
+"box": [
+552,
+217,
+681,
+239
+]
+},
+{
+"text": "5 Medicare wages and tips",
+"box": [
+552,
+278,
+699,
+297
+]
+},
+{
+"text": "108,799.32",
+"box": [
+671,
+248,
+738,
+274
+]
+},
+{
+"text": "110,247.71",
+"box": [
+671,
+309,
+738,
+333
+]
+},
+{
+"text": "7 Social security tips",
+"box": [
+550,
+338,
+667,
+358
+]
+},
+{
+"text": "1,448.39",
+"box": [
+685,
+371,
+738,
+394
+]
+},
+{
+"text": "9",
+"box": [
+552,
+402,
+561,
+417
+]
+},
+{
+"text": "11 Nonqualified plans",
+"box": [
+546,
+431,
+667,
+449
+]
+},
+{
+"text": "Suff.",
+"box": [
+510,
+460,
+536,
+480
+]
+},
+{
+"text": "13 Statutory",
+"box": [
+547,
+489,
+604,
+507
+]
+},
+{
+"text": "employee",
+"box": [
+568,
+503,
+607,
+514
+]
+},
+{
+"text": "Retirement",
+"box": [
+627,
+487,
+671,
+501
+]
+},
+{
+"text": "plan",
+"box": [
+627,
+503,
+645,
+514
+]
+},
+{
+"text": "Third-party",
+"box": [
+686,
+489,
+729,
+503
+]
+},
+{
+"text": "sick pay",
+"box": [
+686,
+503,
+719,
+517
+]
+},
+{
+"text": "14a Other",
+"box": [
+545,
+552,
+600,
+570
+]
+},
+{
+"text": "NYPFL 150.02",
+"box": [
+648,
+581,
+738,
+602
+]
+},
+{
+"text": "Visit the IRS website at",
+"box": [
+818,
+100,
+938,
+117
+]
+},
+{
+"text": "www.irs.gov/efile.",
+"box": [
+818,
+121,
+918,
+139
+]
+},
+{
+"text": "2 Federal income tax withheld",
+"box": [
+751,
+156,
+914,
+177
+]
+},
+{
+"text": "4 Social security tax withheld",
+"box": [
+752,
+217,
+909,
+239
+]
+},
+{
+"text": "11,615.03",
+"box": [
+876,
+189,
+937,
+210
+]
+},
+{
+"text": "6,835.36",
+"box": [
+883,
+249,
+937,
+271
+]
+},
+{
+"text": "6 Medicare tax withheld",
+"box": [
+752,
+278,
+883,
+294
+]
+},
+{
+"text": "1,598.59",
+"box": [
+883,
+309,
+937,
+335
+]
+},
+{
+"text": "8 Allocated tips",
+"box": [
+752,
+339,
+840,
+357
+]
+},
+{
+"text": "10 Dependent care benefits",
+"box": [
+747,
+401,
+896,
+420
+]
+},
+{
+"text": "12a See instructions for box 12",
+"box": [
+745,
+460,
+909,
+480
+]
+},
+{
+"text": "D",
+"box": [
+770,
+492,
+781,
+512
+]
+},
+{
+"text": "5,248.35",
+"box": [
+883,
+491,
+937,
+514
+]
+},
+{
+"text": "12b",
+"box": [
+747,
+523,
+768,
+537
+]
+},
+{
+"text": "TP",
+"box": [
+765,
+552,
+786,
+570
+]
+},
+{
+"text": "1,448.39",
+"box": [
+883,
+552,
+937,
+575
+]
+},
+{
+"text": "12c",
+"box": [
+745,
+582,
+768,
+599
+]
+},
+{
+"text": "12d",
+"box": [
+745,
+642,
+768,
+660
+]
+},
+{
+"text": "14b Treasury Tipped Occupation Code(s)",
+"box": [
+545,
+674,
+738,
+694
+]
+},
+{
+"text": "203",
+"box": [
+578,
+703,
+603,
+723
+]
+},
+{
+"text": "17 State income tax",
+"box": [
+460,
+732,
+571,
+752
+]
+},
+{
+"text": "6,515.32",
+"box": [
+533,
+763,
+585,
+786
+]
+},
+{
+"text": "18 Local wages, tips, etc. 19 Local income tax",
+"box": [
+591,
+734,
+843,
+752
+]
+},
+{
+"text": "104,999.36",
+"box": [
+659,
+765,
+726,
+786
+]
+},
+{
+"text": "20 Locality name",
+"box": [
+861,
+734,
+940,
+755
+]
+},
+{
+"text": "3,833.83 NYC",
+"box": [
+803,
+763,
+891,
+787
+]
+},
+{
+"text": "2026",
+"box": [
+475,
+858,
+584,
+908
+]
+},
+{
+"text": "Department of the Treasury-Internal Revenue Service",
+"box": [
+662,
+862,
+941,
+880
+]
+}
+]

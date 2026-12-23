@@ -1,0 +1,650 @@
+[
+{
+"text": "a Employee's social security number",
+"box": [
+291,
+216,
+458,
+240
+]
+},
+{
+"text": "987-65-4328",
+"box": [
+339,
+243,
+410,
+261
+]
+},
+{
+"text": "b Employer identification number (EIN)",
+"box": [
+123,
+253,
+305,
+281
+]
+},
+{
+"text": "OMB No. 1545-0029",
+"box": [
+475,
+246,
+568,
+267
+]
+},
+{
+"text": "74-3794831",
+"box": [
+300,
+285,
+365,
+306
+]
+},
+{
+"text": "c Employer's name, address, and ZIP code",
+"box": [
+124,
+301,
+328,
+329
+]
+},
+{
+"text": "Cascade Software Inc",
+"box": [
+121,
+324,
+247,
+347
+]
+},
+{
+"text": "9652 Harbor Rd",
+"box": [
+121,
+342,
+213,
+363
+]
+},
+{
+"text": "Rochester, NY 14604",
+"box": [
+121,
+361,
+242,
+386
+]
+},
+{
+"text": "d Control number",
+"box": [
+129,
+439,
+218,
+462
+]
+},
+{
+"text": "e Employee's first name and initial",
+"box": [
+130,
+488,
+293,
+507
+]
+},
+{
+"text": "Nadia",
+"box": [
+127,
+513,
+164,
+530
+]
+},
+{
+"text": "1042 Elm Court",
+"box": [
+129,
+537,
+218,
+558
+]
+},
+{
+"text": "Staten Island, NY 10301",
+"box": [
+129,
+556,
+264,
+578
+]
+},
+{
+"text": "59729",
+"box": [
+321,
+467,
+356,
+486
+]
+},
+{
+"text": "Last name",
+"box": [
+324,
+492,
+376,
+505
+]
+},
+{
+"text": "Kowalczyk",
+"box": [
+322,
+515,
+385,
+534
+]
+},
+{
+"text": "Suff",
+"box": [
+517,
+496,
+536,
+509
+]
+},
+{
+"text": "Safe, accurate,",
+"box": [
+574,
+233,
+645,
+253
+]
+},
+{
+"text": "FAST! Use",
+"box": [
+573,
+247,
+625,
+267
+]
+},
+{
+"text": "e + file",
+"box": [
+651,
+239,
+744,
+272
+]
+},
+{
+"text": "1 Wages, tips, other compensation",
+"box": [
+544,
+274,
+686,
+298
+]
+},
+{
+"text": "144,941.12",
+"box": [
+640,
+302,
+697,
+319
+]
+},
+{
+"text": "3 Social security wages",
+"box": [
+544,
+318,
+653,
+341
+]
+},
+{
+"text": "Visit the IRS website at",
+"box": [
+758,
+242,
+853,
+261
+]
+},
+{
+"text": "www.irs.gov/efile.",
+"box": [
+759,
+258,
+835,
+276
+]
+},
+{
+"text": "2 Federal income tax withheld",
+"box": [
+707,
+282,
+835,
+301
+]
+},
+{
+"text": "16.478.83",
+"box": [
+805,
+310,
+854,
+327
+]
+},
+{
+"text": "4 Social security tax withheld",
+"box": [
+709,
+326,
+834,
+345
+]
+},
+{
+"text": "9,444.23",
+"box": [
+812,
+353,
+856,
+370
+]
+},
+{
+"text": "5 Medicare wages and tips",
+"box": [
+546,
+362,
+668,
+383
+]
+},
+{
+"text": "152,326.37",
+"box": [
+643,
+345,
+699,
+362
+]
+},
+{
+"text": "152,326.37",
+"box": [
+645,
+391,
+700,
+407
+]
+},
+{
+"text": "6 Medicare tax withheld",
+"box": [
+710,
+369,
+814,
+387
+]
+},
+{
+"text": "2,208.73",
+"box": [
+812,
+397,
+856,
+414
+]
+},
+{
+"text": "7 Social security tips",
+"box": [
+547,
+407,
+644,
+429
+]
+},
+{
+"text": "8 Allocated tips",
+"box": [
+708,
+412,
+782,
+433
+]
+},
+{
+"text": "10 Dependent care benefits",
+"box": [
+707,
+456,
+825,
+478
+]
+},
+{
+"text": "11 Nonqualified plans",
+"box": [
+544,
+473,
+645,
+495
+]
+},
+{
+"text": "12a See instr.",
+"box": [
+709,
+500,
+765,
+513
+]
+},
+{
+"text": "ctions for box 12",
+"box": [
+767,
+502,
+837,
+517
+]
+},
+{
+"text": "13 Statuton",
+"box": [
+550,
+519,
+591,
+534
+]
+},
+{
+"text": "7,385.25",
+"box": [
+813,
+525,
+859,
+542
+]
+},
+{
+"text": "14a Other",
+"box": [
+547,
+562,
+591,
+576
+]
+},
+{
+"text": "12b",
+"box": [
+709,
+544,
+728,
+561
+]
+},
+{
+"text": "DD",
+"box": [
+719,
+565,
+755,
+583
+]
+},
+{
+"text": "NYPFL 173.11",
+"box": [
+632,
+585,
+706,
+604
+]
+},
+{
+"text": "12c",
+"box": [
+706,
+586,
+730,
+603
+]
+},
+{
+"text": "NYSDI 31.2\u0142\u0105\u0142",
+"box": [
+640,
+602,
+706,
+621
+]
+},
+{
+"text": "W",
+"box": [
+726,
+608,
+742,
+627
+]
+},
+{
+"text": "4,412.71",
+"box": [
+816,
+569,
+859,
+585
+]
+},
+{
+"text": "3,557.45",
+"box": [
+818,
+610,
+860,
+627
+]
+},
+{
+"text": "12d",
+"box": [
+710,
+631,
+729,
+645
+]
+},
+{
+"text": "14b Treasury Tipped Occupation Code(s)",
+"box": [
+549,
+652,
+706,
+671
+]
+},
+{
+"text": "f Employee's address and ZIP code",
+"box": [
+136,
+672,
+306,
+693
+]
+},
+{
+"text": "15 State Employer's state ID number",
+"box": [
+135,
+697,
+309,
+712
+]
+},
+{
+"text": "NY",
+"box": [
+143,
+716,
+180,
+739
+]
+},
+{
+"text": "60-2846274",
+"box": [
+235,
+720,
+300,
+737
+]
+},
+{
+"text": "16 State wages, tips, etc. 17 State income tax",
+"box": [
+360,
+695,
+571,
+712
+]
+},
+{
+"text": "144,941.12",
+"box": [
+419,
+718,
+478,
+737
+]
+},
+{
+"text": "8,229.76",
+"box": [
+539,
+718,
+585,
+735
+]
+},
+{
+"text": "18 Local wages, tips, etc.",
+"box": [
+588,
+695,
+702,
+711
+]
+},
+{
+"text": "19 Local income tax",
+"box": [
+702,
+697,
+789,
+710
+]
+},
+{
+"text": "20 Locality name",
+"box": [
+802,
+695,
+860,
+710
+]
+},
+{
+"text": "144,941.12",
+"box": [
+643,
+718,
+699,
+735
+]
+},
+{
+"text": "5,428.70 NYC",
+"box": [
+755,
+718,
+827,
+735
+]
+},
+{
+"text": "Fom W-2 Wage and Tax Statement",
+"box": [
+136,
+776,
+417,
+836
+]
+},
+{
+"text": "Copy B-To Be Filed With Employee's FEDERAL Tax Return.",
+"box": [
+136,
+831,
+465,
+859
+]
+},
+{
+"text": "This information is being furnished to the Internal Revenue Service.",
+"box": [
+136,
+849,
+476,
+879
+]
+},
+{
+"text": "2026",
+"box": [
+492,
+786,
+585,
+826
+]
+},
+{
+"text": "Department of the Treasury-Intemal Re",
+"box": [
+648,
+786,
+812,
+803
+]
+},
+{
+"text": "anue Service",
+"box": [
+816,
+786,
+867,
+799
+]
+}
+]

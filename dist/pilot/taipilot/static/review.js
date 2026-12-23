@@ -16,7 +16,7 @@
     document.querySelectorAll('.outline').forEach(o => o.hidden = true);
     let b = null;
     try { b = r.dataset.bbox ? JSON.parse(r.dataset.bbox) : null; } catch (e) { b = null; }
-    const box = document.querySelector('.pagebox');
+    const box = document.querySelector(`.pagebox[data-page="${r.dataset.page || 0}"]`);
     if (!b || !box) return;
     const o = box.querySelector('.outline');
     o.style.left = b[0] / 10 + '%'; o.style.top = b[1] / 10 + '%'; o.style.width = (b[2] - b[0]) / 10 + '%'; o.style.height = (b[3] - b[1]) / 10 + '%';
@@ -35,9 +35,17 @@
       r.querySelector('.val').value = f.value || '';
       r.dataset.needs = f.needs ? '1' : '0'; r.classList.toggle('open', f.needs); r.classList.toggle('flagged', f.flags.length > 0);
       r.querySelector('.why').innerHTML = '';
-      for (const fl of f.flags) { const s = document.createElement('span'); s.className = 'flag ' + fl.level; s.textContent = fl.msg; r.querySelector('.why').appendChild(s); }
+      for (const fl of f.flags) {
+        const s = document.createElement('span'); s.className = 'flag ' + fl.level; s.textContent = fl.msg; r.querySelector('.why').appendChild(s);
+        if (fl.kind === 'printed' && !approved) s.append(' ', usePrintedButton());
+      }
       const ok = document.createElement('span'); ok.className = 'ok'; ok.textContent = 'confirmed'; ok.hidden = f.needs || !f.flags.length; r.querySelector('.why').appendChild(ok);
     }
+  }
+  function usePrintedButton() { const b = document.createElement('button'); b.type = 'button'; b.className = 'useprinted'; b.textContent = 'Use the printed text'; return b; }
+  async function usePrinted(row) {
+    try { apply((await post('field', {action: 'printed', path: row.dataset.path})).fields); say('Used the printed text.'); } catch (e) { say(e.message, true); }
+    row.focus();
   }
   const nextOpen = from => { for (let k = 1; k <= rows.length; k++) { const i = (from + k) % rows.length; if (needs(rows[i])) return i; } return -1; };
   const remaining = () => rows.filter(needs).length;
@@ -79,6 +87,7 @@
       else approve();
     }
   });
+  document.getElementById('fields').addEventListener('click', e => { const b = e.target.closest('button.useprinted'); if (b) usePrinted(b.closest('tr.field')); });
   const btn = document.getElementById('approve'); if (btn) btn.addEventListener('click', approve);
   if (rows.length) { const first = nextOpen(-1); go(first >= 0 ? first : 0); }
 })();
