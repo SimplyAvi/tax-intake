@@ -115,11 +115,10 @@ def test_a_broken_profiles_file_keeps_the_shipped_orders_and_the_problem_is_show
             assert handoff.PROFILES_ERROR["msg"] and why in handoff.PROFILES_ERROR["msg"] and "built-in screen orders" in handoff.PROFILES_ERROR["msg"]
             assert handoff.screen_order("ultratax", "w2", ["box1_wages", "employer_ein"])[0] == "employer_ein"
             if why == "line 1 column":
-                from conftest import local, setup_firm, sign_in
-                c = local(app)
-                sign_in(c, setup_firm(c))
+                from conftest import local, session_as, setup_firm
+                setup_firm(local(app))
                 cid = app.state.vault.x("INSERT INTO clients(name, created) VALUES('Pat Example', 1)")
-                assert "was not used" in c.get(f"/client/{cid}/handoff").text
+                assert "was not used" in session_as(app, "pat", "preparer", cid).get(f"/client/{cid}/handoff").text
             app.state.vault.lock()
             for f in (settings.db_path, settings.kdf_path):
                 f.unlink(missing_ok=True)
