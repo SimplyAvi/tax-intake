@@ -4,10 +4,12 @@ flagged fields confirmed one by one, a correction, approval, and the entry sheet
 1099-INT in the pilot training run: the preparer gives the page its right type on the review screen and reviews the new reading. And the bug a
 review of the redesigned review page found on a W-2 with two state rows: line 2 of box 16 was outlined on line 1's figure and flagged against it,
 and Use the printed text saved line 1's figure. And the bug a check of bench W-2s found on phone photos: box 17 was flagged against box 16's
-figure, which sits beside box 17's label, so a correct reading could not be approved without confirming a false flag.
-Fixtures: synthetic W-2s from the bench generator (the two-state one is the W-2 that bug showed on: seed 11, 0138-w2_2026, and the phone photo is
-seed 2026, 0105-w2_2026, each read through Apple Vision's recorded reading of that page), a scripted model standing in for Ollama, real headless
-Chrome, a real server socket and a real encrypted database."""
+figure, which sits beside box 17's label, so a correct reading could not be approved without confirming a false flag. And a value outlined in its
+own box, never on another box's copy of its text: on a Pennsylvania W-2 whose box 20 prints a shortened city, box 20 was outlined on the employee's
+address and shown as a match.
+Fixtures: synthetic W-2s from the bench generator (the two-state one is the W-2 that bug showed on: seed 11, 0138-w2_2026, and the phone photos are
+seed 2026, 0105-w2_2026 and the Pennsylvania 0006-w2_2026, each read through Apple Vision's recorded reading of that page), a scripted model standing
+in for Ollama, real headless Chrome, a real server socket and a real encrypted database."""
 import json
 import os
 import time
@@ -313,6 +315,11 @@ def nj_phone_w2(tmp_path_factory):
     return bench_w2(tmp_path_factory, 2026, "0105-w2_2026", "phone", "w2_nj_phone")
 
 
+@pytest.fixture(scope="session")
+def pa_phone_w2(tmp_path_factory):
+    return bench_w2(tmp_path_factory, 2026, "0006-w2_2026", "phone", "w2_pa_phone")
+
+
 def outline_on_image(page):
     """The outline's top and its left and right edges, as fractions of the page image."""
     o, img = page.locator(".pagebox .outline").bounding_box(), page.locator(".pagebox img").bounding_box()
@@ -409,5 +416,54 @@ def test_a_reviewer_approves_a_phone_photo_of_a_w2_whose_box_17_is_checked_again
             assert left17 > right16 and abs(top17 - top16) < 0.02, ((top16, left16, right16), (top17, left17, right17))
             browser.close()
         assert app.state.vault.one("SELECT value_final FROM fields WHERE path='box17_state1_tax'")["value_final"] == "1,951.84"
+    finally:
+        stop(server, app, model)
+
+
+@pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
+def test_a_reviewer_finds_box_20_outlined_in_box_20_where_it_prints_a_shortened_city_uses_the_printed_text_and_is_led_back_to_it(settings, pa_phone_w2, monkeypatch):
+    truth = pa_phone_w2["truth"]
+    read_as_recorded(monkeypatch, pa_phone_w2)
+    assert (truth["employer_city"], truth["employee_city"], truth["box20_locality1"]) == ("Pittsburgh", "Pittsburgh", "PITTSBURGH")
+    model = ScriptedModel([{"form": "w2", "truth": truth}])
+    server, app = serve(settings, model)
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+            page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
+            set_up_and_sign_in(page, app)
+            drop_and_wait_for_review(page, app, pa_phone_w2["path"])
+            page.goto("/client/1")
+            page.get_by_role("link", name="Review").click()
+            page.wait_for_selector("tr.field.current")
+
+            # box 20 is too narrow for PITTSBURGH: the row says what box 20 prints, outlined right of box 19's figure on its row, not on an address
+            box20 = page.locator("tr.field[data-path=box20_locality1]")
+            expect(box20.locator(".flag")).to_have_text("the printed text reads PITTSBURG, not PITTSBURGH Use the printed text")
+            outlines = {}
+            for path in ("employer_city", "employee_city", "box19_local1_tax", "box20_locality1"):
+                page.locator(f"tr.field[data-path={path}]").focus()
+                outlines[path] = outline_on_image(page)
+            top20, left20, right20 = outlines["box20_locality1"]
+            top19, left19, _ = outlines["box19_local1_tax"]
+            assert left20 > left19 and abs(top20 - top19) < 0.02, outlines
+            assert all(left20 > right for _, _, right in (outlines["employer_city"], outlines["employee_city"])), outlines
+            shot(page, "13-box-20-shortened-city")
+
+            box20.locator("button.useprinted").click()
+            expect(page.locator("#msg")).to_contain_text("Used the printed text")
+            expect(box20.locator(".val")).to_have_value("PITTSBURG")
+            page.click("#approve")
+            page.wait_for_selector(".pill.approved")
+
+            # from the entry sheet, Source opens box 20 outlined in the same place
+            page.goto("/client/1/handoff?software=lacerte")
+            sheet = page.locator("table.sheet tr", has_text="Box 20 locality name, line 1")
+            expect(sheet.locator("code")).to_have_text("PITTSBURG")
+            sheet.locator("a.source").click()
+            page.wait_for_selector("tr.field.current[data-path=box20_locality1]")
+            assert outline_on_image(page) == pytest.approx(outlines["box20_locality1"], abs=0.002)
+            browser.close()
+        assert app.state.vault.one("SELECT value_final FROM fields WHERE path='box20_locality1'")["value_final"] == "PITTSBURG"
     finally:
         stop(server, app, model)

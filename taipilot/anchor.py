@@ -1,10 +1,12 @@
 """Place each value the model read on the page by finding its printed text in the lines Apple Vision reads, not by asking the model where it is.
 
 A value printed more than once (the same amount in boxes 1, 3 and 5; NY in two address blocks) takes the copy under its own box label, or the copy
-nearest its own party's address block on forms whose boxes carry no fixed label here. A box whose label has a printed amount under it that matches
-neither reading is reported as `differs`, with the printed text, instead of outlining some other copy of the value. Line 2 of a W-2's boxes 15 to 20
-is looked for below line 1's figure under the same label, so it is never checked against line 1. On a photo or fax, a figure beside a label (the
-next box's) never wins over the figure on the same row under the label itself."""
+nearest its own party's address block on forms whose boxes carry no fixed label here. A value whose box label the page prints once, at the start of
+its line, is looked for only inside that box: below the label, up to the next box's label below it and the next box's label beside it. A box whose
+label has a printed amount under it that matches neither reading, or a text that is a shortened form of the reading (PITTSBURG for PITTSBURGH), is
+reported as `differs`, with the printed text; with no copy inside the box the value is `missing`, never outlined on a copy in another box or address
+block. Line 2 of a W-2's boxes 15 to 20 is looked for below line 1's figure under the same label, so it is never checked against line 1. On a photo
+or fax, a figure beside a label (the next box's) never wins over the figure on the same row under the label itself."""
 from __future__ import annotations
 
 import re
@@ -13,6 +15,9 @@ from difflib import SequenceMatcher
 
 FOUND, DIFFERS, MISSING = "found", "differs", "missing"
 PAD_X, PAD_Y = 5, 3  # thousandths of the page; Vision's boxes are tight on the glyphs
+# How far a box reaches below its label, and right of it, when no other box's label closes it first (thousandths of the page). A W-2's employee
+# address ends about 95 below its label; box 12's amount starts about 115 right of a "12b" label.
+BOX_DEPTH, BOX_REACH = 130, 150
 
 # The start of each W-2 box's printed label, for the keys that carry no box number of their own.
 W2_LABEL = {
@@ -31,6 +36,11 @@ CLEAN_FIGURE = {"money": re.compile(r"-?\d{1,3}(,\d{3})*\.\d{2}|-?\d+\.\d{2}"), 
 BOX_NUMBER = re.compile(r"^box(\d+[a-z]?)_")
 # A W-2 prints boxes 15 to 20 on two rows under one label each; these keys are the second row's.
 W2_LINE2 = re.compile(r"(?:state|local|locality)2(?:_|$)")
+# A label starts its line, or is a numbered label after another label on it ("18 Local wages 19 Local income tax"), and a box number is followed
+# by a capital or nothing. A box number inside a sentence ("BOX 3 MINUS BOX 4", "Page 1 of 1", "5 years") is not one, nor "Last name" at the end
+# of a payroll sheet's "e Employee's first name and initial Last name", whose box holds the whole name under its first words.
+LABEL_HEAD = re.compile(r"^\s*(?:\d{1,2}[a-z]?|[a-f])\s+[A-Z]")
+NUMBERED = re.compile(r"\d{1,2}[a-z]?(?:\s+[A-Z]|\s*$)")
 
 
 def n(s) -> str:
@@ -91,9 +101,9 @@ def _label_pattern(key: str, form_type: str):
     return None
 
 
-def labels(pattern, lines: list[dict]) -> list[list[int]]:
-    """Boxes of the printed label, ordered top to bottom then left to right. A line that holds two labels ("18 Local wages 19 Local income tax")
-    gives each its own stretch of the line."""
+def hits(pattern, lines: list[dict]) -> list[tuple[list[int], bool]]:
+    """(box, whether it heads its line) of every match of the label, ordered top to bottom then left to right. A line that holds two labels
+    ("18 Local wages 19 Local income tax") gives each its own stretch of the line."""
     out = []
     for x in lines:
         m = pattern.search(x["text"])
@@ -102,8 +112,10 @@ def labels(pattern, lines: list[dict]) -> list[list[int]]:
         start = m.start() + (1 if x["text"][m.start()].isspace() else 0)
         nxt = re.search(r"\s\d{1,2}[a-z]?\s+[A-Z]", x["text"][m.end():])
         end = m.end() + nxt.start() if nxt else len(x["text"])
-        out.append(_sub_box(x, start, end) if (start > 0 or nxt) else list(x["box"]))
-    return sorted(out, key=lambda b: (round(b[1] / 8), b[0]))
+        numbered = bool(NUMBERED.match(x["text"], start))
+        head = (numbered or not x["text"][start].isdigit()) and (not x["text"][:start].strip() or bool(numbered and LABEL_HEAD.match(x["text"])))
+        out.append((_sub_box(x, start, end) if (start > 0 or nxt) else list(x["box"]), head))
+    return sorted(out, key=lambda h: (round(h[0][1] / 8), h[0][0]))
 
 
 def _shared(b: list[int], label: list[int]) -> int:
@@ -115,8 +127,9 @@ def _same_row(a: list[int], b: list[int]) -> bool:
     return 2 * (min(a[3], b[3]) - max(a[1], b[1])) >= min(a[3] - a[1], b[3] - b[1])
 
 
-def under(label: list[int], lines: list[dict], skip: re.Pattern | None = None) -> dict | None:
-    """The line below a label that sits in its column: the nearest row, and in it the line sharing the most width with the label.
+def under(label: list[int], lines: list[dict], skip: re.Pattern | None = None, box: list[int] | None = None) -> dict | None:
+    """The line below a label that sits in its column: the nearest row, and in it the line sharing the most width with the label. With the
+    label's box known, only a line inside it.
 
     The column reaches a little past the label's edges, and there the next box's figure can sit a few thousandths higher than this box's own on a
     photo or fax, enough to fall in a nearer row (box 16's figure beside box 17's label). So a nearest line that shares no width with the label
@@ -126,6 +139,8 @@ def under(label: list[int], lines: list[dict], skip: re.Pattern | None = None) -
     best, best_key, column = None, None, []
     for x in lines:
         b = x["box"]
+        if box and not inside(b, box):
+            continue
         overlap = min(b[2], label[2] + 40) - max(b[0], label[0] - 20)
         gap = b[1] - label[3]
         if overlap <= 0.3 * (b[2] - b[0]) or not -8 <= gap <= 110 or b[1] <= label[1]:
@@ -154,6 +169,23 @@ def below_first_row(label: list[int], lines: list[dict], skip: re.Pattern | None
         return label
     b = first["box"]
     return [max(label[0], b[0]), b[3], min(label[2], b[2]), b[3]]
+
+
+def trailing_text(line: dict) -> dict:
+    """A word after an amount on the same line ("3,894.24 PITTSBURG", box 19 beside box 20 on a phone photo) is cut to the word."""
+    m = re.match(r"^\s*[$]?[0-9][0-9,]*\.\d{2}\s+([A-Za-z].*?)\s*$", line["text"])
+    if not m:
+        return line
+    return {"text": m.group(1), "box": _sub_box(line, m.start(1), m.end(1))}
+
+
+def shortened(printed: str, value: str) -> bool:
+    """The printed text and the reading are the same word cut at a different length, as a narrow box prints PITTSBURG for PITTSBURGH. A reader
+    glitch changes or garbles letters instead, so the printed text must be plain characters."""
+    if not re.fullmatch(r"[\x20-\x7e]+", printed.strip()):
+        return False
+    a, b = sorted((n(printed), n(value)), key=len)
+    return 2 <= len(a) < len(b) and b.startswith(a) and len(a) >= 0.6 * len(b)
 
 
 def leading_figure(line: dict) -> dict:
@@ -188,9 +220,47 @@ def _addr_line_ok(path: str, cand: dict, zip_value: str | None) -> bool:
     return bool(re.search(r"[A-Za-z]\W+[A-Z]{2}\W+\d{5}", cand["text"]))
 
 
+def own_label(path: str, form_type: str, pages: list[list[dict]]):
+    """(page, box, sure) of the printed label of this key's box, or None when the key has no fixed label or the label is not printed. The label
+    is sure when its page prints it once, heading its line. Otherwise the label taken may be a box number in a sentence, or on a payroll sheet
+    another W-2's: the sheet's labels are taken in reading order, which a missed label or a slightly lower row reorders."""
+    pat = _label_pattern(path, form_type)
+    if not pat:
+        return None
+    for pi, lines in enumerate(pages):
+        hs = hits(pat, lines)
+        if hs:
+            idx = _index_of(path)
+            box = hs[idx][0] if idx is not None and idx < len(hs) else hs[0][0]
+            return pi, box, idx is None and len(hs) == 1 and hs[0][1]
+    return None
+
+
+def box_of(label: list[int], others: list[list[int]]) -> list[int]:
+    """The printed box a label heads: down to the next label below it in its own column, then right to the next label beside that stretch.
+    Only the sure labels of the form's own keys close a box, so a street number that looks like a label ("3 Park Ave") does not cut one short."""
+    nxt = min((o for o in others if o[1] > label[3] - 2 and o[0] < label[2] and o[2] > label[0]), key=lambda o: o[1], default=None)
+    top = nxt[1] if nxt else label[3] + BOX_DEPTH
+    beside = [o[0] for o in others if o[0] >= label[2] - 5 and o[1] < top - 8 and o[3] > label[1]]  # not the row of labels that closes it
+    # The box ends at the middle of the next label: on a tilted photo a long label's box starts higher at one end than at the other, and the
+    # amount at the right end of this box sits below where that label starts.
+    return [label[0] - 10, label[1] - 5, min(beside + [label[2] + BOX_REACH]), (nxt[1] + nxt[3]) / 2 if nxt else top]
+
+
+def inside(b: list[int], box: list[int]) -> bool:
+    """Whether printed text belongs to a box. Its middle, not its edge, must be right of the box's left side: the box to the left prints its
+    amount flush against the line between them, which a tilted photo moves under this box's label."""
+    return (b[0] + b[2]) / 2 >= box[0] and b[0] < box[2] and box[1] <= b[1] and (b[1] + b[3]) / 2 < box[3]
+
+
 def place(form_type: str, items: list[Item], pages: list[list[dict]]) -> dict[str, Placement]:
     """One Placement per item that has a value; page indexes count from 0."""
     zips = {_party(i.path): i.read for i in items if i.path.endswith("_zip") and i.read}
+    owned = {i.path: own_label(i.path, form_type, pages) for i in items}
+    page_labels: dict[int, list[list[int]]] = {}
+    for lab in owned.values():
+        if lab and lab[2] and lab[1] not in page_labels.setdefault(lab[0], []):
+            page_labels[lab[0]].append(lab[1])
     out: dict[str, Placement] = {}
     taken: set[tuple] = set()
     singles: dict[str, list[dict]] = {}  # the party's fields that are printed once, to find where the party's address block is
@@ -206,30 +276,26 @@ def place(form_type: str, items: list[Item], pages: list[list[dict]]) -> dict[st
         if (p := _party(it.path)) and len(cands) == 1:
             singles.setdefault(p, []).append(cands[0])
     for it, vals, cands in prepared:
-        out[it.path] = _one(form_type, it, vals, cands, pages, zips, singles, taken)
+        lab = owned[it.path]
+        label = lab[:2] if lab else None
+        box = box_of(lab[1], [b for b in page_labels[lab[0]] if b != lab[1]]) if lab and lab[2] else None
+        if lab and form_type in ("w2", "w2_sheet") and W2_LINE2.search(it.path.rsplit(".", 1)[-1]):
+            label = (lab[0], below_first_row(lab[1], pages[lab[0]], _label_pattern(it.path, form_type)))
+        out[it.path] = _one(form_type, it, vals, cands, pages, zips, singles, taken, label, box)
     return out
 
 
-def _one(form_type, it: Item, vals, cands, pages, zips, singles, taken) -> Placement:
+def _one(form_type, it: Item, vals, cands, pages, zips, singles, taken, label, box) -> Placement:
     pat = _label_pattern(it.path, form_type)
-    label = None
-    if pat:
-        for pi, lines in enumerate(pages):
-            ls = labels(pat, lines)
-            if ls:
-                idx = _index_of(it.path)
-                lb = ls[idx] if idx is not None and idx < len(ls) else ls[0]
-                if form_type in ("w2", "w2_sheet") and W2_LINE2.search(it.path.rsplit(".", 1)[-1]):
-                    lb = below_first_row(lb, lines, pat)
-                label = (pi, lb)
-                break
     party = _party(it.path)
     if party and it.path.rsplit(".", 1)[-1].endswith(("_city", "_state", "_zip")):
         cands = [c for c in cands if _addr_line_ok(it.path, c, zips.get(party))] or cands
+    if box:
+        cands = [c for c in cands if c["page"] == label[0] and inside(c["box"], box)]
     # An amount or number with a printed figure under its label: that figure is the answer, whatever else the page prints.
     if label and it.kind in ("money", "tin"):
         pi, lb = label
-        u = under(lb, pages[pi], skip=pat)
+        u = under(lb, pages[pi], skip=pat, box=box)
         u = leading_figure(u) if u and it.kind == "money" else u
         shape = AMOUNT_LINE if it.kind == "money" else TIN_LINE
         if u and shape.match(u["text"]) and re.search(r"[0-9]", u["text"]):
@@ -241,7 +307,7 @@ def _one(form_type, it: Item, vals, cands, pages, zips, singles, taken) -> Place
     if label and it.kind in ("money", "tin"):
         # Under the label there is a reader glitch ("1,924.8ął" for 1,924.89): close enough to a reading, with no clean figure to contradict it.
         pi, lb = label
-        u = under(lb, pages[pi], skip=pat)
+        u = under(lb, pages[pi], skip=pat, box=box)
         u = leading_figure(u) if u and it.kind == "money" else u
         if u and any(_close(u["text"], v) for v in vals):
             return Placement(pi, _pad(u["box"]), FOUND)
@@ -249,7 +315,10 @@ def _one(form_type, it: Item, vals, cands, pages, zips, singles, taken) -> Place
         return _choose(it, cands, label, singles.get(party or "", []), taken)
     if label and it.kind in ("text", "code"):
         pi, lb = label
-        u = under(lb, pages[pi], skip=pat)
+        u = under(lb, pages[pi], skip=pat, box=box)
+        u = trailing_text(u) if u else u
+        if box and u and any(shortened(u["text"], v) for v in vals):
+            return Placement(pi, _pad(u["box"]), DIFFERS, u["text"].strip())
         if u and any(SequenceMatcher(None, n(u["text"]), n(v)).ratio() >= 0.88 for v in vals):
             return Placement(pi, _pad(u["box"]), FOUND)
     return Placement(0, None, MISSING)

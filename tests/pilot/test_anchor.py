@@ -3,7 +3,8 @@ of a value printed more than once, the printed text flagged when it differs from
 and a value not on the page drawn with no outline. Also the bug a review of the redesigned review page found: on a W-2 with two state rows, line 2
 of box 16 was outlined on line 1's figure and flagged as differing from it, and Use the printed text saved line 1's figure. And the bug a check of
 bench W-2s found on phone photos: line 1 of box 17 or 18 was flagged against the figure of the box to its left, which sits beside the label a few
-thousandths higher than the box's own figure.
+thousandths higher than the box's own figure. And a value whose own box label is printed is outlined in that box, or reported as differing or
+not found, never on a copy of its text in another box or address block (a review showed box 20's PITTSBURGH outlined on the employee's address).
 Fixtures: the lines Apple Vision read from three made-up W-2 pages made by the bench generator (a clean New York W-2, the same household's phone
 photo, a clean W-2 whose box 6 the reader tore), with the generator's printed values; the address lines in the city test are typed to the shape of a
 W-2 whose employer name repeats its city. The two-row W-2s are bench W-2s read clean, as a phone photo and as a fax: two_states is the one the bug
@@ -11,7 +12,9 @@ showed on (seed 11, 0138-w2_2026: Ohio with Columbus on line 1, Texas on line 2 
 with Pittsburgh on line 1, Ohio on line 2) also prints line 2 of boxes 18 to 20, Columbus city tax at 2.5% on the Ohio wages, added the way such a W-2
 prints it. nj_phone and nc_phone are phone photos of bench W-2s (seed 2026, 0105-w2_2026 and 0207-w2_2026: New Jersey and North Carolina on line 1
 only) on which box 17 was flagged against box 16's figure; on nc_phone box 6's figure also sits right of its label, touching the next label down.
-torn_ein_phone is the phone photo of a third (seed 2026, 0109-w2_2026) whose EIN the reader tore."""
+torn_ein_phone is the phone photo of a third (seed 2026, 0109-w2_2026) whose EIN the reader tore. w2_pa is a Pennsylvania W-2 (seed 2026,
+0006-w2_2026: employer and employee in Pittsburgh, box 20 too narrow for PITTSBURGH) read clean and as a phone photo; box1_unread_phone is the phone
+photo of a W-2 (seed 2026, 0013-w2_2025) whose box 1 figure the reader missed while box 16 prints the same amount."""
 import json
 from pathlib import Path
 
@@ -23,8 +26,8 @@ from taipilot.pipeline import to_text
 FIX = Path(__file__).parent / "fixtures"
 
 
-def load(name):
-    return json.loads((FIX / f"ocr_{name}.json").read_text()), json.loads((FIX / f"truth_{name}.json").read_text())
+def load(name, truth=None):
+    return json.loads((FIX / f"ocr_{name}.json").read_text()), json.loads((FIX / f"truth_{truth or name}.json").read_text())
 
 
 def items_for(form, truth, **changes):
@@ -66,6 +69,34 @@ def test_a_figure_the_reader_tore_under_the_right_label_still_matches_that_box()
     res = anchor.place("w2", items_for("w2", truth), [lines])
     assert res["box6_medicare_tax"].match == anchor.FOUND
     assert res["box6_medicare_tax"].box[0] > label_of(lines, "6 Medicare")[0] - 20
+
+
+def overlaps(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+@pytest.mark.parametrize("name", ["w2_pa_clean", "w2_pa_phone"])
+def test_box_20_that_prints_a_shortened_city_is_reported_under_box_20_never_outlined_on_an_address_that_spells_the_city_out(name):
+    lines, truth = load(name, "w2_pa")
+    assert truth["box20_locality1"] == "PITTSBURGH" and truth["employer_city"] == truth["employee_city"] == "Pittsburgh"
+    addresses = [x["box"] for x in lines if x["text"] == "Pittsburgh, PA 15213"]
+    assert len(addresses) == 2 and any(x["text"].endswith("PITTSBURG") for x in lines)  # box 20 is too narrow for the tenth letter
+    res = anchor.place("w2", items_for("w2", truth), [lines])
+    box20, label = res["box20_locality1"], label_of(lines, "20 Locality")
+    assert box20.match == anchor.DIFFERS and box20.printed == "PITTSBURG"
+    assert box20.box[1] > label[1] and box20.box[0] < label[2] and box20.box[2] > label[0]  # under box 20's own label
+    assert not any(overlaps(box20.box, a) for a in addresses)
+    for city in ("employer_city", "employee_city"):
+        assert res[city].match == anchor.FOUND and any(overlaps(res[city].box, a) for a in addresses)
+
+
+def test_box_1_whose_figure_the_reader_missed_is_not_outlined_on_box_16_that_prints_the_same_amount():
+    lines, truth = load("w2_box1_unread_phone")
+    copies = [x["box"] for x in lines if x["text"] == truth["box1_wages"]]
+    assert truth["box1_wages"] == truth["box16_state1_wages"] == "22,294.19" and len(copies) == 1  # the one copy read is box 16's
+    res = anchor.place("w2", items_for("w2", truth), [lines])
+    assert res["box1_wages"].match == anchor.MISSING and res["box1_wages"].box is None
+    assert res["box16_state1_wages"].match == anchor.FOUND and overlaps(res["box16_state1_wages"].box, copies[0])
 
 
 def lines_of(*rows):
