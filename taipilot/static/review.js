@@ -1,66 +1,95 @@
 (() => {
   const me = document.currentScript, doc = me.dataset.doc, approved = me.dataset.status === 'approved', approver = me.dataset.approver === '1';
   const csrf = document.querySelector('meta[name=csrf]').content;
-  const rows = [...document.querySelectorAll('tr.field')], msg = document.getElementById('msg');
-  let cur = 0, editing = null;
+  const fieldsBox = document.getElementById('fields'), msg = document.getElementById('msg'), canvas = document.getElementById('canvas'), pagesEl = document.getElementById('pages');
+  const original = document.getElementById('original'), pageNo = document.getElementById('pageno'), zoomBtn = document.getElementById('zoom');
+  const showPaths = (me.dataset.show || '').split(',').filter(Boolean);
+  const ZOOMS = [2, 3, 4];
+  let rows = [], cur = 0, editing = null, zoom = 1;
 
+  const collect = () => { rows = [...fieldsBox.querySelectorAll('.field')]; };
   const say = (t, err) => { msg.textContent = t; msg.className = err ? 'err' : ''; };
   const needs = r => r.dataset.needs === '1';
+  const remaining = () => rows.filter(needs).length;
+  const byPath = p => rows.find(r => r.dataset.path === p);
   async function post(path, body) {
     const r = await fetch(`/doc/${doc}/${path}`, {method: 'POST', headers: {'content-type': 'application/json', 'x-csrf': csrf}, body: JSON.stringify(body || {})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'failed');
     return j;
   }
-  function outline(r) {
-    document.querySelectorAll('.outline').forEach(o => o.hidden = true);
-    let b = null;
-    try { b = r.dataset.bbox ? JSON.parse(r.dataset.bbox) : null; } catch (e) { b = null; }
-    const box = document.querySelector(`.pagebox[data-page="${r.dataset.page || 0}"]`);
-    if (!b || !box) return;
-    const o = box.querySelector('.outline');
-    o.style.left = b[0] / 10 + '%'; o.style.top = b[1] / 10 + '%'; o.style.width = (b[2] - b[0]) / 10 + '%'; o.style.height = (b[3] - b[1]) / 10 + '%';
-    o.hidden = false;
-    o.scrollIntoView({block: 'center', behavior: 'instant'});
+
+  function setZoom(z) {
+    zoom = z; pagesEl.style.width = z === 1 ? '100%' : `${z * 100}%`;
+    zoomBtn.textContent = `Zoom ${ZOOMS[(ZOOMS.indexOf(z) + 1) % ZOOMS.length]}\u00d7`;
   }
-  function go(i) {
+  const bboxOf = r => { try { return r.dataset.bbox ? JSON.parse(r.dataset.bbox) : null; } catch (e) { return null; } };
+  function draw(r, kind, text) {
+    const b = bboxOf(r), box = document.querySelector(`.pagebox[data-page="${r.dataset.page || 0}"]`);
+    if (!b || !box) return null;
+    const o = document.createElement('div'); o.className = `outline ${kind}`;
+    o.style.left = b[0] / 10 + '%'; o.style.top = b[1] / 10 + '%'; o.style.width = (b[2] - b[0]) / 10 + '%'; o.style.height = (b[3] - b[1]) / 10 + '%';
+    const t = document.createElement('span'); t.className = 'otag'; t.textContent = text; if (b[1] < 60) t.classList.add('below');
+    o.appendChild(t); box.appendChild(o);
+    return o;
+  }
+  function outline(r, many) {
+    document.querySelectorAll('.outline').forEach(o => o.remove());
+    const label = x => x.dataset.label;
+    for (const p of many || []) { const x = byPath(p); if (x && x !== r) draw(x, 'check', label(x)); }
+    for (const p of (r.dataset.uses || '').split(',').filter(Boolean)) { const x = byPath(p); if (x) draw(x, 'uses', `Used by the check: ${label(x)}`); }
+    const o = draw(r, 'now', label(r));
+    const pid = document.querySelector(`.pagebox[data-page="${r.dataset.page || 0}"]`);
+    if (pid) { original.href = `/page/${pid.dataset.id}.img`; pageNo.textContent = `Page ${(+r.dataset.page || 0) + 1} of ${document.querySelectorAll('.pagebox').length}`; }
+    if (o) o.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
+  }
+  function go(i, many) {
     cur = Math.max(0, Math.min(rows.length - 1, i));
     rows.forEach(r => r.classList.remove('current'));
-    rows[cur].classList.add('current'); rows[cur].focus({preventScroll: false});
-    outline(rows[cur]);
+    rows[cur].classList.add('current'); rows[cur].focus({preventScroll: true});
+    rows[cur].scrollIntoView({block: 'nearest', behavior: 'instant'});
+    outline(rows[cur], many);
+  }
+  function counts() {
+    const n = remaining(), read = rows.filter(r => r.querySelector('.val').value), found = read.filter(r => r.dataset.match === 'found').length;
+    const c = document.getElementById('counts');
+    if (c) c.innerHTML = `${found} of ${read.length} values match the page` + (n ? ` \u00b7 <strong class="need">${n} need you</strong>` : '');
+    const btn = document.getElementById('approve'); if (btn) btn.disabled = n > 0;
   }
   function apply(fields) {
+    const at = rows[cur] && rows[cur].dataset.path;
     for (const r of rows) {
       const f = fields[r.dataset.path]; if (!f) continue;
-      r.querySelector('.val').value = f.value || '';
-      r.dataset.needs = f.needs ? '1' : '0'; r.classList.toggle('open', f.needs); r.classList.toggle('flagged', f.flags.length > 0);
-      r.querySelector('.why').innerHTML = '';
-      for (const fl of f.flags) {
-        const s = document.createElement('span'); s.className = 'flag ' + fl.level; s.textContent = fl.msg; r.querySelector('.why').appendChild(s);
-        if (fl.kind === 'printed' && !approved) s.append(' ', usePrintedButton());
-      }
-      const ok = document.createElement('span'); ok.className = 'ok'; ok.textContent = 'confirmed'; ok.hidden = f.needs || !f.flags.length; r.querySelector('.why').appendChild(ok);
+      const t = document.createElement('template'); t.innerHTML = f.html.trim();
+      r.replaceWith(t.content.firstElementChild);
     }
-  }
-  function usePrintedButton() { const b = document.createElement('button'); b.type = 'button'; b.className = 'useprinted'; b.textContent = 'Use the printed text'; return b; }
-  async function usePrinted(row) {
-    try { apply((await post('field', {action: 'printed', path: row.dataset.path})).fields); say('Used the printed text.'); } catch (e) { say(e.message, true); }
-    row.focus();
+    collect();
+    const i = rows.findIndex(r => r.dataset.path === at); if (i >= 0) { cur = i; rows[cur].classList.add('current'); }
+    counts();
   }
   const nextOpen = from => { for (let k = 1; k <= rows.length; k++) { const i = (from + k) % rows.length; if (needs(rows[i])) return i; } return -1; };
-  const remaining = () => rows.filter(needs).length;
 
+  async function act(action, row) {
+    cur = rows.indexOf(row);
+    try { apply((await post('field', {action, path: row.dataset.path})).fields); } catch (e) { say(e.message, true); rows[cur].focus(); return false; }
+    return true;
+  }
   async function confirm() {
-    try { apply((await post('field', {action: 'confirm', path: rows[cur].dataset.path})).fields); } catch (e) { return say(e.message, true); }
+    if (!await act('confirm', rows[cur])) return;
     const n = nextOpen(cur);
-    if (n >= 0) { go(n); say(`${remaining()} flagged field(s) left`); } else say(approver ? 'All flagged fields confirmed. Press Enter to approve the form.' : 'All flagged fields confirmed. A reviewer approves this form.');
+    if (n >= 0) { go(n); say(`${remaining()} flagged field(s) left`); } else { rows[cur].focus(); say(approver ? 'All flagged fields confirmed. Press Enter to approve the form.' : 'All flagged fields confirmed. A reviewer approves this form.'); }
+  }
+  async function settled(action, row, text) {
+    if (await act(action, row)) say(text);
+    rows[cur].focus();
   }
   async function approve() {
     try { await post('approve'); } catch (e) { return say(e.message, true); }
     say('Approved.'); location.reload();
   }
-  function edit() {
-    const inp = rows[cur].querySelector('.val'); inp.dataset.stored = inp.value; editing = inp; inp.readOnly = false; inp.focus(); inp.select();
+  function edit(row) {
+    cur = rows.indexOf(row); rows.forEach(r => r.classList.remove('current')); row.classList.add('current'); outline(row);
+    const inp = row.querySelector('.val'); inp.dataset.stored = inp.value; editing = inp; inp.readOnly = false; inp.focus(); inp.select();
   }
   async function endEdit(save) {
     const inp = editing; editing = null; inp.readOnly = true;
@@ -69,17 +98,31 @@
     rows[cur].focus();
   }
 
-  rows.forEach((r, i) => r.addEventListener('focus', () => { if (cur !== i || !r.classList.contains('current')) { cur = i; rows.forEach(x => x.classList.remove('current')); r.classList.add('current'); outline(r); } }));
+  fieldsBox.addEventListener('focusin', e => {
+    const r = e.target.closest('.field'); if (!r || editing) return;
+    const i = rows.indexOf(r);
+    if (i >= 0 && (cur !== i || !r.classList.contains('current'))) { cur = i; rows.forEach(x => x.classList.remove('current')); r.classList.add('current'); outline(r); }
+  });
+  fieldsBox.addEventListener('click', e => {
+    const b = e.target.closest('button'), row = e.target.closest('.field'); if (!row) return;
+    if (!b) return;
+    if (b.classList.contains('source')) { if (zoom === 1) setZoom(2); go(rows.indexOf(row)); }
+    else if (approved) return;
+    else if (b.classList.contains('keep')) { cur = rows.indexOf(row); confirm(); }
+    else if (b.classList.contains('useother')) settled('other', row, 'Used the other reading.');
+    else if (b.classList.contains('useprinted')) settled('printed', row, 'Used the printed text.');
+    else if (b.classList.contains('correct')) edit(row);
+  });
   document.addEventListener('keydown', e => {
     if (editing) {
       if (e.key === 'Enter') { e.preventDefault(); endEdit(true); } else if (e.key === 'Escape') { e.preventDefault(); endEdit(false); }
       return;
     }
-    if (approved || e.metaKey || e.ctrlKey || e.altKey || !e.target.closest('tr.field')) return;
+    if (approved || e.metaKey || e.ctrlKey || e.altKey || !e.target.classList || !e.target.classList.contains('field')) return;
     if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); go(cur + 1); }
     else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); go(cur - 1); }
     else if (e.key === 'n') { const n = nextOpen(cur); if (n >= 0) go(n); else say('No flagged field is waiting.'); }
-    else if (e.key === 'f') { e.preventDefault(); edit(); }
+    else if (e.key === 'f') { e.preventDefault(); if (e.target.querySelector('.correct')) edit(rows[cur]); }
     else if (e.key === 'Enter') {
       e.preventDefault();
       if (needs(rows[cur])) confirm();
@@ -88,10 +131,16 @@
       else say('A reviewer approves this form.');
     }
   });
-  document.getElementById('fields').addEventListener('click', e => { const b = e.target.closest('button.useprinted'); if (b) usePrinted(b.closest('tr.field')); });
+  document.getElementById('fit').addEventListener('click', () => { setZoom(1); if (rows[cur]) outline(rows[cur]); });
+  zoomBtn.addEventListener('click', () => { setZoom(ZOOMS[(ZOOMS.indexOf(zoom) + 1) % ZOOMS.length]); if (rows[cur]) outline(rows[cur]); });
   const btn = document.getElementById('approve'); if (btn) btn.addEventListener('click', approve);
-  // The hand-off sheet links each number here as ?field=<path>: open on that box, outlined on the page image.
+
+  collect();
+  // Links from the entry sheet (?field=<path>) and from a check (?show=<paths>) open on that box, outlined on the page image.
   const wanted = rows.findIndex(r => r.dataset.path === new URLSearchParams(location.search).get('field'));
+  const shown = rows.findIndex(r => showPaths.includes(r.dataset.path));
   if (wanted >= 0) go(wanted);
+  else if (shown >= 0) go(shown, showPaths);
   else if (rows.length) { const first = nextOpen(-1); go(first >= 0 ? first : 0); }
+  counts();
 })();

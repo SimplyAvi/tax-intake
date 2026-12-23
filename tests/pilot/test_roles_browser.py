@@ -58,7 +58,7 @@ def set_up_office(page):
 
 
 def nav(page):
-    return page.locator("header.top nav").inner_text()
+    return page.locator("aside.side nav").inner_text()
 
 
 def test_the_office_administrator_adds_people_chooses_their_clients_and_cannot_open_a_document(office):
@@ -89,10 +89,10 @@ def test_the_office_administrator_adds_people_chooses_their_clients_and_cannot_o
         row = page.locator("tr", has_text="pat").first
         row.get_by_role("link", name="0 clients, change").click()
         expect(page.locator("h1")).to_contain_text("Clients for pat")
-        page.check("text=Pat Example")
+        page.locator("label.client", has_text="Example, Pat").locator("input").check()
         shot(page, "roles-02-assign")
-        page.click("text=Save clients")
-        expect(page.locator("[role=status]")).to_contain_text("Saved")
+        page.get_by_role("button", name="Save clients").click()
+        expect(page.locator("p.ok[role=status]")).to_contain_text("Saved")
         assert [r["client_id"] for r in v.q("SELECT client_id FROM assignments")] == [1]
 
         # no client content for the administrator, by link or by typing the address
@@ -134,16 +134,16 @@ def test_a_preparer_adds_and_checks_a_document_but_a_reviewer_has_to_approve_it(
         drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/client/1")
         page.get_by_role("link", name="Review").click()
-        page.wait_for_selector("tr.field.current")
+        page.wait_for_selector(".field.current")
         expect(page.locator("#approve")).to_have_count(0)
         expect(page.locator(".actions")).to_contain_text("A reviewer approves this form")
-        page.locator("tr.field[data-path=employer_name]").focus()
+        page.locator(".field[data-path=employer_name]").focus()
         page.keyboard.press("f")
         page.keyboard.type("Pat Corrected LLC")
         page.keyboard.press("Enter")
         expect(page.locator("#msg")).to_contain_text("Saved the correction")
         shot(page, "roles-05-preparer-review")
-        page.locator("tr.field[data-path=employer_name]").focus()
+        page.locator(".field[data-path=employer_name]").focus()
         page.keyboard.press("Enter")
         expect(page.locator("#msg")).to_contain_text("A reviewer approves this form")
         assert v.one("SELECT status FROM docs")["status"] == "review"
@@ -165,22 +165,27 @@ def test_a_reviewer_approves_hands_off_and_follows_a_number_back_to_its_place_on
         expect(page.locator(".rolepill")).to_have_text("reviewer")
         drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")
-        page.wait_for_selector("tr.field.current")
+        page.wait_for_selector(".field.current")
         expect(page.locator("#approve")).to_be_visible()
         page.click("#approve")
         page.wait_for_selector(".pill.approved")
         assert v.one("SELECT approved_by FROM docs")["approved_by"] == "riley"
 
         page.goto("/client/1/handoff?software=lacerte")
-        link = page.locator("table.sheet tr", has_text="Box 1").locator("a.source").first
-        href = link.get_attribute("href")
-        path = re.search(r"field=(\w+)", href).group(1)
-        link.click()
-        page.wait_for_selector("tr.field.current")
-        assert page.locator("tr.field.current").get_attribute("data-path") == path
-        # the outline follows the row's own box, which exists only when the on-device text reader placed it (it can fail to build or run)
-        located = page.locator("tr.field.current").get_attribute("data-bbox")
-        expect(page.locator(".outline")).to_be_visible() if located else expect(page.locator(".outline")).to_be_hidden()
+        row = page.locator("tr.sheetrow", has_text="Box 1 wages")
+        # Source opens a crop of the value's page when the on-device text reader placed the box (it can fail to build or run), else it opens the page itself.
+        crop = row.locator("button.source")
+        if crop.count():
+            crop.click()
+            expect(page.locator("tr.croprow:not([hidden]) img")).to_be_visible()
+            expect(page.locator("tr.croprow:not([hidden]) a", has_text="Open original")).to_be_visible()
+            page.locator("tr.croprow:not([hidden]) a", has_text="Open in review").click()
+        else:
+            row.locator("a.source").click()
+        page.wait_for_selector(".field.current")
+        assert re.search(r"box1_wages", page.url) and page.locator(".field.current").get_attribute("data-path") == "box1_wages"
+        located = page.locator(".field.current").get_attribute("data-bbox")
+        expect(page.locator(".outline.now")).to_be_visible() if located else expect(page.locator(".outline")).to_have_count(0)
         shot(page, "roles-06-source-link")
         reads = [(r["action"], r["path"]) for r in v.q("SELECT action, path FROM audit WHERE preparer='riley' AND action LIKE 'read_%' OR action='export'")]
         assert ("read_handoff", None) in reads and ("read_fields", None) in reads and any(a == "read_image" for a, _ in reads)
@@ -197,8 +202,8 @@ def test_an_auditor_reads_the_log_with_no_values_in_it_and_opens_no_client_page(
         page.wait_for_selector("#drop")
         drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")
-        page.wait_for_selector("tr.field.current")
-        page.locator("tr.field[data-path=employer_name]").focus()
+        page.wait_for_selector(".field.current")
+        page.locator(".field[data-path=employer_name]").focus()
         page.keyboard.press("f")
         page.keyboard.type("Typed Secret Employer")
         page.keyboard.press("Enter")
@@ -207,15 +212,15 @@ def test_an_auditor_reads_the_log_with_no_values_in_it_and_opens_no_client_page(
 
         sign_in(page, "morgan", add_account(app, "morgan", "auditor"))
         page.wait_for_url("**/audit")
-        assert nav(page).split() == ["Weekly", "counts", "Audit", "log"]
+        assert [w for w in nav(page).split() if w.isalpha()] == ["Weekly", "counts", "Audit", "log"]  # the nav icons are not links people read
         expect(page.locator(".rolepill")).to_have_text("auditor")
         expect(page.locator("main")).to_contain_text("correct_field")
         expect(page.locator("main")).to_contain_text("withheld")
         expect(page.locator("main")).to_contain_text("read_image")
         assert "Typed Secret Employer" not in page.locator("main").inner_text() and "intact" in page.locator("main").inner_text()
         shot(page, "roles-07-audit")
-        page.select_option("select[name=action]", "read_image")
-        page.click("text=Show")
+        page.select_option("select[name=action]", "read_image")  # choosing an action filters at once
+        page.wait_for_url("**action=read_image**")
         assert page.locator("table.audit tbody tr").count() >= 1 and page.locator("table.audit tbody tr td:nth-child(3)").all_inner_texts() == ["read_image"] * page.locator("table.audit tbody tr").count()
         for path in ("/client/1", "/doc/1", "/admin", "/admin/settings"):
             assert page.request.get(server.url + path).status == 403, path

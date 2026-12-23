@@ -123,10 +123,10 @@ def test_the_review_page_says_not_found_with_an_open_original_link_and_offers_th
     html = reviewer_in.get(f"/doc/{did}").text
     pid = app.state.vault.one("SELECT id FROM pages")["id"]
     ctl = html[html.index('data-path="control_number"'):]
-    ctl = ctl[:ctl.index("</tr>")]
+    ctl = ctl.split('<div class="field')[0]
     assert 'data-bbox=""' in ctl and "Not found on the page" in ctl and f'href="/page/{pid}.img"' in ctl and "Open original" in ctl
     box2 = html[html.index('data-path="box2_federal_withheld"'):]
-    assert "Use the printed text" in box2[:box2.index("</tr>")]
+    assert "Use the printed text" in box2.split('<div class="field')[0]
     model.close()
 
 

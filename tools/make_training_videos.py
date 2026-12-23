@@ -341,14 +341,14 @@ def lesson_3(l, env):
         seed_others(env)
         l.page.goto("/client/1")
         l.click(l.page.get_by_role("link", name="Review").first)
-        l.page.wait_for_selector("tr.field.current")
+        l.page.wait_for_selector(".field.current")
     l.say("This is where the work happens. On the left is the picture of the page. On the right are the fields the app read. You compare them, field by field, and the form is yours only when you approve it.", open_doc)
     l.say("First, check the name at the top. It says which form the app believes this is, and it must match the picture. The field list follows the printed form. Use Tab, or the arrow keys, to move down it. As you move, the app outlines the box on the picture where it thinks that value was read. Treat the outline as a guide only. It can be off, so always read the printed form itself.",
           lambda: [l.key("ArrowDown", 1.1) for _ in range(5)])
     l.say("The app does not decide that a form is right. It only points at what looks wrong. A field is flagged in two cases. The two readings of the page disagreed, or one of the built-in checks failed, for example a Social Security number that cannot exist, or tax that does not fit the wages.",
           lambda: l.page.wait_for_timeout(500))
     l.say("Press N to jump to the next flagged field. Here, federal tax withheld was read two different ways, and the app shows why on the right.",
-          lambda: (l.page.locator("tr.field").first.focus(), l.key("n", 1.5)))
+          lambda: (l.page.locator(".field").first.focus(), l.key("n", 1.5)))
     l.say("One reading says four hundred ten dollars and the other says three hundred ten. Look at the picture and decide which is right. The keys are listed at the top of every review screen. In the next lesson we confirm this field and fix a second problem.", lambda: l.page.wait_for_timeout(500))
 
 
@@ -356,13 +356,13 @@ def lesson_3(l, env):
 def lesson_4(l, env):
     def to_doc():
         l.page.goto("/doc/1")
-        l.page.wait_for_selector("tr.field.current")
+        l.page.wait_for_selector(".field.current")
         l.key("n", 1.2)
     l.say("We are back on Maria's W-2, at the flagged field. First, compare the value on the right with the picture. The form says four hundred ten dollars, which is what the app shows.", to_doc)
     l.say("Press Enter to confirm it. Confirming means you looked and agree. It is written to the audit log with your name and the time.", lambda: l.key("Enter", 1.4))
     l.say("The app also tells you when no flagged fields are left. But a form with no flags is not necessarily right. If both readings make the same mistake, nothing is flagged, so you still look at every field before approving.", lambda: l.page.wait_for_timeout(500))
     l.say("Here is such a mistake. Move to the employer name. The picture shows the name ending in I N C, with no full stop. The app added two full stops. Nothing was flagged because both readings agreed.",
-          lambda: (l.select(l.page.locator("tr.field[data-path=employer_name]")), l.page.wait_for_timeout(600)))
+          lambda: (l.select(l.page.locator(".field[data-path=employer_name]")), l.page.wait_for_timeout(600)))
     l.say("To fix it, press F. The value opens for typing with its text selected. Type the correct name, and press Enter to save.",
           lambda: (l.key("f", 0.8), l.page.keyboard.type("Bronx Riverside Home Care Agency Inc", delay=55), l.page.wait_for_timeout(500), l.key("Enter", 1.5)))
     l.say("The correction is saved, and the original reading is kept in the audit log beside your fix. If you start typing and change your mind, press Escape and the stored value comes back. Next lesson: approving the form.", lambda: l.page.wait_for_timeout(500))
@@ -374,10 +374,10 @@ def lesson_5(l, env):
         l.page.goto("/")
         l.click(l.page.get_by_role("link", name="Rosa Delgado"))
         l.click(l.page.get_by_role("link", name="Review").first)
-        l.page.wait_for_selector("tr.field.current")
+        l.page.wait_for_selector(".field.current")
     l.say("Rosa Delgado's W-2 shows what happens when a built-in check fails. Open her client page, then the W-2.", open_rosa)
     l.say("Press N. Social Security tax is flagged. The check works out six point two percent of the Social Security wages, and the printed amount does not fit. The app cannot say which number is wrong, only that they cannot both be right.",
-          lambda: (l.page.locator("tr.field").first.focus(), l.key("n", 1.8)))
+          lambda: (l.page.locator(".field").first.focus(), l.key("n", 1.8)))
 
     def try_approve():
         l.click(l.page.locator("#approve"))
@@ -386,7 +386,7 @@ def lesson_5(l, env):
         l.page.wait_for_timeout(1200)
     l.say("Try to approve while a flagged field is still open, and the app refuses. It tells you how many are left. This is on purpose: a flagged field always gets a human decision first.", try_approve)
     l.say("Compare with the picture. The printed amount is the right one, and the reading was wrong. Press F, type the correct amount, and press Enter.",
-          lambda: (l.select(l.page.locator("tr.field[data-path=box4_ss_tax]")), l.key("f", 0.8), l.page.keyboard.type("2,852.00", delay=70), l.key("Enter", 1.6)))
+          lambda: (l.select(l.page.locator(".field[data-path=box4_ss_tax]")), l.key("f", 0.8), l.page.keyboard.type("2,852.00", delay=70), l.key("Enter", 1.6)))
     l.say("One more field is flagged. The two readings of box 14b disagreed: one said one oh two, and the other was blank. The picture shows one oh two, the code for a restaurant server. Press N to jump to it, and Enter to confirm.",
           lambda: (l.key("n", 1.6), l.key("Enter", 1.6)))
     l.say("The flag is gone, because the numbers now fit. Check the rest of the form against the picture, then press the Approve button. The form is approved, and every field is recorded as approved by you.",
@@ -402,7 +402,7 @@ def lesson_6(l, env):
     l.say("The page is shown with a list of forms. You can see this one is a 1099-INT, a form the app can read, so you pick its type and the app builds an empty set of boxes for you. If it is something else, such as a cover letter, leave it and enter that data in your tax software as you always have.",
           lambda: l.page.wait_for_timeout(500))
     l.say("Pick Form 1099-INT, and press Enter by hand.",
-          lambda: (l.page.select_option("select[name=form_type]", "1099int"), l.click(l.page.get_by_role("button", name="Enter by hand")), l.page.wait_for_selector("tr.field.current")))
+          lambda: (l.page.select_option("select[name=form_type]", "1099int"), l.click(l.page.get_by_role("button", name="Enter by hand")), l.page.wait_for_selector(".field.current")))
     l.say("The boxes are empty. Press F on a box, type what you read on the picture, and press Enter. Everything you type here is checked by the same rules, and approved the same way. Next lesson: checks across a client's whole set of documents.", lambda: l.page.wait_for_timeout(500))
 
 

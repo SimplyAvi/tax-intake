@@ -1,12 +1,15 @@
-{% extends "base.html" %}{% block title %}Entry sheet{% endblock %}{% block main %}
-<p><a href="/client/{{ c.id }}">&larr; {{ c.name }}</a></p>
-<h1>Entry sheet for {{ c.name }}</h1>
+{% extends "base.html" %}{% from "_macros.html" import head, modelstrip %}{% set nav = "handoff" %}{% set step = 5 %}{% block title %}Entry sheet{% endblock %}{% block main %}
+<p class="crumb"><a href="/client/{{ c.id }}">&larr; {{ c.name }}</a></p>
+{{ head("Entry sheet for " ~ c.name, "The approved values in the screen order of your tax software. Press Copy and paste into the matching field. Press Source beside a number to see the place on the original page it was read from.", "copy each value into the tax software, then download the PDF or CSV if you need a record.") }}
 {% if profile_error %}<p class="error" role="alert">{{ profile_error }}</p>{% endif %}
-<form method="get" class="row"><label>Screen order<select name="software" id="sw">{% for k, n in softwares.items() %}<option value="{{ k }}" {{ "selected" if k == software }}>{{ n }}</option>{% endfor %}</select></label><button>Show</button>
+<section class="card"><form method="get" class="row"><label>Screen order<select name="software" id="sw">{% for k, n in softwares.items() %}<option value="{{ k }}" {{ "selected" if k == software }}>{{ n }}</option>{% endfor %}</select></label><button>Show</button>
 <a class="button" href="/client/{{ c.id }}/handoff.pdf?software={{ software }}">Download PDF</a><a class="button" href="/client/{{ c.id }}/handoff.csv?software={{ software }}">Download CSV</a></form>
-<p class="muted">Only approved fields appear, and only boxes that have a value. Press Copy and paste into the matching field of the tax software. Press Source beside a number to see the place on the original page it was read from.</p>
+<p class="muted">Only approved fields appear, and only boxes that have a value.</p>
+{% if sh.docs %}<label class="sheetfind"><span class="sr">Find a value</span><input type="search" id="sheetfind" placeholder="Find a box or value on this sheet" autocomplete="off"></label><p class="muted" id="sheetcount" role="status"></p>{% endif %}</section>
 {% for d in sh.docs %}<section class="card"><h2>{{ d.form }} #{{ d.number }}</h2><table class="list sheet"><tbody>
-{% for f in d.fields %}<tr><td class="n">{{ loop.index }}</td><td>{{ f.label }}</td><td><code>{{ f.value }}</code></td><td><button class="copy" data-value="{{ f.value }}">Copy</button> <a class="source" href="/doc/{{ d.id }}?field={{ f.path }}" title="Open the page this number was read from, with its box outlined">Source</a></td></tr>{% endfor %}</tbody></table></section>
-{% else %}<p class="muted">No approved documents yet.</p>{% endfor %}
+{% for f in d.fields %}<tr class="sheetrow"><td class="n">{{ loop.index }}</td><td>{{ f.label }}</td><td><code>{{ f.value }}</code></td><td class="acts"><button class="copy" data-value="{{ f.value }}">Copy</button>
+{% if f.crop %}<button type="button" class="source" aria-expanded="false" aria-controls="crop-{{ d.id }}-{{ loop.index }}" title="Show the place on the page this number was read from">&#8982; Source</button>{% else %}<a class="source" href="/doc/{{ d.id }}?field={{ f.path }}" title="Open the page this number was read from">Source</a>{% endif %}</td></tr>
+{% if f.crop %}<tr class="croprow" id="crop-{{ d.id }}-{{ loop.index }}" hidden><td></td><td colspan="3"><figure class="crop"><img data-src="/doc/{{ d.id }}/crop?path={{ f.path }}" alt="The part of the page where {{ f.label }} is printed" width="720"><figcaption>{{ f.label }}: <code>{{ f.value }}</code><span class="cropacts"><a class="button" href="/doc/{{ d.id }}?field={{ f.path }}">Open in review</a>{% if f.page_id %}<a class="button" href="/page/{{ f.page_id }}.img" target="_blank" rel="noopener">Open original</a>{% endif %}</span></figcaption></figure></td></tr>{% endif %}{% endfor %}</tbody></table></section>
+{% else %}<p class="muted">No approved documents yet. Approve a form first: only approved values reach the sheet.</p>{% endfor %}
 {% if sh.left_out %}<section class="card"><h2>Not included: not approved yet</h2><ul>{% for x in sh.left_out %}<li><a href="/doc/{{ x.id }}">{{ x.form }}</a> ({{ x.status }})</li>{% endfor %}</ul></section>{% endif %}
-{% endblock %}{% block scripts %}<script src="/static/copy.js"></script>{% endblock %}
+{% endblock %}{% block scripts %}<script src="/static/copy.js"></script><script src="/static/sheet.js"></script>{% endblock %}

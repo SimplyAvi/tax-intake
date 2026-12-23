@@ -1,4 +1,5 @@
 import json
+import re
 import threading
 import time
 
@@ -109,6 +110,11 @@ def reviewer_in(app):
     """A reviewer with no clients yet, beside the office administrator the setup page made."""
     setup_firm(local(app))
     return session_as(app, "riley", "reviewer")
+
+
+def names_in(html):
+    """The client names a list or the assignment page shows, as "Last, First" in the order shown."""
+    return [f"{last}, {first}" if first else last for last, first in re.findall(r"<strong>([^<]+)</strong>(?:, ([^<]*?))?(?=</a>|<code>)", html)]
 
 
 def csrf_of(client):

@@ -1,34 +1,38 @@
-{% extends "base.html" %}{% block title %}{{ TITLES[d.form_type] }}{% endblock %}{% block bodyclass %}review{% endblock %}
+{% extends "base.html" %}{% from "_macros.html" import head %}{% set nav = "clients" %}{% set step = 4 if d.status == "approved" else 3 %}{% block title %}{{ TITLES[d.form_type] }}{% endblock %}{% block bodyclass %}review{% endblock %}
 {% block head %}{% if d.status == "reading" %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}{% block main %}
-<div class="bar"><a href="/client/{{ c.id }}">&larr; {{ c.name }}</a> <strong>{{ TITLES[d.form_type] }}</strong>
-<span id="status" class="pill {{ d.status }}">{{ {"review":"to review","approved":"approved","manual":"manual entry","reading":"reading"}.get(d.status, d.status) }}</span>
+<div class="bar"><a href="/client/{{ c.id }}">&larr; {{ c.name }}</a> <strong>{{ TITLES[d.form_type] if d.status != "manual" else "A page the app could not recognise" }}</strong>
+<span id="status" class="pill {{ d.status }}">{{ {"review":"to review","approved":"approved","manual":"pick its form","reading":"reading"}.get(d.status, d.status) }}</span>
+<span class="muted fromfile">{{ recv.name }}</span>
 {% if d.status == "review" %}<details class="retype"><summary>Not a {{ TITLES[d.form_type] }}?</summary>
 <form method="post" action="/doc/{{ d.id }}/type"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label>This page is a<select name="form_type">{% for t in form_types if t != d.form_type %}<option value="{{ t }}">{{ TITLES[t] }}</option>{% endfor %}</select></label>
 <button class="primary" name="read" value="1">Read it again as this form</button>
 <p class="muted">The model reads the page again against the boxes of the form you pick. What was read, confirmed or corrected on this {{ TITLES[d.form_type] }} is replaced.</p></form></details>
-{% endif %}
-{% if d.status != "reading" %}<span class="muted keys"><kbd>Tab</kbd> next field <kbd>N</kbd> next flagged <kbd>F</kbd> fix <kbd>Enter</kbd> confirm flagged{% if user.role == "reviewer" %} / approve form{% endif %}</span>{% endif %}</div>
+{% endif %}</div>
+{% if d.status in ("review", "approved") %}<p class="purpose slim">Read twice on this Mac by the local model, nothing uploaded. Each outline is where the value's printed text was found: press <strong>Source</strong> beside a value to zoom to it. <span id="counts" class="counts">{{ counts.match }} of {{ counts.total }} values match the page{% if counts.need %} · <strong class="need">{{ counts.need }} need you</strong>{% endif %}</span></p>{% endif %}
 {% if d.status == "manual" %}
-<section class="card narrow"><h2>This page was not recognised</h2><p>Pick its form. The model can read the page as that form, or you can type its boxes by hand.</p>
-<form method="post" action="/doc/{{ d.id }}/type"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Form<select name="form_type">{% for t in form_types %}<option value="{{ t }}">{{ TITLES[t] }}</option>{% endfor %}</select></label><button class="primary" name="read" value="1">Read it as this form</button> <button>Enter by hand</button></form></section>
-<div class="pages">{% for pid in pages %}<img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"> {% endfor %}</div>
+<div class="split manual"><div class="pane image"><div class="toolbar"><span>The page as it arrived</span>{% if pages %}<a class="button" href="/page/{{ pages[0] }}.img" target="_blank" rel="noopener">Open original</a>{% endif %}</div>
+<div class="pages">{% for pid in pages %}<img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"> {% endfor %}</div></div>
+<div class="pane fields"><div class="askform"><h2>Which form is this page?</h2><p class="muted">The local model could not tell. Look at the page and pick its form type from the list. Next, the model can read the page as that form, or you can type its boxes by hand.</p>
+<form method="post" action="/doc/{{ d.id }}/type" id="typeform"><input type="hidden" name="csrf" value="{{ csrf }}">
+<details class="dropdown" open id="formtype"><summary><span class="dl">Form type</span> <span id="picked">Choose the form on this page</span></summary>
+<div class="dd"><input type="search" id="typefilter" placeholder="Type a form name, such as 1099" aria-label="Filter the form types" autocomplete="off">
+<ul id="typelist">{% for t in form_types %}<li data-name="{{ TITLES[t] | lower }} {{ descriptions[t] | lower }}"><label><input type="radio" name="form_type" value="{{ t }}" required><strong>{{ TITLES[t] }}</strong><span>{{ descriptions[t] }}</span></label></li>{% endfor %}</ul><p id="typenone" class="muted" hidden>No form type matches.</p></div></details>
+<div class="row"><button class="primary" name="read" value="1" id="readbtn" disabled>Read it as that form</button> <button id="handbtn" disabled>Type the boxes by hand</button></div>
+<p class="muted">Reading takes a few minutes and you can work on other forms meanwhile. Typing the boxes by hand opens an empty form to fill in beside the page.</p></form></div></div></div>
 {% elif d.status == "reading" %}
 <section class="card narrow reading"><h2>Reading this page as a {{ TITLES[d.form_type] }}</h2><p>The model reads the page twice, at two image sizes, and then finds each value on the page with the Mac's own text reader. This takes a few minutes. You can work on other forms meanwhile; this page shows the fields as soon as they are read.</p></section>
 <div class="pages">{% for pid in pages %}<img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"> {% endfor %}</div>
 {% else %}
 <div class="split">
-<div class="pane image" id="imagepane"><div class="pages" id="pages">{% for pid in pages %}<div class="pagebox" data-page="{{ loop.index0 }}"><img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"><div class="outline" hidden></div></div>{% endfor %}</div></div>
-<div class="pane fields" id="fields"><table class="fieldlist"><tbody>
-{% for r in rows %}<tr class="field {{ 'flagged' if r.flag_list else '' }} {{ 'open' if r.needs else '' }}" tabindex="0" data-path="{{ r.path }}" data-bbox="{{ r.bbox_json }}" data-page="{{ r.page if r.page is not none else 0 }}" data-match="{{ r.match or '' }}" data-needs="{{ 1 if r.needs else 0 }}">
-<th scope="row">{{ r.label }}{% if r.match == "missing" %}<small class="nofound">Not found on the page. <a href="/page/{{ pages[0] }}.img" target="_blank" rel="noopener">Open original</a></small>{% endif %}</th>
-<td><input class="val" value="{{ r.value or '' }}" readonly tabindex="-1" aria-label="{{ r.label }}"></td>
-<td class="why">{% for f in r.flag_list %}<span class="flag {{ f.level }}">{{ f.msg }}{% if f.kind == "printed" and d.status == "review" %} <button type="button" class="useprinted">Use the printed text</button>{% endif %}</span>{% endfor %}<span class="ok" {% if r.needs or not r.flag_list %}hidden{% endif %}>confirmed</span></td></tr>{% endfor %}
-</tbody></table></div></div>
-<div class="actions"><span id="msg" role="status" aria-live="polite"></span>
+<div class="pane image" id="imagepane"><div class="toolbar"><span id="pageno">Page 1 of {{ pages | length }}</span><span class="tools"><button type="button" id="fit">Fit</button><button type="button" id="zoom">Zoom 2&times;</button><a class="button" id="original" href="/page/{{ pages[0] }}.img" target="_blank" rel="noopener" data-pages="{{ pages | join(',') }}">Open original</a></span></div>
+<div class="canvas" id="canvas"><div class="pages" id="pages">{% for pid in pages %}<div class="pagebox" data-page="{{ loop.index0 }}" data-id="{{ pid }}"><img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"></div>{% endfor %}</div></div></div>
+<div class="pane fields" id="fields">{% for r in rows %}{% include "_field.html" %}{% endfor %}</div></div>
+<div class="actions"><span id="msg" role="status" aria-live="polite">{% if d.status == "review" and counts.need %}{{ counts.need }} flagged value{{ "" if counts.need == 1 else "s" }} must be decided before approval.{% endif %}</span>
+<span class="muted keys">Shortcuts too: <kbd>&darr;</kbd> next <kbd>N</kbd> next flag <kbd>F</kbd> correct <kbd>Enter</kbd> keep{% if user.role == "reviewer" %} / approve form{% endif %}</span>
 {% if d.status == "approved" and user.role != "reviewer" %}<span class="muted">A reviewer can reopen this form.</span>
 {% elif d.status == "approved" %}<form method="post" action="/doc/{{ d.id }}/reopen"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Reopen for changes</button></form>
-{% elif user.role == "reviewer" %}<button id="approve" class="primary">Approve this form</button>
-{% else %}<span class="muted">Check and confirm the fields. A reviewer approves this form.</span>{% endif %}</div>
+{% elif user.role == "reviewer" %}<button id="approve" class="primary" {{ "disabled" if counts.need else "" }}>Approve this form</button>
+{% else %}<span class="muted">A reviewer approves this form once you have decided each flagged value.</span>{% endif %}</div>
 {% endif %}
-{% endblock %}{% block scripts %}{% if d.status in ("review", "approved") %}<script src="/static/review.js" data-doc="{{ d.id }}" data-status="{{ d.status }}" data-approver="{{ 1 if user.role == 'reviewer' else 0 }}"></script>{% endif %}{% endblock %}
+{% endblock %}{% block scripts %}{% if d.status in ("review", "approved") %}<script src="/static/review.js" data-doc="{{ d.id }}" data-status="{{ d.status }}" data-approver="{{ 1 if user.role == 'reviewer' else 0 }}" data-show="{{ show | join(',') }}"></script>{% elif d.status == "manual" %}<script src="/static/typepick.js"></script>{% endif %}{% endblock %}

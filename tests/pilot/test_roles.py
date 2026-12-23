@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from conftest import PASSPHRASE, add_account, assign, csrf_of, load_document, local, session_as, setup_firm, sign_in
+from conftest import PASSPHRASE, add_account, assign, csrf_of, load_document, local, names_in, session_as, setup_firm, sign_in
 from model_stub import ScriptedModel
 from taipilot import review
 from taipilot.vault import Vault
@@ -58,7 +58,7 @@ def test_a_preparer_works_on_assigned_clients_and_cannot_tell_other_clients_from
     o, v = office, office["v"]
     pat = session_as(o["app"], "pat", "preparer", o["client"]["Pat Example"])
     home = pat.get("/")
-    assert home.status_code == 200 and "Pat Example" in home.text and "Sam Other" not in home.text
+    assert home.status_code == 200 and names_in(home.text) == ["Example, Pat"]
     mine = o["client"]["Pat Example"]
     for url in (f"/client/{mine}", f"/doc/{o['doc']['Pat Example']}", f"/page/{o['page'][mine]}.img", f"/client/{mine}/handoff", f"/client/{mine}/handoff.csv"):
         assert pat.get(url).status_code == 200, url
@@ -98,7 +98,7 @@ def test_a_preparer_uploads_only_into_their_own_clients_and_a_new_client_becomes
     ok = upload(new_client="Lee New")
     assert ok.status_code == 200
     lee = ok.json()["client_id"]
-    assert "Lee New" in pat.get("/").text and pat.get(f"/client/{lee}").status_code == 200
+    assert "New, Lee" in names_in(pat.get("/").text) and pat.get(f"/client/{lee}").status_code == 200
     assert v.one("SELECT count(*) n FROM files WHERE client_id=?", (o["client"]["Sam Other"],))["n"] == 1
     assert [r["client_id"] for r in audit(v, "create_client")] == [lee]
     assert upload(client_id=str(o["client"]["Pat Example"])).status_code == 200
@@ -132,12 +132,12 @@ def test_the_office_administrator_manages_people_and_assignments_and_can_open_no
 
     # assignment is the only page that names clients, and it names no documents or values
     form = admin.get(f"/admin/preparers/{pid}/clients")
-    assert form.status_code == 200 and "Pat Example" in form.text and "box1_wages" not in form.text
+    assert form.status_code == 200 and "Example, Pat" in names_in(form.text) and "box1_wages" not in form.text
     mine = o["client"]["Pat Example"]
     assert admin.post(f"/admin/preparers/{pid}/clients", data={"client": [str(mine)], "csrf": csrf_of(admin)}).status_code == 200
     pat = local(o["app"])
     sign_in(pat, v.one("SELECT totp_secret FROM preparers WHERE id=?", (pid,))["totp_secret"], "pat")
-    assert "Pat Example" in pat.get("/").text and "Sam Other" not in pat.get("/").text
+    assert names_in(pat.get("/").text) == ["Example, Pat"]
     admin.post(f"/admin/preparers/{pid}/clients", data={"csrf": csrf_of(admin)})
     assert "Pat Example" not in pat.get("/").text and pat.get(f"/client/{mine}").status_code == 404
     assert [(r["action"], r["client_id"]) for r in v.q("SELECT action, client_id FROM audit WHERE action LIKE '%assign_client' ORDER BY id")] == \
@@ -246,13 +246,15 @@ def test_long_lists_of_clients_people_and_log_entries_can_be_searched_and_filter
     o, v, admin = office, office["v"], office["admin"]
     ids = [v.x("INSERT INTO clients(name,created) VALUES(?,0)", (f"{first} {last}",)) for first, last in zip("Zoe Yan Xia Wes Val Uma Tia Sam".split(), SURNAMES)]
     pat = session_as(o["app"], "pat", "preparer", *ids)
-    names = lambda html: re.findall(r'<a href="/client/\d+">([^<]+)</a>', html)
-    everyone = names(pat.get("/").text)
-    assert everyone == sorted(everyone) and len(everyone) == 8 and "Search" in pat.get("/").text
-    assert names(pat.get("/?q=chen").text) == ["Xia Chen"]
-    assert names(pat.get("/?q=a+eriksen").text) == ["Val Eriksen"]  # every word must match, in any order of fields
-    assert names(pat.get("/?sort=last").text) == [n for _, n in sorted((n.split()[-1], n) for n in everyone)]
-    assert 'No client matches "zzz"' in pat.get("/?q=zzz").text
+    everyone = names_in(pat.get("/").text)
+    assert everyone == ["Alvarez, Zoe", "Brennan, Yan", "Chen, Xia", "Delgado, Wes", "Eriksen, Val", "Fontaine, Uma", "Goldberg, Tia", "Haddad, Sam"]
+    assert 'name="q"' in pat.get("/").text
+    assert names_in(pat.get("/?q=chen").text) == ["Chen, Xia"]
+    assert names_in(pat.get("/?q=a+eriksen").text) == ["Eriksen, Val"]  # every word must match, in any order of fields
+    assert names_in(pat.get("/?q=Brennan,+Yan").text) == ["Brennan, Yan"] and names_in(pat.get("/?q=Yan,+Brennan").text) == []  # "Last, First"
+    assert names_in(pat.get(f"/?q=C-{ids[2]:04d}").text) == ["Chen, Xia"] and names_in(pat.get(f"/?q={ids[3]}").text) == ["Delgado, Wes"]  # client number
+    assert names_in(pat.get("/?letter=E").text) == ["Eriksen, Val"]
+    assert "No client matches" in pat.get("/?q=zzz").text
 
     for n in range(3):
         session_as(o["app"], f"auditor{n}", "auditor")
@@ -261,7 +263,7 @@ def test_long_lists_of_clients_people_and_log_entries_can_be_searched_and_filter
     assert re.findall(r"<td>(\w+)</td>\s*<td><form", admin.get("/admin?q=pat").text) == ["pat"]
 
     assign_page = admin.get(f"/admin/preparers/{v.one('SELECT id FROM preparers WHERE username=?', ('pat',))['id']}/clients").text
-    assert 'id="find"' in assign_page and 'id="onlymine"' in assign_page
+    assert 'id="find"' in assign_page and 'id="which"' in assign_page
 
     mine = o["client"]["Pat Example"]
     session_as(o["app"], "riley", "reviewer", mine).get(f"/doc/{o['doc']['Pat Example']}")
