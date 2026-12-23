@@ -437,14 +437,14 @@ def test_a_reviewer_finds_box_20_outlined_in_box_20_where_it_prints_a_shortened_
             page.get_by_role("link", name="Review").click()
             page.wait_for_selector("tr.field.current")
 
-            # box 20 is too narrow for PITTSBURGH: the row says what box 20 prints, outlined right of box 19's figure on its row, not on an address
+            # box 20 is too narrow for PITTSBURGH; it sits right of box 19 on the same row, and both address blocks lie left of it
             box20 = page.locator("tr.field[data-path=box20_locality1]")
             expect(box20.locator(".flag")).to_have_text("the printed text reads PITTSBURG, not PITTSBURGH Use the printed text")
             outlines = {}
             for path in ("employer_city", "employee_city", "box19_local1_tax", "box20_locality1"):
                 page.locator(f"tr.field[data-path={path}]").focus()
                 outlines[path] = outline_on_image(page)
-            top20, left20, right20 = outlines["box20_locality1"]
+            top20, left20, _ = outlines["box20_locality1"]
             top19, left19, _ = outlines["box19_local1_tax"]
             assert left20 > left19 and abs(top20 - top19) < 0.02, outlines
             assert all(left20 > right for _, _, right in (outlines["employer_city"], outlines["employee_city"])), outlines
@@ -456,7 +456,6 @@ def test_a_reviewer_finds_box_20_outlined_in_box_20_where_it_prints_a_shortened_
             page.click("#approve")
             page.wait_for_selector(".pill.approved")
 
-            # from the entry sheet, Source opens box 20 outlined in the same place
             page.goto("/client/1/handoff?software=lacerte")
             sheet = page.locator("table.sheet tr", has_text="Box 20 locality name, line 1")
             expect(sheet.locator("code")).to_have_text("PITTSBURG")
