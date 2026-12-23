@@ -290,11 +290,13 @@ def test_a_correct_opened_while_a_keep_is_still_saving_is_saved_into_its_own_val
             first = page.locator(".field[data-needs='1']").first
             first.locator("button.keep").click()
             page.locator(".field[data-path=employer_name] button.correct").first.click()
-            page.keyboard.type("Typed While Saving")
+            page.keyboard.type("Typed While")
             while not held:
                 page.wait_for_timeout(50)
             held.pop().continue_()
             page.wait_for_function("() => document.querySelectorAll(\".field[data-needs='1']\").length === 1")
+            page.keyboard.type(" Saving")  # keys after the reply still reach the same input
+            expect(page.locator(".field[data-path=employer_name] .val")).to_have_value("Typed While Saving")
             page.keyboard.press("Enter")
             expect(page.locator("#msg")).to_contain_text("Saved the correction")
             assert v_value(app, "employer_name") == "Typed While Saving"

@@ -59,7 +59,7 @@
   function apply(fields) {
     const at = rows[cur] && rows[cur].dataset.path;
     for (const r of rows) {
-      const f = fields[r.dataset.path]; if (!f) continue;
+      const f = fields[r.dataset.path]; if (!f || (editing && r.contains(editing))) continue;  // a row being typed into keeps its input; its own save rebuilds it
       const t = document.createElement('template'); t.innerHTML = f.html.trim();
       r.replaceWith(t.content.firstElementChild);
     }
@@ -76,7 +76,7 @@
   }
   async function confirm() {
     if (!await act('confirm', rows[cur])) return;
-    if (editing) return;  // a Correct opened while the save was in flight owns the current row; moving on would send its text to the next value
+    if (editing) return;  // a Correct opened while the save was in flight keeps the current row and the focus
     const n = nextOpen(cur);
     if (n >= 0) { go(n); say(`${remaining()} flagged field(s) left`); } else { rows[cur].focus(); say(approver ? 'All flagged fields confirmed. Press Enter to approve the form.' : 'All flagged fields confirmed. A reviewer approves this form.'); }
   }
