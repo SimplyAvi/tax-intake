@@ -90,9 +90,10 @@ def test_a_preparer_uploads_only_into_their_own_clients_and_a_new_client_becomes
     def upload(**form):
         return pat.post("/upload", files=[("files", ("scan.png", o["png"], "image/png"))], data=form, headers={"x-csrf": csrf_of(pat)})
     assert upload(client_id=str(o["client"]["Sam Other"])).status_code == 404
+    denied = len(audit(v, "access_denied"))
     taken = upload(new_client="Sam Other")  # the name belongs to a client that is not theirs: refused and audited, not split into a near-duplicate
     assert taken.status_code == 409 and "Ask the office administrator" in taken.json()["error"]
-    assert audit(v, "access_denied")[-1]["preparer"] == "pat"
+    assert len(audit(v, "access_denied")) == denied + 1
     assert upload().status_code == 400
     ok = upload(new_client="Lee New")
     assert ok.status_code == 200
