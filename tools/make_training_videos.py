@@ -6,7 +6,10 @@ fake people only (four of the 25 made-up households of taxsim, whose SSNs are in
 
 The model is the real local model (Ollama), read once through a recording proxy and replayed from disk, so a lesson never waits minutes for a
 page; two documents carry a deliberately altered reading, and one page is forced to the class "other" (a 1099-INT photo the app cannot place), so the lessons can teach flagged fields, corrections and manual entry.
+The made-up office has one account per role, and each lesson is done by the role allowed to do it: the office administrator sets the app up,
+adds people and chooses their clients but never opens a client's documents; the preparer adds and corrects documents; only the reviewer approves.
 Each lesson is narrated in the Kokoro voice, captioned on screen with the same words, and written as DIR/NN-name.mp4 with a .vtt captions file.
+Pass --work with a neutral folder such as /tmp/pilot-demo: the Clients page shows the watched folder's full path.
 Nothing leaves this Mac."""
 from __future__ import annotations
 
@@ -32,28 +35,39 @@ from taipilot.web import create_app  # noqa: E402
 
 PERSONAS = ROOT / "data" / "personas"
 PASSPHRASE = "pilot demo passphrase 2027"
-PASSWORD = "demo preparer password"
+# The made-up office: one account per role the lessons show, each with its own password.
+ACCOUNTS = {"morgan": ("admin", "demo administrator password"), "avery": ("preparer", "demo preparer password"), "riley": ("reviewer", "demo reviewer password")}
 FAKE_SSN = re.compile(r"\b987-65-43(2\d)\b")
 ANY_SSN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
-VIEW = {"width": 1280, "height": 720}
+# At 1,600 pixels the review screen's status line, shortcuts and Approve button fit on one row; at 1,280 the status line wraps into a narrow column.
+VIEW = {"width": 1600, "height": 900}
+CAPTION = 110  # pixels at the bottom of the window kept for the caption bar: three lines of caption text
 
 OVERLAY = """
 (() => {
   // The app's content security policy forbids style elements and attributes; styles set through the CSSOM are allowed.
-  const font = '-apple-system,Helvetica,Arial,sans-serif';
+  const font = '-apple-system,Helvetica,Arial,sans-serif', reserve = %d;
   const make = (id, css) => { const d = document.createElement('div'); d.id = id; Object.assign(d.style, css); return d; };
   const boot = () => {
     if (document.getElementById('tai-cap')) return;
-    const cap = make('tai-cap', {position: 'fixed', left: '0', right: '0', bottom: '0', zIndex: '99999', background: 'rgba(20,24,33,.92)', color: '#fff', font: '600 20px/1.35 ' + font, padding: '12px 28px', textAlign: 'center', pointerEvents: 'none'});
-    document.body.style.paddingBottom = '84px'; cap.setAttribute('aria-hidden', 'true'); cap.textContent = sessionStorage.getItem('tai-cap') || ''; cap.style.display = cap.textContent ? 'block' : 'none'; document.body.appendChild(cap);
-    const dot = make('tai-dot', {position: 'fixed', zIndex: '100001', width: '22px', height: '22px', margin: '-4px 0 0 -4px', borderRadius: '50%', border: '3px solid #e0412d', background: 'rgba(224,65,45,.25)', pointerEvents: 'none', left: '-50px', top: '-50px'});
+    // The sidebar and the review screen are as tall as the window; shortened, their bottom rows (Lock, Approve) stay above the caption bar.
+    // A page that scrolls gets room under its end instead. The review screen must not scroll as a whole: pointing at its bottom row would
+    // then lift the screen and show an empty band.
+    const fit = `calc(100vh - ${reserve}px)`, side = document.querySelector('.side'), shell = document.querySelector('.shell');
+    if (side) side.style.height = fit;
+    if (document.body.classList.contains('review')) { const m = document.querySelector('main'); if (m) m.style.height = fit; if (shell) shell.style.minHeight = fit; }
+    else document.body.style.paddingBottom = reserve + 'px';
+    const cap = make('tai-cap', {position: 'fixed', left: '0', right: '0', bottom: '0', zIndex: '99999', minHeight: reserve + 'px', boxSizing: 'border-box', alignItems: 'center', justifyContent: 'center',
+      background: '#141821', color: '#fff', font: '600 22px/1.35 ' + font, padding: '10px 40px', textAlign: 'center', pointerEvents: 'none'});
+    cap.setAttribute('aria-hidden', 'true'); cap.textContent = sessionStorage.getItem('tai-cap') || ''; cap.style.display = cap.textContent ? 'flex' : 'none'; document.body.appendChild(cap);
+    const dot = make('tai-dot', {position: 'fixed', zIndex: '100001', width: '22px', height: '22px', margin: '-4px 0 0 -4px', borderRadius: '50%%', border: '3px solid #e0412d', background: 'rgba(224,65,45,.25)', pointerEvents: 'none', left: '-50px', top: '-50px'});
     document.body.appendChild(dot);
     const pos = JSON.parse(sessionStorage.getItem('tai-pos') || '[-50,-50]'); dot.style.left = pos[0] + 'px'; dot.style.top = pos[1] + 'px';
     document.addEventListener('mousemove', e => { dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px'; sessionStorage.setItem('tai-pos', JSON.stringify([e.clientX, e.clientY])); }, true);
     const t = sessionStorage.getItem('tai-title');
     if (t) showTitle(JSON.parse(t));
   };
-  window.__cap = text => { sessionStorage.setItem('tai-cap', text); const c = document.getElementById('tai-cap'); if (c) { c.textContent = text; c.style.display = text ? 'block' : 'none'; } };
+  window.__cap = text => { sessionStorage.setItem('tai-cap', text); const c = document.getElementById('tai-cap'); if (c) { c.textContent = text; c.style.display = text ? 'flex' : 'none'; } };
   window.showTitle = ([a, b]) => {
     const d = make('tai-title', {position: 'fixed', inset: '0', zIndex: '100000', background: '#1d2b4a', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '60px', font: '700 44px/1.3 ' + font});
     d.setAttribute('aria-hidden', 'true');
@@ -63,7 +77,7 @@ OVERLAY = """
   window.__hideTitle = () => { sessionStorage.removeItem('tai-title'); const d = document.getElementById('tai-title'); if (d) d.remove(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
-"""
+""" % CAPTION
 
 
 class ReplayModel:
@@ -148,17 +162,33 @@ class Env:
         while not self.server.started:
             time.sleep(0.05)
         self.url = f"http://127.0.0.1:{self.server.servers[0].sockets[0].getsockname()[1]}"
-        self.secret = None
-        self.state_file = work / "state.json"
+        self.secrets: dict[str, str] = {}
+        self.steps: dict[str, int] = {}
+        self.chowdhury_w2s: list[int] = []
 
-    def next_code(self) -> str:
-        """A one-time code the app has not seen yet: each code works once, so wait for the next 30-second step."""
-        time.sleep(max(0, 31 - time.time() % 30))
-        return pyotp.TOTP(self.secret).now()
+    def state(self, username: str) -> Path:
+        """Where a lesson keeps this person's signed-in browser, so a later lesson starts signed in as them."""
+        return self.work / f"signed-in-{username}.json"
+
+    def code(self, username: str) -> str:
+        """A one-time code the app takes for this person now. A code works once per account and the app also takes the next 30-second step's,
+        so a second sign-in uses that one, and waits only if it too was used."""
+        totp = pyotp.TOTP(self.secrets[username])
+        step = max(int(time.time() // 30), self.steps.get(username, 0) + 1)
+        while step > int(time.time() // 30) + 1:
+            time.sleep(1)
+        self.steps[username] = step
+        return totp.at(step * 30)
 
     @property
     def vault(self):
         return self.app.state.vault
+
+    def client_id(self, name: str) -> int:
+        return self.vault.one("SELECT id FROM clients WHERE name=?", (name,))["id"]
+
+    def doc_id(self, client: str, form_type: str) -> int:
+        return self.vault.one("SELECT id FROM docs WHERE client_id=? AND form_type=? ORDER BY id", (self.client_id(client), form_type))["id"]
 
     def close(self):
         self.server.should_exit = True
@@ -170,11 +200,11 @@ class Env:
     def doc(self, persona: str, doc_id: str, quality: str = "clean", misread: dict | None = None, differ: dict | None = None, force_form: str | None = None):
         return {"path": next((PERSONAS / persona / doc_id).glob(f"{quality}-p1.*")), "misread": misread or {}, "differ": differ or {}, "force_form": force_form}
 
-    def ingest(self, client: str, d: dict, preparer: str = "avery") -> int:
-        """Queue one document the way an upload does and wait until it is read; returns its document id."""
+    def ingest(self, client: str, d: dict) -> int:
+        """Queue one document the way the scanner's watched folder does and wait until it is read; returns its document id."""
         self.model.docs.append(d)
         cid = pipeline.client_id_for(self.vault, client)
-        fid, _ = pipeline.ingest(self.vault, cid, d["path"].name, d["path"].read_bytes(), "upload", preparer)
+        fid, _ = pipeline.ingest(self.vault, cid, d["path"].name, d["path"].read_bytes(), "watched folder", "watched folder")
         deadline = time.time() + 3600
         while time.time() < deadline:
             r = self.vault.one("SELECT status FROM files WHERE id=?", (fid,))
@@ -188,13 +218,19 @@ class Env:
 
 
 class Lesson:
-    """A numbered lesson: a list of (narration, action) steps. In a dry run only the narration is collected."""
+    """A numbered lesson: a list of (narration, action) steps. In a dry run only the narration is collected.
+
+    `user` is the person whose signed-in browser the lesson starts with (None: signed out), `start` the page it opens on, and `before` work done
+    off camera before the recording starts."""
 
     def __init__(self, env: Env, number: int, slug: str, title: str, subtitle: str, dry: bool):
         self.env, self.number, self.slug, self.title, self.subtitle, self.dry = env, number, slug, title, subtitle, dry
         self.texts: list[str] = [f"Lesson {number}. {title}."]
         self.steps: list[tuple[str, object]] = []
         self.page = None
+        self.user: str | None = None
+        self.start = "/"
+        self.before = None
 
     def say(self, text: str, action=None):
         self.texts.append(text)
@@ -202,7 +238,7 @@ class Lesson:
 
     # --- visible actions, written to be watched: the pointer moves, typing is slow
     def point(self, loc):
-        # Centered, never at the window's edge: the caption bar covers the bottom 84 pixels, where the form's status line and Approve button sit.
+        # Centered, never at the window's edge: the caption bar covers the bottom of the window.
         loc.evaluate("e => e.scrollIntoView({block: 'center'})")
         box = loc.bounding_box()
         if box:
@@ -231,6 +267,16 @@ class Lesson:
         self.page.keyboard.press(k)
         time.sleep(pause)
 
+    def sign_in(self, username: str, then: str):
+        """Type the person's user name, password and current one-time code, press Sign in, wait for the selector `then`, and keep the signed-in
+        browser for later lessons."""
+        self.type(self.page.locator("[name=username]"), username)
+        self.type(self.page.locator("[name=password]"), ACCOUNTS[username][1], 45)
+        self.type(self.page.locator("[name=code]"), self.env.code(username), 120)
+        self.click(self.page.get_by_role("button", name="Sign in"))
+        self.page.wait_for_selector(then)
+        self.page.context.storage_state(path=str(self.env.state(username)))
+
 
 def seconds(path: Path) -> float:
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], capture_output=True, text=True, check=True)
@@ -245,56 +291,149 @@ def vtt_time(t: float) -> str:
 LESSONS = []
 
 
-def lesson(number, slug, title):
+def lesson(number, slug, title, audience):
     def deco(fn):
-        LESSONS.append((number, slug, title, fn))
+        LESSONS.append((number, slug, title, audience, fn))
         return fn
     return deco
 
 
 def maria_doc(env):
-    """Maria's W-2 as a clean scan (the app's outline is only a guide and can sit on the wrong box on any page, worst on a phone photo; the lessons say so). Both readings add a stray full stop to the employer name (a mistake nothing flags), and the second reading
+    """Maria's W-2 as a clean scan. Both readings add a stray full stop to the employer name (a mistake nothing flags), and the second reading
     gets box 2 differently (a flagged field)."""
     return env.doc("01-maria-alvarez", "w2-agency", "clean", misread={"employer_name": "Bronx Riverside Home Care Agency Inc.."}, differ={"box2_federal_withheld": "310.00"})
 
 
-@lesson(1, "start-and-sign-in", "Start the app and sign in")
+def seed_households(env):
+    """The other three households, scanned into the watched folder during the week and read by the real pipeline. A client made this way is
+    assigned to nobody until the administrator chooses who may open it, which lesson 2 shows."""
+    e = env
+    e.ingest("James Brennan", e.doc("02-james-brennan", "w2-kestrel"))
+    e.ingest("James Brennan", e.doc("02-james-brennan", "1099int-lantern", "phone", force_form="other"))
+    e.ingest("Rosa Delgado", e.doc("17-rosa-delgado", "w2-calderone", misread={"box4_ss_tax": "2,582.00"}))
+    e.ingest("Rosa Delgado", e.doc("17-rosa-delgado", "1099nec-bayside"))
+    e.chowdhury_w2s = [e.ingest("Priya and Arjun Chowdhury", e.doc("03-priya-and-arjun-chowdhury", "w2-eastview")),
+                       e.ingest("Priya and Arjun Chowdhury", e.doc("03-priya-and-arjun-chowdhury", "w2-flushing"))]
+    e.ingest("Priya and Arjun Chowdhury", e.doc("03-priya-and-arjun-chowdhury", "1098-northbridge"))
+
+
+def approve_chowdhury_w2s(env):
+    """The reviewer approved the Chowdhurys' two W-2s earlier in the week; the 1098 stays open so the hand-off lesson can show a form left out."""
+    for did in env.chowdhury_w2s:
+        for r in env.vault.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (did,)):
+            if review.needs_confirm(r):
+                review.confirm_field(env.vault, "riley", did, r["path"])
+        review.approve_doc(env.vault, "riley", did)
+
+
+@lesson(1, "set-up-the-app", "Set up the app", "the office administrator")
 def lesson_1(l, env):
-    l.say("Welcome to Tax Intake. This app reads your clients' W-2s and 1099s on this Mac, checks them, and lets you review every field before you type anything into your tax software. Nothing about a client ever leaves this computer. Every person in these videos is made up.",
-          lambda: l.page.goto("/setup"))
-    l.say("The first time, you create the encrypted client database. The database passphrase protects everything. It is typed every time the app starts, and it is never saved anywhere. If it is lost, the data cannot be opened, so write it down and keep it in the firm's safe.",
+    l.start = "/setup"
+    l.say("Welcome to Tax Intake. It reads your clients' W-2s and 1099s on this Mac, checks them, and lets your staff confirm every value before it goes into your tax software. "
+          "Nothing about a client leaves this computer. Everyone in these videos is made up.", lambda: l.point(l.page.locator("h1")))
+    l.say("The first time, you create the encrypted client database. Choose a database passphrase. It is typed each time the app starts and never saved, "
+          "so write it down and keep it in the firm's safe.",
           lambda: (l.type(l.page.locator("[name=passphrase]"), PASSPHRASE, 35), l.type(l.page.locator("[name=passphrase2]"), PASSPHRASE, 35)))
-    l.say("Next, create the first preparer. This person is the administrator. Choose a user name and a long password.",
-          lambda: (l.type(l.page.locator("[name=username]"), "avery"), l.type(l.page.locator("[name=password]"), PASSWORD, 45)))
+    l.say("Next, the office administrator's account. The administrator adds the staff and chooses which clients each person may open, but cannot open client documents. "
+          "Choose a user name and a long password.",
+          lambda: (l.type(l.page.locator("[name=username]"), "morgan"), l.type(l.page.locator("[name=password]"), ACCOUNTS["morgan"][1], 45)))
 
     def create():
         l.click(l.page.get_by_role("button", name="Create database"))
         l.page.wait_for_selector("code")
-        env.secret = l.page.locator("code").inner_text().strip()
-    l.say("Press Create database. The app now shows a code to scan with an authenticator app on the preparer's phone. It is shown once. Signing in needs the password and the six-digit code that changes every thirty seconds.", create)
+        env.secrets["morgan"] = l.page.locator("code").inner_text().strip()
+        l.point(l.page.locator(".qr"))
+    l.say("Press Create database. The app shows a QR code to scan with an authenticator app on the administrator's phone. It is shown once.", create)
 
     def to_login():
-        l.page.wait_for_timeout(1500)
+        l.page.wait_for_timeout(800)
         l.click(l.page.get_by_role("link", name="Continue"))
         l.page.wait_for_url("**/login")
-    l.say("After you have scanned it, press Continue.", to_login)
-    l.say("To sign in, type the user name and password, then the six-digit code from the phone.",
-          lambda: (l.type(l.page.locator("[name=username]"), "avery"), l.type(l.page.locator("[name=password]"), PASSWORD, 45)))
+    l.say("Once it is scanned, press Continue.", to_login)
+    l.say("To sign in, type the user name, the password, and the six-digit code from the phone. The code changes every thirty seconds and works once.",
+          lambda: (l.type(l.page.locator("[name=username]"), "morgan"), l.type(l.page.locator("[name=password]"), ACCOUNTS["morgan"][1], 45),
+                   l.type(l.page.locator("[name=code]"), env.code("morgan"), 120)))
 
     def sign_in():
-        l.type(l.page.locator("[name=code]"), pyotp.TOTP(env.secret).now(), 120)
-        l.click(l.page.locator("button.primary"))
-        l.page.wait_for_selector("#drop")
-        l.page.context.storage_state(path=str(env.state_file))
-    l.say("Press Sign in. This is the Clients page, where you will spend most of your day.", sign_in)
-    l.say("After a restart of the Mac, the app asks for the database passphrase first, and then for your sign-in. You are signed out after ten idle minutes, and the Lock button at the top locks everything at once. Next lesson: adding a client's documents.",
-          lambda: l.page.wait_for_timeout(800))
+        l.click(l.page.get_by_role("button", name="Sign in"))
+        l.page.wait_for_selector("h1:text-is('People')")
+        l.page.context.storage_state(path=str(env.state("morgan")))
+        l.point(l.page.locator(".side nav"))
+    l.say("Press Sign in. The administrator starts on the People page. The bar on the left lists the pages your role can open, and the steps under it show where this page fits.", sign_in)
+    l.say("Each person has one role. A preparer works on the clients given to them. A reviewer does the same, and is the only one who approves a form. An auditor reads the audit log.",
+          lambda: l.click(l.page.locator("summary", has_text="What each role can do")))
+    l.say("As administrator you never see a client's documents. The audit log records every account and every client you give someone, and the auditor checks it. "
+          "Next lesson: adding your staff.", lambda: l.point(l.page.locator(".intro strong").first))
 
 
-@lesson(2, "add-documents", "Add a client's documents")
+@lesson(2, "add-staff-and-clients", "Add your staff and choose their clients", "the office administrator")
 def lesson_2(l, env):
+    l.user, l.start, l.before = "morgan", "/admin", lambda: seed_households(env)
+    add = "form[action='/admin/preparers']"
+
+    def add_person(username, role, then):
+        l.type(l.page.locator(f"{add} [name=username]"), username)
+        l.type(l.page.locator(f"{add} [name=password]"), ACCOUNTS[username][1], 40)
+        l.point(l.page.locator(f"{add} [name=role]"))
+        l.page.locator(f"{add} [name=role]").select_option(role)
+        l.page.wait_for_timeout(500)
+        if then:
+            then()
+
+    def press_add(username):
+        l.click(l.page.get_by_role("button", name="Add person"))
+        l.page.wait_for_selector("code")
+        env.secrets[username] = l.page.locator("code").inner_text().strip()
+        l.point(l.page.locator(".qr"))
+
+    def to_people():
+        l.click(l.page.get_by_role("link", name="Continue"))
+        l.page.wait_for_selector("h1:text-is('People')")
+
+    l.say("Under Add a person, type a user name and a long password, and pick the role. Avery is a preparer.", lambda: add_person("avery", "preparer", None))
+    l.say("Press Add person. The app shows Avery's QR code once. Avery scans it with an authenticator app on their own phone.", lambda: press_add("avery"))
+    l.say("Press Continue, and add Riley the same way, as a reviewer. Riley will approve the forms.",
+          lambda: (to_people(), add_person("riley", "reviewer", lambda: press_add("riley")), to_people()))
+    l.say("Both are now in the table. A new person sees no clients until you choose them. Press the clients link in Avery's row.",
+          lambda: (l.click(l.page.locator("tr", has_text="avery").get_by_role("link", name="0 clients, change")), l.page.wait_for_selector("#find")))
+    l.say("This page lists the office's clients by last name. Three arrived this week through the scanner's watched folder. They wait here until you assign them.",
+          lambda: l.point(l.page.locator("label.client").first))
+
+    def tick_avery():
+        l.type(l.page.locator("#find"), "Brennan", 90)
+        l.page.wait_for_timeout(600)
+        l.click(l.page.locator("label.client[data-last=Brennan] input"))
+        l.page.locator("#find").fill("")
+        l.page.locator("#find").dispatch_event("input")
+        for last in ("Chowdhury", "Delgado"):
+            l.click(l.page.locator(f"label.client[data-last={last}] input"))
+        l.click(l.page.get_by_role("button", name="Save clients"))
+        l.page.wait_for_selector("p.ok")
+    l.say("In a long list, type part of a name in the search box. Tick each client Avery may open, then press Save clients.", tick_avery)
+
+    def riley_clients():
+        l.click(l.page.get_by_role("link", name="Back to people"))
+        l.click(l.page.locator("tr", has_text="riley").get_by_role("link", name="0 clients, change"))
+        l.page.wait_for_selector("#find")
+        for last in ("Brennan", "Chowdhury", "Delgado"):
+            l.click(l.page.locator(f"label.client[data-last={last}] input"))
+        l.click(l.page.get_by_role("button", name="Save clients"))
+        l.page.wait_for_selector("p.ok")
+    l.say("Clients not ticked are invisible to Avery: they are in none of Avery's lists, and their pages answer Not found. Give Riley the same three clients.", riley_clients)
+    l.say("A client Avery adds later is Avery's automatically. When someone leaves, Turn off signs them out at once, and New one-time-code key replaces a lost phone. "
+          "Next lesson: a preparer adds documents.",
+          lambda: (l.click(l.page.get_by_role("link", name="Back to people")), l.point(l.page.locator("tr", has_text="avery").get_by_role("button", name="Turn off"))))
+
+
+@lesson(3, "sign-in-and-add-documents", "Sign in and add a client's documents", "preparers and reviewers")
+def lesson_3(l, env):
+    l.start = "/login"
     maria = None if l.dry else maria_doc(env)
-    l.say("A client brings documents. On the Clients page, type the client's name in the New client name box. We will add Maria Alvarez, a fictional home health aide.",
+    l.say("Preparers and reviewers sign in the same way. Avery, a preparer, types their own user name and password, and the six-digit code from their phone.",
+          lambda: l.sign_in("avery", "#drop"))
+    l.say("This is Your clients. You see only the clients assigned to you. The strip at the top says the local model is ready, and that nothing is uploaded.",
+          lambda: l.point(l.page.locator(".modelstrip")))
+    l.say("A client brings documents. Type their name in the New client name box. We will add Maria Alvarez, a made-up home health aide.",
           lambda: l.type(l.page.locator("#newclient"), "Maria Alvarez"))
 
     def choose():
@@ -302,195 +441,212 @@ def lesson_2(l, env):
         l.point(l.page.locator("#drop"))
         l.page.set_input_files("#pick", str(maria["path"]))
         l.page.wait_for_selector("#notes li", timeout=20000)
-    l.say("Now drop the files on the box, or press choose files. PDF, JPG, PNG and HEIC all work, including a photo taken with a phone. This one is a scan of her W-2.", choose)
+    l.say("Drop the files on the box, or press choose files. PDF, JPG, PNG and HEIC all work, including a phone photo. This one is a scan of her W-2.", choose)
 
     def wait_read():
-        deadline = time.time() + 60
-        while time.time() < deadline and not env.vault.q("SELECT 1 FROM docs WHERE status='review'"):
+        deadline = time.time() + 120
+        while time.time() < deadline:
+            r = env.vault.one("SELECT f.status FROM files f JOIN clients c ON c.id=f.client_id WHERE c.name='Maria Alvarez'")
+            if r and r["status"] in ("done", "error"):
+                break
             time.sleep(0.3)
-        l.page.wait_for_timeout(1500)
+        l.page.wait_for_timeout(1000)
         l.page.goto("/")
-    l.say("The page confirms the file is stored. The app now reads the page in the background. It works out which form it is, reads it twice at two image sizes, and checks the numbers with plain rules. With the real model this takes a few minutes a page, and you can keep working in the meantime.", wait_read)
-    l.say("Maria now appears in the list, with one document to review. Click her name.", lambda: l.click(l.page.get_by_role("link", name="Maria Alvarez")))
-    l.say("Here are her documents and their status. Reading means the app is still working on it. To review means it is ready for you. Needs manual entry means the app could not recognise the page. The Flagged column counts fields that need a closer look.",
-          lambda: l.point(l.page.locator("table.list").first))
-    l.say("There is a second way to add documents. Your scanner can save files into the watched folder, shown on the Clients page. A folder inside it named for a client files its documents to that client. Files leave the folder once they are stored. Next lesson: the review screen.",
-          lambda: (l.page.go_back(), l.page.wait_for_selector("#drop")))
+        l.page.wait_for_selector("#drop")
+    l.say("The page confirms the file is stored. The local model reads it twice, at two image sizes, and the Mac's own text reader finds each value on the page. "
+          "This takes a few minutes a page, and you can keep working.", wait_read)
+    l.say("Maria is now in your list, with a document to review. In a long list, use the search box, the status chips or the letters A to Z. Open Maria.",
+          lambda: (l.point(l.page.locator(".chips")), l.page.wait_for_timeout(600), l.click(l.page.get_by_role("link", name="Alvarez, Maria"))))
+    l.say("Her page shows each document and its status, the checks across her documents, and the forms you expect from her. Next lesson: the review screen.",
+          lambda: l.point(l.page.locator("article.doc").first))
 
 
-def seed_others(env):
-    """The other three households, read ahead of time by the real pipeline, as a busy week would have left them."""
-    e = env
-    e.ingest("James Brennan", e.doc("02-james-brennan", "w2-kestrel"))
-    e.ingest("James Brennan", e.doc("02-james-brennan", "1099int-lantern", "phone", force_form="other"))
-    e.ingest("Rosa Delgado", e.doc("17-rosa-delgado", "w2-calderone", misread={"box4_ss_tax": "2,582.00"}))
-    e.ingest("Rosa Delgado", e.doc("17-rosa-delgado", "1099nec-bayside"))
-    w2s = [e.ingest("Priya and Arjun Chowdhury", e.doc("03-priya-and-arjun-chowdhury", "w2-eastview")),
-           e.ingest("Priya and Arjun Chowdhury", e.doc("03-priya-and-arjun-chowdhury", "w2-flushing"))]
-    e.ingest("Priya and Arjun Chowdhury", e.doc("03-priya-and-arjun-chowdhury", "1098-northbridge"))
-    for did in w2s:  # approved ahead of time, as a preparer would have; the 1098 stays open so the hand-off lesson can show a form left out
-        for r in e.vault.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (did,)):
-            if review.needs_confirm(r):
-                review.confirm_field(e.vault, "avery", did, r["path"])
-        review.approve_doc(e.vault, "avery", did)
-
-
-@lesson(3, "the-review-screen", "The review screen")
-def lesson_3(l, env):
-    def open_doc():
-        seed_others(env)
-        l.page.goto("/client/1")
-        l.click(l.page.get_by_role("link", name="Review").first)
-        l.page.wait_for_selector(".field.current")
-    l.say("This is where the work happens. On the left is the picture of the page. On the right are the fields the app read. You compare them, field by field, and the form is yours only when you approve it.", open_doc)
-    l.say("First, check the name at the top. It says which form the app believes this is, and it must match the picture. The field list follows the printed form. Use Tab, or the arrow keys, to move down it. As you move, the app outlines the box on the picture where it thinks that value was read. Treat the outline as a guide only. It can be off, so always read the printed form itself.",
-          lambda: [l.key("ArrowDown", 1.1) for _ in range(5)])
-    l.say("The app does not decide that a form is right. It only points at what looks wrong. A field is flagged in two cases. The two readings of the page disagreed, or one of the built-in checks failed, for example a Social Security number that cannot exist, or tax that does not fit the wages.",
-          lambda: l.page.wait_for_timeout(500))
-    l.say("Press N to jump to the next flagged field. Here, federal tax withheld was read two different ways, and the app shows why on the right.",
-          lambda: (l.page.locator(".field").first.focus(), l.key("n", 1.5)))
-    l.say("One reading says four hundred ten dollars and the other says three hundred ten. Look at the picture and decide which is right. The keys are listed at the top of every review screen. In the next lesson we confirm this field and fix a second problem.", lambda: l.page.wait_for_timeout(500))
-
-
-@lesson(4, "confirm-and-correct", "Confirm flagged fields and fix mistakes")
+@lesson(4, "the-review-screen", "The review screen", "preparers and reviewers")
 def lesson_4(l, env):
-    def to_doc():
-        l.page.goto("/doc/1")
+    l.user = "avery"
+
+    def open_doc():
+        l.page.goto(f"/client/{env.client_id('Maria Alvarez')}")
+        l.click(l.page.get_by_role("link", name="Review"))
         l.page.wait_for_selector(".field.current")
-        l.key("n", 1.2)
-    l.say("We are back on Maria's W-2, at the flagged field. First, compare the value on the right with the picture. The form says four hundred ten dollars, which is what the app shows.", to_doc)
-    l.say("Press Enter to confirm it. Confirming means you looked and agree. It is written to the audit log with your name and the time.", lambda: l.key("Enter", 1.4))
-    l.say("The app also tells you when no flagged fields are left. But a form with no flags is not necessarily right. If both readings make the same mistake, nothing is flagged, so you still look at every field before approving.", lambda: l.page.wait_for_timeout(500))
-    l.say("Here is such a mistake. Move to the employer name. The picture shows the name ending in I N C, with no full stop. The app added two full stops. Nothing was flagged because both readings agreed.",
-          lambda: (l.select(l.page.locator(".field[data-path=employer_name]")), l.page.wait_for_timeout(600)))
-    l.say("To fix it, press F. The value opens for typing with its text selected. Type the correct name, and press Enter to save.",
-          lambda: (l.key("f", 0.8), l.page.keyboard.type("Bronx Riverside Home Care Agency Inc", delay=55), l.page.wait_for_timeout(500), l.key("Enter", 1.5)))
-    l.say("The correction is saved, and the original reading is kept in the audit log beside your fix. If you start typing and change your mind, press Escape and the stored value comes back. Next lesson: approving the form.", lambda: l.page.wait_for_timeout(500))
+    l.say("Press Review. On the left is the page as it arrived. On the right are the values the local model read, in the order of the printed form.", open_doc)
+    l.say("The outline on the page shows where the selected value is printed. Move down the list with the arrow keys, and the outline follows.",
+          lambda: (l.page.locator(".field").first.focus(), [l.key("ArrowDown", 1.1) for _ in range(4)]))
+    l.say("Press Source beside a value to zoom the page to it. Under each value, the app says whether it matches the printed page. Fit shows the whole page again.",
+          lambda: (l.click(l.page.locator(".field.current button.source")), l.page.wait_for_timeout(4500), l.click(l.page.locator("#fit"))))
+    l.say("The line above the list counts the values that match the page, and those that need you. A value is flagged when the two readings disagree, "
+          "or when a built-in check fails, such as tax that does not fit the wages.", lambda: l.point(l.page.locator("#counts")))
+    l.say("Press N to jump to the next flagged value. Here, federal tax withheld was read two different ways, and the flag says so.",
+          lambda: (l.page.locator(".field").first.focus(), l.key("n", 1.5)))
+    l.say("One reading says four hundred ten dollars and the other three hundred ten. The page decides. The keys are listed at the bottom of the screen. "
+          "Next lesson: deciding flagged values.", lambda: l.point(l.page.locator(".keys")))
 
 
-@lesson(5, "approve-a-form", "Approve a form")
+@lesson(5, "decide-and-correct", "Decide flagged values and fix mistakes", "preparers and reviewers")
 def lesson_5(l, env):
-    def open_rosa():
-        l.page.goto("/")
-        l.click(l.page.get_by_role("link", name="Rosa Delgado"))
-        l.click(l.page.get_by_role("link", name="Review").first)
+    l.user = "avery"
+
+    def to_doc():
+        l.page.goto(f"/doc/{env.doc_id('Maria Alvarez', 'w2')}")
         l.page.wait_for_selector(".field.current")
-    l.say("Rosa Delgado's W-2 shows what happens when a built-in check fails. Open her client page, then the W-2.", open_rosa)
-    l.say("Press N. Social Security tax is flagged. The check works out six point two percent of the Social Security wages, and the printed amount does not fit. The app cannot say which number is wrong, only that they cannot both be right.",
-          lambda: (l.page.locator(".field").first.focus(), l.key("n", 1.8)))
-
-    def try_approve():
-        l.click(l.page.locator("#approve"))
-        l.page.wait_for_selector("#msg:not(:empty)")
-        l.point(l.page.locator("#msg"))
-        l.page.wait_for_timeout(1200)
-    l.say("Try to approve while a flagged field is still open, and the app refuses. It tells you how many are left. This is on purpose: a flagged field always gets a human decision first.", try_approve)
-    l.say("Compare with the picture. The printed amount is the right one, and the reading was wrong. Press F, type the correct amount, and press Enter.",
-          lambda: (l.select(l.page.locator(".field[data-path=box4_ss_tax]")), l.key("f", 0.8), l.page.keyboard.type("2,852.00", delay=70), l.key("Enter", 1.6)))
-    l.say("One more field is flagged. The two readings of box 14b disagreed: one said one oh two, and the other was blank. The picture shows one oh two, the code for a restaurant server. Press N to jump to it, and Enter to confirm.",
-          lambda: (l.key("n", 1.6), l.key("Enter", 1.6)))
-    l.say("The flag is gone, because the numbers now fit. Check the rest of the form against the picture, then press the Approve button. The form is approved, and every field is recorded as approved by you.",
-          lambda: (l.click(l.page.locator("#approve")), l.page.wait_for_selector(".pill.approved")))
-    l.say("An approved form can be opened again. Press Reopen for changes, and the form returns to review, which is logged too. Only approved fields ever reach the entry sheet. Next lesson: a page the app could not read.", lambda: l.page.wait_for_timeout(800))
-
-
-@lesson(6, "manual-entry", "A page the app cannot read")
-def lesson_6(l, env):
-    l.say("Not every page is a form the app reads. Open James Brennan. His second document says Needs manual entry.",
-          lambda: (l.page.goto("/"), l.click(l.page.get_by_role("link", name="James Brennan")), l.page.wait_for_selector("table.list")))
-    l.say("The app could not tell what this page is. A crumpled page or a poor photo can do that. It never invents values for a page it does not understand. Open it.", lambda: l.click(l.page.get_by_role("link", name="Review").nth(1)))
-    l.say("The page is shown with a list of forms. You can see this one is a 1099-INT, a form the app can read, so you pick its type and the app builds an empty set of boxes for you. If it is something else, such as a cover letter, leave it and enter that data in your tax software as you always have.",
+        l.select(l.page.locator(".field[data-path=box2_federal_withheld]"))
+        l.page.wait_for_timeout(800)
+    l.say("Back on Maria's W-2, at the flagged value. The printed page says four hundred ten dollars, which is the value shown.", to_doc)
+    l.say("Press Keep, or the Enter key. Keeping means you looked and agree. It goes into the audit log with your name and the time.",
+          lambda: (l.click(l.page.locator(".field[data-path=box2_federal_withheld] .keep")), l.page.wait_for_timeout(1200)))
+    l.say("A form with no flags is not necessarily right. When both readings make the same mistake, nothing is flagged, so you still read every value against the page.",
           lambda: l.page.wait_for_timeout(500))
-    l.say("Pick Form 1099-INT, and press Enter by hand.",
-          lambda: (l.page.select_option("select[name=form_type]", "1099int"), l.click(l.page.get_by_role("button", name="Enter by hand")), l.page.wait_for_selector(".field.current")))
-    l.say("The boxes are empty. Press F on a box, type what you read on the picture, and press Enter. Everything you type here is checked by the same rules, and approved the same way. Next lesson: checks across a client's whole set of documents.", lambda: l.page.wait_for_timeout(500))
+    # The employer name is longer than its cell, so the stray full stops show only at the end of the open value. The caret is put there
+    # directly: on a Mac the End key scrolls the review list to its last row instead, which takes the value off screen.
+    def show_end():
+        l.select(l.page.locator(".field[data-path=employer_name]"))
+        l.page.wait_for_timeout(600)
+        l.key("f", 0.8)
+        l.page.locator(".field[data-path=employer_name] .val").evaluate("e => { e.setSelectionRange(e.value.length, e.value.length); e.scrollLeft = e.scrollWidth; }")
+        l.page.wait_for_timeout(3000)
+    l.say("Here is such a mistake. The employer name is too long to show in full. Press Correct, or the F key, and the value opens for typing. "
+          "It ends in two full stops, but the page shows I N C with no full stop.", show_end)
+    l.say("Type the right name over it, and press Enter to save.",
+          lambda: (l.key("ControlOrMeta+a", 0.3), l.page.keyboard.type("Bronx Riverside Home Care Agency Inc", delay=55), l.page.wait_for_timeout(500), l.key("Enter", 1.5)))
+    l.say("The correction is saved, and the original reading stays in the audit log beside it. Press Escape while typing to leave the value as it was.",
+          lambda: l.page.wait_for_timeout(500))
+    l.say("A preparer does not approve. Once every flagged value is decided, the form waits for a reviewer, as the line at the bottom says. Next lesson: a page the app cannot read.",
+          lambda: l.point(l.page.locator(".actions span.muted").last))
 
 
-@lesson(7, "checks-across-documents", "Checks across a client's documents")
+@lesson(6, "manual-entry", "A page the app cannot read", "preparers and reviewers")
+def lesson_6(l, env):
+    l.user = "avery"
+    l.say("Not every page is a form the app recognises. Open James Brennan. His second document says needs manual entry.",
+          lambda: (l.page.goto("/"), l.click(l.page.get_by_role("link", name="Brennan, James")), l.page.wait_for_selector("article.doc"),
+                   l.point(l.page.locator("article.doc", has_text="needs manual entry"))))
+    l.say("The app could not tell what this page is. A crumpled page or a poor photo can do that, and the app never invents values for a page it does not understand. Open it.",
+          lambda: (l.click(l.page.locator("article.doc", has_text="needs manual entry").get_by_role("link", name="Review")), l.page.wait_for_selector("#typefilter")))
+    l.say("The page is on the left. On the right, the app asks which form this is. Type part of the form's name to shorten the list.",
+          lambda: l.type(l.page.locator("#typefilter"), "1099", 120))
+    l.say("This one is a 1099-INT. Pick it, and two buttons light up. Read it as that form sends the page to the local model again. Type the boxes by hand opens an empty form beside the page.",
+          lambda: (l.click(l.page.locator("#typelist label", has_text="1099-INT")), l.page.wait_for_timeout(600), l.point(l.page.locator("#handbtn"))))
+    l.say("Press Type the boxes by hand.", lambda: (l.click(l.page.locator("#handbtn")), l.page.wait_for_selector(".field.current")))
+    l.say("Select a box, press Correct, type what the page shows, and press Enter. The interest income here is one thousand two hundred forty dollars.",
+          lambda: (l.select(l.page.locator(".field[data-path=box1_interest_income]")), l.key("f", 0.8), l.page.keyboard.type("1,240.00", delay=90), l.key("Enter", 1.4)))
+    l.say("What you type is checked by the same rules and approved the same way. A page that is not a form, such as a cover letter, you enter in your tax software as always. "
+          "Next lesson: checks across a client's documents.", lambda: l.page.wait_for_timeout(500))
+
+
+@lesson(7, "checks-across-documents", "Checks across a client's documents", "preparers and reviewers")
 def lesson_7(l, env):
-    def to_rosa():
-        l.page.goto("/")
-        l.click(l.page.get_by_role("link", name="Rosa Delgado"))
-        l.page.wait_for_selector("table.list")
-    l.say("Beyond each form, the app looks at a client's whole set. Open Rosa Delgado again.", to_rosa)
+    l.user = "avery"
+    l.say("Beyond each form, the app looks at a client's whole set of documents. Open Rosa Delgado.",
+          lambda: (l.page.goto("/"), l.click(l.page.get_by_role("link", name="Delgado, Rosa")), l.page.wait_for_selector("input[name=exp_w2]")))
 
     def expected():
         l.type(l.page.locator("input[name=exp_w2]"), "2", 150)
         l.type(l.page.locator("input[name=exp_1099nec]"), "1", 150)
-        l.click(l.page.get_by_role("button", name="Save", exact=True))
-        l.page.wait_for_selector("ul.finds")
-    l.say("In the Forms expected from this client box, say what the client told you to expect. Rosa mentioned two W-2s and one 1099-NEC. Type the counts and press Save.", expected)
-    l.say("A message appears under Checks across documents. The app compares what you expected with what actually arrived, and tells you a form is missing. It is a prompt to ask the client, not a decision.", lambda: l.point(l.page.locator("ul.finds")))
-    l.say("The same section also warns about other mismatches. Read it before you hand a client off. Next lesson: the hand-off.", lambda: l.page.wait_for_timeout(500))
+        l.click(l.page.locator("form[action$='/expected']").get_by_role("button", name="Save"))
+        l.page.locator("ul.finds li", has_text="expected").wait_for()
+    l.say("Under Forms expected from this client, type what the client told you to expect. Rosa mentioned two W-2s and one 1099-NEC. Press Save.", expected)
+    l.say("Checks across documents now says a W-2 is missing. The app compares what you expected with what arrived. It is a prompt to ask the client, not a decision.",
+          lambda: l.point(l.page.locator("ul.finds li", has_text="expected")))
+    l.say("A check on one form names it. On Rosa's W-2, box 4, Social Security tax, should be six point two percent of boxes 3 and 7, and it is not. "
+          "Show the boxes opens the page with those boxes outlined.",
+          lambda: (l.point(l.page.locator("ul.finds li", has_text="box 4")), l.page.wait_for_timeout(800),
+                   l.click(l.page.locator("ul.finds li", has_text="box 4").locator("a.showboxes")), l.page.wait_for_selector(".outline")))
+    l.say("The link at the top goes back to the client. Read Checks across documents before you hand a client off. Next lesson: a reviewer approves a form.",
+          lambda: (l.click(l.page.locator(".bar a").first), l.page.wait_for_selector("ul.finds"), l.point(l.page.locator("ul.finds"))))
 
 
-@lesson(8, "hand-off-to-tax-software", "Hand off to your tax software")
+@lesson(8, "approve-a-form", "Approve a form", "reviewers")
 def lesson_8(l, env):
-    def open_chowdhury():
-        l.page.goto("/")
-        l.click(l.page.get_by_role("link", name="Priya and Arjun Chowdhury"))
-        l.page.wait_for_selector("select[name=software]")
-    l.say("This app does not file anything. Your tax software still calculates and files the return. The app's last job is to hand you the approved values in the order your software asks for them. Open a client whose W-2s are approved: Priya and Arjun Chowdhury.", open_chowdhury)
-    l.say("Under Hand off to the tax software, choose the software your firm uses, and press Open entry sheet. The screen orders for the common programs are built in.",
-          lambda: (l.page.select_option("select[name=software]", "lacerte"), l.click(l.page.get_by_role("button", name="Open entry sheet")), l.page.wait_for_selector("table.sheet")))
-    l.say("The entry sheet lists each approved field in the order of the screen in your tax software. Only approved fields with a value appear.", lambda: l.point(l.page.locator("table.sheet").first))
-    l.say("Press Copy beside a field, switch to your tax software, and paste. Then come back for the next. If a box is empty on the form, there is no row for it.", lambda: l.click(l.page.locator("button.copy").first))
-    l.say("You can also download the sheet as a PDF or a spreadsheet. The sheet holds the full Social Security numbers, so delete the downloaded copy once you have entered the data. The app records every download in the audit log.", lambda: l.point(l.page.get_by_role("link", name="Download PDF")))
-    l.say("Scroll down. This couple's mortgage interest statement is still waiting for review, so it is listed at the bottom as not included, and nothing is left behind unnoticed. You, the preparer, review the return and sign it. Next lesson: the weekly counts.", lambda: l.scroll_to_end())
+    l.start = "/login"
+    l.say("This lesson is for reviewers, the only role that approves a form. Riley signs in the same way, with Riley's own password and code.",
+          lambda: l.sign_in("riley", "#drop"))
+    l.say("Open Rosa Delgado's W-2.",
+          lambda: (l.click(l.page.get_by_role("link", name="Delgado, Rosa")), l.click(l.page.locator("article.doc", has_text="W-2").get_by_role("link", name="Review")),
+                   l.page.wait_for_selector(".field.current")))
+    l.say("Approve this form stays grey while a flagged value is open, and the line beside it says how many are left. A flagged value always gets a person's decision.",
+          lambda: l.point(l.page.locator("#approve")))
+    l.say("Press N. Social Security tax is flagged. The check works out six point two percent of the Social Security wages and tips, and the amount read does not fit.",
+          lambda: (l.page.locator(".field").first.focus(), l.key("n", 1.8)))
+    l.say("The page shows two thousand eight hundred fifty-two dollars, and the reading swapped two digits. Press Correct, type the amount, and press Enter.",
+          lambda: (l.select(l.page.locator(".field[data-path=box4_ss_tax]")), l.key("f", 0.8), l.page.keyboard.type("2,852.00", delay=70), l.key("Enter", 1.6)))
+    l.say("One more value is flagged. The two readings of box 14b disagreed: one said one oh two, and the other was blank. The page shows one oh two, the code for a restaurant server. Press Keep.",
+          lambda: (l.select(l.page.locator(".field[data-path=box14b_tipped_occupation_codes]")), l.page.wait_for_timeout(700),
+                   l.click(l.page.locator(".field[data-path=box14b_tipped_occupation_codes] .keep")), l.page.wait_for_timeout(1000)))
+    l.say("No flag is left, so Approve this form turns blue. Check the rest of the form against the page, then press it. Every value is recorded as approved by you.",
+          lambda: (l.click(l.page.locator("#approve")), l.page.wait_for_selector(".pill.approved")))
+    l.say("A reviewer can press Reopen for changes to send a form back to review, which is logged too. Only approved values reach the entry sheet. Next lesson: the hand-off.",
+          lambda: l.point(l.page.get_by_role("button", name="Reopen for changes")))
 
 
-@lesson(9, "weekly-counts-and-locking", "Weekly counts, lock and sign out")
+@lesson(9, "hand-off-and-lock", "Hand off to your tax software", "preparers and reviewers")
 def lesson_9(l, env):
-    l.say("During the pilot, one small report leaves your firm each week. Open Weekly counts in the header.",
-          lambda: (l.page.goto("/"), l.click(l.page.get_by_role("link", name="Weekly counts"))))
-    l.say("It contains only counts: how many files and pages, how many documents of each form, how many fields were read, flagged, corrected and approved, and how many minutes each client took, without names. There are no names, no identification numbers and no dollar amounts in it, by design.",
-          lambda: l.point(l.page.locator("pre.report")))
+    l.user, l.before = "avery", lambda: approve_chowdhury_w2s(env)
+    l.say("This app files nothing. Your tax software still calculates and files the return. The app hands you the approved values in the order your software asks for them. "
+          "Open Hand off.", lambda: (l.click(l.page.locator(".side nav a", has_text="Hand off")), l.page.wait_for_selector("table.clients")))
+    l.say("Riley approved the Chowdhurys' two W-2s this week. Their mortgage statement is not approved yet. Press Open entry sheet in their row.",
+          lambda: (l.point(l.page.locator("tr", has_text="Chowdhury")), l.page.wait_for_timeout(600),
+                   l.click(l.page.locator("tr", has_text="Chowdhury").get_by_role("link", name="Open entry sheet")), l.page.wait_for_selector("table.sheet")))
+    l.say("Pick your tax software under Screen order, and press Show. The approved values are listed in the order of that program's entry screens.",
+          lambda: (l.point(l.page.locator("#sw")), l.page.locator("#sw").select_option("lacerte"), l.click(l.page.get_by_role("button", name="Show")),
+                   l.page.wait_for_selector("table.sheet")))
+    l.say("Press Copy beside a value, switch to your tax software, and paste. Then come back for the next one.", lambda: l.click(l.page.locator("button.copy").first))
 
-    def save_report():
-        l.click(l.page.get_by_role("button", name="Save this week's report"))
-        l.page.wait_for_selector("text=Saved to")
-    l.say("Press Save this week's report. It is written to the reports folder on this Mac. The app sends nothing anywhere. You read it, and you send the file yourself.", save_report)
+    def source():
+        b = l.page.locator("table.sheet button.source").first
+        l.click(b)
+        l.page.wait_for_selector("tr.croprow:not([hidden]) img")
+        l.point(l.page.locator("tr.croprow:not([hidden]) img"))
+    l.say("Press Source to see the place on the original page where that number is printed, so you can confirm it before you type it in.", source)
+    l.say("You can also download the sheet as a PDF or a spreadsheet. It holds full Social Security numbers, so delete the download once the data is entered. Every download is logged.",
+          lambda: l.point(l.page.get_by_role("link", name="Download PDF")))
+    l.say("At the bottom, the 1098, their mortgage interest statement, is listed as not included, because it is not approved yet. Nothing is left behind unnoticed.", lambda: l.scroll_to_end())
 
     def lock():
-        l.click(l.page.get_by_role("button", name="Lock"))
+        # The pointer rests just right of the button while the narration names it: hovered, the button's background turns as light as its
+        # label, and the word Lock disappears.
+        box = l.page.locator("button.lockbtn").bounding_box()
+        l.page.mouse.move(box["x"] + box["width"] + 12, box["y"] + box["height"] / 2, steps=18)
+        l.page.wait_for_timeout(4000)
+        l.click(l.page.locator("button.lockbtn"))
         l.page.wait_for_selector("text=Unlock the client database")
-    l.say("When you leave the desk, press Lock. It signs everyone out and removes the database key from memory. The data stays encrypted, and the passphrase is needed to open it again. Lock at the end of every day.", lock)
-    l.say("That is the whole daily routine: add documents, review, approve, hand off, and send the weekly counts. One more lesson, for the administrator.", lambda: l.page.wait_for_timeout(500))
+    l.say("When you leave the desk, press Lock, at the bottom left. Everyone is signed out and the database key leaves memory. Lock at the end of every day. "
+          "Next lesson, for the administrator: counts and the audit log.", lock)
 
 
-@lesson(10, "administrator", "Preparers, the audit log and settings")
+@lesson(10, "counts-and-audit-log", "Weekly counts and the audit log", "the office administrator")
 def lesson_10(l, env):
-    l.say("This lesson is for the administrator. After a restart, open the page, type the database passphrase to unlock, and sign in.",
-          lambda: (l.type(l.page.locator("[name=passphrase]"), PASSPHRASE, 35), l.click(l.page.get_by_role("button", name="Unlock"))))
+    l.start = "/unlock"
+    l.say("This lesson is for the administrator. After a lock or a restart, the app asks for the database passphrase first.",
+          lambda: (l.type(l.page.locator("[name=passphrase]"), PASSPHRASE, 35), l.click(l.page.get_by_role("button", name="Unlock")), l.page.wait_for_url("**/login")))
+    l.say("Then sign in with your own password and code.", lambda: l.sign_in("morgan", "h1:text-is('People')"))
+    l.say("Open Weekly counts. During the pilot, one small report leaves the firm each week. It holds counts only. There are no names, no identification numbers and no amounts.",
+          lambda: (l.click(l.page.locator(".side nav a", has_text="Weekly counts")), l.page.wait_for_selector(".tiles")))
 
-    def signin():
-        l.page.wait_for_url("**/login")
-        l.type(l.page.locator("[name=username]"), "avery")
-        l.type(l.page.locator("[name=password]"), PASSWORD, 45)
-        l.type(l.page.locator("[name=code]"), env.next_code(), 100)
-        l.click(l.page.locator("button.primary"))
-        l.page.wait_for_selector("#drop")
-    l.say("Then sign in with your password and the six-digit code.", signin)
-    l.say("Open Preparers and log. Each preparer has their own sign-in, so the log shows who did what.", lambda: l.click(l.page.get_by_role("link", name="Preparers and log")))
+    def save_report():
+        l.scroll_to_end()
+        l.click(l.page.get_by_role("button", name="Save this week's report"))
+        l.point(l.page.locator("p.ok", has_text="Saved to"))
+    l.say("Press Save this week's report. It is written to the reports folder on this Mac. The app sends nothing; you read the file and send it yourself.", save_report)
+    l.say("Open Audit log. Every sign-in, every opened document, correction, approval and download is here, with the person and the time. Typed values are withheld.",
+          lambda: (l.click(l.page.locator(".side nav a", has_text="Audit log")), l.page.wait_for_selector("table.audit")))
 
-    def add():
-        l.type(l.page.locator("input[name=username]").first, "jordan")
-        l.type(l.page.locator("input[name=password]").first, "second preparer pw", 45)
-        l.click(l.page.get_by_role("button", name="Add preparer"))
-        l.page.wait_for_selector("code")
-    l.say("To add a preparer, type a user name and a password and press Add preparer. The new preparer gets a code to scan on their own phone, shown once.", add)
-    l.say("Press Continue, then open Preparers and log again to see the new preparer in the list.", lambda: (l.click(l.page.get_by_role("link", name="Continue")), l.click(l.page.get_by_role("link", name="Preparers and log")), l.page.wait_for_selector("table.list")))
-    l.say("Turn off removes a preparer who has left, and signs them out at once. New one-time-code key is for a lost phone: the old code stops working and a new one is shown.",
-          lambda: l.point(l.page.get_by_role("button", name="New one-time-code key").first))
-    l.say("Further down is the audit log: every sign-in, confirmation, correction, approval and download, with the preparer and the time. Each line is chained to the one before, so an edit or a missing line is detected, and the page says whether the chain is intact.",
-          lambda: l.scroll_to_end())
-    l.say("Settings, a link on this page, is opened from the Mac itself. It sets the office computer's address, the watched folder, the model and the port. Saving restarts the app. That is the end of the training. Keep the install-day checklist and the weekly routine beside the desk.", lambda: l.page.wait_for_timeout(500))
+    def accounts():
+        l.point(l.page.locator("select[name=action]"))
+        l.page.locator("select[name=action]").select_option("add_account")
+        l.click(l.page.get_by_role("button", name="Show"))
+        l.page.wait_for_selector("table.audit td:text-is('add_account')")
+    l.say("Each entry is chained to the one before, and the page says whether the chain is intact. Filter by person or action. Here are the accounts you added.", accounts)
+    l.say("An auditor sees this page and nothing else, and reviews these account and assignment entries. That is the check on the administrator.",
+          lambda: l.point(l.page.locator(".tile", has_text="Chain check")))
+    l.say("Settings, linked from the People page, opens on this Mac only: the office address, the watched folder, the model and the port. That is the end of the training. "
+          "Keep the install-day checklist beside the desk.",
+          lambda: (l.click(l.page.locator(".side nav a", has_text="People")), l.point(l.page.get_by_role("link", name="Settings: office address, watched folder, model, port"))))
 
 
 def build_lessons(env: Env, dry: bool) -> list[Lesson]:
     out = []
-    for number, slug, title, fn in LESSONS:
-        l = Lesson(env, number, slug, title, f"Tax Intake training, lesson {number} of {len(LESSONS)}", dry)
+    for number, slug, title, audience, fn in LESSONS:
+        l = Lesson(env, number, slug, title, f"Tax Intake training, lesson {number} of {len(LESSONS)}, for {audience}", dry)
         fn(l, env)
         out.append(l)
     return out
@@ -514,8 +670,11 @@ def narrate(env: Env, lessons, tts_python: str, voice: str, cache: Path) -> dict
     return paths
 
 
-def start_path(lesson: Lesson) -> str:
-    return "/setup" if lesson.number == 1 else "/unlock" if lesson.number == 10 else "/"
+def context_options(env: Env, lesson: Lesson) -> dict:
+    kw = {"viewport": VIEW, "base_url": env.url}
+    if lesson.user:
+        kw["storage_state"] = str(env.state(lesson.user))
+    return kw
 
 
 def walk(env: Env) -> list[int]:
@@ -527,13 +686,12 @@ def walk(env: Env) -> list[int]:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         for lesson in build_lessons(env, dry=False):
-            kw = {"viewport": VIEW, "base_url": env.url}
-            if lesson.number > 1 and env.state_file.exists():
-                kw["storage_state"] = str(env.state_file)
-            ctx = browser.new_context(**kw)
+            if lesson.before:
+                lesson.before()
+            ctx = browser.new_context(**context_options(env, lesson))
             ctx.set_default_timeout(20000)
             lesson.page = ctx.new_page()
-            lesson.page.goto(start_path(lesson))
+            lesson.page.goto(lesson.start)
             for _, action in lesson.steps:
                 if action:
                     action()
@@ -548,17 +706,17 @@ def record(env: Env, lesson: Lesson, audio: dict[str, Path], out: Path, tmp: Pat
 
     vdir = tmp / f"video-{lesson.number:02d}"
     shutil.rmtree(vdir, ignore_errors=True)
+    if lesson.before:
+        lesson.before()
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
-        kw = {"viewport": VIEW, "record_video_dir": str(vdir), "record_video_size": VIEW, "base_url": env.url}
-        if lesson.number > 1 and env.state_file.exists():
-            kw["storage_state"] = str(env.state_file)
-        ctx = browser.new_context(**kw)
+        ctx = browser.new_context(**context_options(env, lesson), record_video_dir=str(vdir), record_video_size=VIEW)
+        ctx.set_default_timeout(20000)
         ctx.add_init_script(OVERLAY)
         origin = time.time()
         page = ctx.new_page()
         lesson.page = page
-        page.goto(start_path(lesson))
+        page.goto(lesson.start)
         title_text = lesson.texts[0]
         page.evaluate("t => { sessionStorage.setItem('tai-title', JSON.stringify(t)); showTitle(t); }", [f"Lesson {lesson.number}: {lesson.title}", lesson.subtitle])
         cues = []
@@ -616,9 +774,9 @@ def main(argv=None) -> int:
     try:
         if a.warm:
             env.vault.create(PASSPHRASE)
-            auth.add_preparer(env.vault, "avery", PASSWORD, role="admin")
+            auth.add_preparer(env.vault, "morgan", ACCOUNTS["morgan"][1], role="admin")
+            seed_households(env)
             env.ingest("Maria Alvarez", maria_doc(env))
-            seed_others(env)
             print("model answers kept:", len(list(env.model.cache.glob("*.json"))))
             return 0
         audio = narrate(env, build_lessons(env, dry=True), a.tts_python, a.voice, work / "audio")

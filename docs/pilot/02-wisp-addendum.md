@@ -54,7 +54,7 @@ The Safeguards Rule asks for continuous monitoring, or annual penetration testin
 
 ## 6. People (314.4(e))
 
-Before using the Box, each preparer watches the ten training videos (about 14 minutes in total) and the Firm records the date. The training covers locking, the passphrase, one-time codes, deleting downloaded entry sheets, and the preparer's duty to review every field. The Firm keeps its own security awareness training for the wider plan.
+Before using the Box, each person with an account watches the training videos for their role (the ten lessons take about 13 minutes in total) and the Firm records the date. The training covers locking, the passphrase, one-time codes, deleting downloaded entry sheets, and the preparer's duty to review every field. The Firm keeps its own security awareness training for the wider plan.
 
 ## 7. Service providers (314.4(f))
 

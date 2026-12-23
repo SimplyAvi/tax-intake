@@ -33,7 +33,7 @@
 22. [ ] "Test Client" stays in the database, because the app has no per-client delete. Its made-up documents count in the first weekly report. The Firm notes in its own records that it is a test.
 
 ## Handover
-23. [ ] Show the Firm the ten training videos. Each preparer's viewing date goes on the Firm's training log.
+23. [ ] Show the Firm the ten training videos, each to the people whose role it is for: lessons 1, 2 and 10 to the office administrator, 3 to 7 and 9 to preparers, and 3 to 9 to reviewers. Each person's viewing date goes on the Firm's training log.
 24. [ ] Give the Firm: the agreement copy, the WISP addendum, this checklist with the boxes ticked and the date, our phone number and email.
 25. [ ] Tell the Firm what to send: the weekly counts report only, by email, after reading it; never a screenshot, a client file or a document.
 26. [ ] Tell the Firm what to do when something looks wrong: write down what happened without client names or numbers, and email or call us. **We will ask for no client data.**
