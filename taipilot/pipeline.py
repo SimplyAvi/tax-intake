@@ -17,11 +17,17 @@ CLASSES = [*FORM_TYPES, "other"]
 CLASSIFY_PROMPT = """Which kind of tax document is this page? Answer with one value of "form".
 - w2: one Form W-2 Wage and Tax Statement
 - w2_sheet: a payroll company's page holding two or more W-2s
-- 1099int, 1099div, 1099nec, 1099r: the IRS Form 1099 named INT, DIV, NEC or R
-- 1098: Form 1098 Mortgage Interest Statement
+- 1099int: Form 1099-INT Interest Income
+- 1099div: Form 1099-DIV Dividends and Distributions
+- 1099nec: Form 1099-NEC Nonemployee Compensation
+- 1099r: Form 1099-R Distributions From Pensions, Annuities, Retirement or Profit-Sharing Plans, IRAs, Insurance Contracts, etc.
+- 1098: Form 1098 Mortgage Interest Statement, not Form 1098-E, 1098-T or 1098-VLI
 - ssa1099: Form SSA-1099 Social Security Benefit Statement
 - statement: a page of a consolidated brokerage tax statement (1099-INT and 1099-DIV sections, composite 1099)
-- other: anything else, such as a cover page, a letter, instructions, a blank page or a form not listed"""
+- other: anything else, such as a cover page, a letter, instructions, a blank page or a form not listed above (for example Form 1099-B, 1099-G, 1099-K, 1099-SA, 1098-E, 1098-T or 1098-VLI)"""
+# Each 1099 has its own line with its printed title. With the four on one line ("the IRS Form 1099 named INT, DIV, NEC or R"), qwen3.8:27b
+# answered 1099int for 15 of 21 synthetic 1099-R pages at the 1,024-pixel classify size; with a line each it named all 21. The 1098 and other
+# lines name the look-alike forms the app does not read, which the one-line-per-form wording otherwise called 1098.
 CLASSIFY_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["form"], "properties": {"form": {"type": "string", "enum": CLASSES}}}
 
 READ_PROMPT = """You are reading {title}. The image{s} may be a clean scan, a phone photo or a fax.
@@ -220,16 +226,34 @@ def group_pages(pages: list) -> list[tuple[str, list]]:
     return groups
 
 
+def read_doc(vault: Vault, s: Settings, doc_id: int) -> None:
+    """Read a document's pages against its form type, twice at two scales, and put it up for review. Fields of an earlier read are replaced."""
+    doc = vault.one("SELECT * FROM docs WHERE id=?", (doc_id,))
+    form_type, ids = doc["form_type"], json.loads(doc["page_ids"])
+    images = [vault.one("SELECT image FROM pages WHERE id=?", (pid,))["image"] for pid in ids]
+    a = read_pass(s, form_type, images, s.scales[0])
+    b = read_pass(s, form_type, images, s.scales[1])
+    boxes: dict = {}
+    if s.locate and len(images) == 1:
+        shown = [(p, lab, to_text(v)) for p, lab, _, v in leaves(form_type, a) if v not in (None, False, "")]
+        try:
+            boxes = locate(s, form_type, images[0], shown) if shown else {}
+        except ollama.ModelError:
+            boxes = {}  # outlines are a convenience; reading and review must not fail without them
+    with vault.tx() as c:
+        for table in ("fields", "findings"):
+            c.execute(f"DELETE FROM {table} WHERE doc_id=?", (doc_id,))
+    store_fields(vault, doc_id, form_type, a, b, boxes)
+    recheck_doc(vault, doc_id)
+    vault.x("UPDATE docs SET status='review' WHERE id=?", (doc_id,))
+
+
 def process_file(vault: Vault, s: Settings, file_id: int) -> None:
+    """Classify the file's new pages, make them documents, and read every document of the file still waiting to be read: new ones, ones a failed
+    run left unfinished, and ones a preparer gave another form type."""
     f = vault.one("SELECT * FROM files WHERE id=?", (file_id,))
     vault.x("UPDATE files SET status='working', error=NULL WHERE id=?", (file_id,))
     try:
-        with vault.tx() as c:  # a failed earlier run leaves unfinished documents; start those pages again
-            stale = "SELECT id FROM docs WHERE file_id=? AND status='reading'"
-            c.execute(f"UPDATE pages SET doc_id=NULL WHERE doc_id IN ({stale})", (file_id,))
-            for table in ("fields", "findings"):
-                c.execute(f"DELETE FROM {table} WHERE doc_id IN ({stale})", (file_id,))
-            c.execute("DELETE FROM docs WHERE file_id=? AND status='reading'", (file_id,))
         pages = vault.q("SELECT id, idx, form_class, image FROM pages WHERE file_id=? ORDER BY idx", (file_id,))
         for p in pages:
             if p["form_class"] is None:
@@ -242,23 +266,13 @@ def process_file(vault: Vault, s: Settings, file_id: int) -> None:
             doc_id = vault.x("INSERT INTO docs(client_id,file_id,form_type,status,page_ids,model,created) VALUES(?,?,?,?,?,?,?)",
                              (f["client_id"], file_id, form_type, status, json.dumps(ids), s.model, time.time()))
             vault.x(f"UPDATE pages SET doc_id=? WHERE id IN ({','.join('?' * len(ids))})", (doc_id, *ids))
-            if form_type == "other":
-                continue
-            images = [p["image"] for p in group]
-            a = read_pass(s, form_type, images, s.scales[0])
-            b = read_pass(s, form_type, images, s.scales[1])
-            boxes: dict = {}
-            if s.locate and len(images) == 1:
-                shown = [(p, lab, to_text(v)) for p, lab, _, v in leaves(form_type, a) if v not in (None, False, "")]
-                try:
-                    boxes = locate(s, form_type, images[0], shown) if shown else {}
-                except ollama.ModelError:
-                    boxes = {}  # outlines are a convenience; reading and review must not fail without them
-            store_fields(vault, doc_id, form_type, a, b, boxes)
-            recheck_doc(vault, doc_id)
-            vault.x("UPDATE docs SET status='review' WHERE id=?", (doc_id,))
+        for d in vault.q("SELECT id FROM docs WHERE file_id=? AND status='reading' ORDER BY id", (file_id,)):
+            read_doc(vault, s, d["id"])
         refresh_client(vault, f["client_id"])
-        vault.x("UPDATE files SET status='done' WHERE id=?", (file_id,))
+        # A preparer may change a form type while this file is being read; that document waits in 'reading', so the file goes back in the queue
+        # instead of being marked done. One statement, so a change made at the same moment cannot fall between the check and the update.
+        vault.x("UPDATE files SET status=CASE WHEN EXISTS (SELECT 1 FROM docs WHERE file_id=? AND status='reading') THEN 'queued' ELSE 'done' END WHERE id=?",
+                (file_id, file_id))
     except Exception as e:
         vault.x("UPDATE files SET status='error', error=? WHERE id=?", (str(e)[:300], file_id))
         raise
@@ -277,3 +291,22 @@ def set_manual_type(vault: Vault, doc_id: int, form_type: str, preparer: str) ->
             n += 1
         vault.audit(preparer, "manual_entry_type", doc["client_id"], doc_id, new=form_type, conn=c)
     recheck_doc(vault, doc_id)
+
+
+def change_type(vault: Vault, doc_id: int, form_type: str, preparer: str) -> None:
+    """The preparer says the page is another form: it is queued to be read again against that form's boxes. What was read, corrected and
+    confirmed under the old type is dropped, because those boxes belong to the wrong form. A page waiting for manual entry can be read this way too."""
+    doc = vault.one("SELECT * FROM docs WHERE id=?", (doc_id,))
+    if doc is not None and doc["status"] == "reading" and doc["form_type"] == form_type:
+        return  # the same request sent twice, as a double click on the button does
+    if doc is None or doc["status"] not in ("review", "manual"):
+        raise ValueError("only a form waiting for review or manual entry can change its type; reopen an approved form first")
+    if form_type not in FORM_TYPES or form_type == doc["form_type"]:
+        raise ValueError("pick a different form type")
+    with vault.tx() as c:
+        for table in ("fields", "findings"):
+            c.execute(f"DELETE FROM {table} WHERE doc_id=?", (doc_id,))
+        c.execute("UPDATE docs SET form_type=?, status='reading' WHERE id=?", (form_type, doc_id))
+        c.execute("UPDATE files SET status='queued', error=NULL WHERE id=? AND status!='working'", (doc["file_id"],))
+        vault.audit(preparer, "change_form_type", doc["client_id"], doc_id, old=doc["form_type"], new=form_type, conn=c)
+    refresh_client(vault, doc["client_id"])

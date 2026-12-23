@@ -387,14 +387,16 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=f
         return RedirectResponse(f"/doc/{did}", 303)
 
     @app.post("/doc/{did}/type")
-    async def manual_type(request: Request, did: int):
+    async def form_type(request: Request, did: int):
+        """Another form type for a page: read it again as that form (read=1), or type a manual-entry page's boxes by hand."""
         if (r := gate(request)):
             return r
         form = await request.form()
         if not await csrf_ok(request, form):
             return bad("bad token", 403)
+        change = pipeline.change_type if form.get("read") == "1" else pipeline.set_manual_type
         try:
-            pipeline.set_manual_type(v, did, str(form.get("form_type")), request.state.session.username)
+            change(v, did, str(form.get("form_type")), request.state.session.username)
         except ValueError as e:
             return bad(str(e), 409)
         return RedirectResponse(f"/doc/{did}", 303)

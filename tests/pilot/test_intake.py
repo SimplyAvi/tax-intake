@@ -1,5 +1,6 @@
 """Intent: flow steps 1 and 2 of the captain's brief: intake by drag and drop or a watched folder of PDF, JPG, PNG and HEIC with pages split,
-and each page classified as W-2, 1099-INT, -DIV, -NEC, -R, 1098, SSA-1099, brokerage page, or other (which goes to manual entry).
+and each page classified as W-2, 1099-INT, -DIV, -NEC, -R, 1098, SSA-1099, brokerage page, or other (which goes to manual entry); and a defect
+found in the pilot training run: a 1099-R the model called a 1099-INT was read against the wrong boxes and could not be given another type.
 Fixtures: the bench generator's synthetic forms (clean scans and phone photos); the model is a scripted stand-in."""
 import io
 import json
@@ -8,8 +9,9 @@ import pillow_heif
 import pytest
 from PIL import Image
 
+from conftest import load_document, misread_as_1099int
 from model_stub import ScriptedModel
-from taipilot import imaging, pipeline
+from taipilot import forms, imaging, pipeline, review
 from taipilot.worker import Worker
 
 
@@ -90,6 +92,89 @@ def test_a_manual_page_becomes_a_form_the_preparer_types_by_hand(vault, settings
     assert vault.one("SELECT count(*) n FROM fields WHERE doc_id=? AND value_read IS NULL", (did,))["n"] > 20
     with pytest.raises(ValueError):
         pipeline.set_manual_type(vault, did, "w2", "avery")
+    model.close()
+
+
+def test_a_page_read_as_the_wrong_form_is_read_again_as_the_form_the_preparer_picks(vault, settings, synthetic):
+    r = synthetic("1099r")
+    model = ScriptedModel([{"form": "1099int", "truth": misread_as_1099int(r["truth"]), "read_as": {"1099r": r["truth"]}}])
+    did = load_document(vault, settings, model, r)
+    assert vault.one("SELECT form_type FROM docs")["form_type"] == "1099int"
+    review.correct_field(vault, "avery", did, "payer_name", "Typed under the wrong form")
+
+    pipeline.change_type(vault, did, "1099r", "avery")
+    assert tuple(vault.one("SELECT form_type, status FROM docs WHERE id=?", (did,))) == ("1099r", "reading")
+    assert vault.one("SELECT count(*) n FROM fields WHERE doc_id=?", (did,))["n"] == 0
+    assert vault.one("SELECT status FROM files")["status"] == "queued"
+    pipeline.change_type(vault, did, "1099r", "avery")  # a double click sends the change twice; the second is a no-op, not an error
+    entries = [(e["preparer"], e["doc_id"], e["old"], e["new"]) for e in vault.q("SELECT * FROM audit WHERE action='change_form_type'")]
+    assert entries == [("avery", did, "1099int", "1099r")]
+
+    assert Worker(vault, settings).run_queue_once() is True
+    assert tuple(vault.one("SELECT id, form_type, status FROM docs")) == (did, "1099r", "review")
+    assert vault.one("SELECT status FROM files")["status"] == "done"
+    rows = {f["path"]: f for f in vault.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (did,))}
+    assert list(rows) == [p for p, *_ in forms.leaves("1099r")]
+    assert rows["box1_gross_distribution"]["value_read"] == r["truth"]["box1_gross_distribution"]
+    assert rows["payer_name"]["value_read"] == r["truth"]["payer_name"] and not rows["payer_name"]["corrected"]
+    classified = [b for b in model.requests if list(b["format"]["properties"]) == ["form"]]
+    reread = [b for b in model.requests[-3:] if b["format"].get("$id") == "tax-intake/1099r"]
+    assert len(classified) == 1 and len(reread) == 2  # the page is not classified again; it is read twice as the picked form
+    assert vault.audit_intact()
+    model.close()
+
+
+def test_a_form_given_another_type_while_its_file_is_still_being_read_is_read_before_the_file_is_done(vault, settings, synthetic):
+    """A preparer can open the first form of a long file and change its type while later pages are still being read; the file must go back in
+    the queue, not be marked done with that form left waiting."""
+    r, w2 = synthetic("1099r"), synthetic("w2")
+    model = ScriptedModel([{"form": "1099int", "truth": misread_as_1099int(r["truth"])}, {"form": "w2", "truth": w2["truth"], "read_as": {"1099r": r["truth"]}}])
+    settings.ollama_host = model.url
+
+    def change_first_form_while_the_second_is_read(body):
+        if body["format"].get("$id") == "tax-intake/w2" and not vault.q("SELECT 1 FROM audit WHERE action='change_form_type'"):
+            pipeline.change_type(vault, vault.one("SELECT id FROM docs ORDER BY id")["id"], "1099r", "avery")
+
+    model.before = change_first_form_while_the_second_is_read
+    fid, _ = pipeline.ingest(vault, pipeline.client_id_for(vault, "Pat"), "two.pdf", as_pdf([r["path"], w2["path"]]), "upload", "avery")
+    pipeline.process_file(vault, settings, fid)
+    assert vault.one("SELECT status FROM files")["status"] == "queued"
+    assert [tuple(d) for d in vault.q("SELECT form_type, status FROM docs ORDER BY id")] == [("1099r", "reading"), ("w2", "review")]
+    pipeline.process_file(vault, settings, fid)
+    assert vault.one("SELECT status FROM files")["status"] == "done"
+    first = vault.one("SELECT id, status FROM docs ORDER BY id")
+    assert first["status"] == "review"
+    gross = vault.one("SELECT value_read FROM fields WHERE doc_id=? AND path='box1_gross_distribution'", (first["id"],))["value_read"]
+    assert gross == r["truth"]["box1_gross_distribution"]
+    model.close()
+
+
+def test_the_type_of_an_approved_form_or_a_change_to_the_same_type_is_refused(vault, settings, synthetic):
+    r = synthetic("1099r")
+    model = ScriptedModel([{"form": "1099int", "truth": misread_as_1099int(r["truth"])}])
+    did = load_document(vault, settings, model, r)
+    for bad in ("1099int", "other", "1099x"):
+        with pytest.raises(ValueError, match="different form type"):
+            pipeline.change_type(vault, did, bad, "avery")
+    review.approve_doc(vault, "avery", did)
+    with pytest.raises(ValueError, match="reopen an approved form first"):
+        pipeline.change_type(vault, did, "1099r", "avery")
+    assert tuple(vault.one("SELECT form_type, status FROM docs")) == ("1099int", "approved")
+    assert vault.one("SELECT count(*) n FROM audit WHERE action='change_form_type'")["n"] == 0
+    model.close()
+
+
+def test_a_page_waiting_for_manual_entry_can_be_read_as_the_form_the_preparer_picks(vault, settings, synthetic):
+    nec = synthetic("1099nec")
+    model = ScriptedModel([{"form": "other", "truth": {}, "read_as": {"1099nec": nec["truth"]}}])
+    did = load_document(vault, settings, model, nec)
+    assert vault.one("SELECT status FROM docs")["status"] == "manual"
+    pipeline.change_type(vault, did, "1099nec", "avery")
+    pipeline.process_file(vault, settings, vault.one("SELECT file_id FROM docs")["file_id"])
+    assert tuple(vault.one("SELECT form_type, status FROM docs")) == ("1099nec", "review")
+    paid = vault.one("SELECT value_read FROM fields WHERE doc_id=? AND path='box1_nonemployee_compensation'", (did,))["value_read"]
+    assert paid == nec["truth"]["box1_nonemployee_compensation"]
+    assert vault.one("SELECT count(*) n FROM findings WHERE code='manual_entry'")["n"] == 0
     model.close()
 
 

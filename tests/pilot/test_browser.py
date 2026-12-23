@@ -1,6 +1,7 @@
 """Intent: the captain's whole flow in a real browser, the way a preparer uses it (standing direction: an end-to-end test that walks the workflow
 start to finish): first-time setup, sign in with password and one-time code, drop a document, review it by keyboard with the source box outlined,
-flagged fields confirmed one by one, a correction, approval, and the entry sheet with one-click copy.
+flagged fields confirmed one by one, a correction, approval, and the entry sheet with one-click copy. Also the fix for a 1099-R the model called a
+1099-INT in the pilot training run: the preparer gives the page its right type on the review screen and reviews the new reading.
 Fixtures: a synthetic W-2 from the bench generator, a scripted model standing in for Ollama, real headless Chrome, a real server socket and a real encrypted database."""
 import os
 import time
@@ -9,7 +10,7 @@ from pathlib import Path
 import pyotp
 import pytest
 
-from conftest import LiveServer, PASSPHRASE, PASSWORD
+from conftest import LiveServer, PASSPHRASE, PASSWORD, misread_as_1099int
 from model_stub import ScriptedModel
 from taipilot import review
 from taipilot.web import create_app
@@ -26,31 +27,55 @@ def shot(page, name):
         page.screenshot(path=str(Path(SHOTS) / f"{name}.png"))
 
 
-def drop_and_wait_for_review(page, app, path):
-    """Drop one file, wait for the page's own reload after the upload (it clears the notes list), then for the worker to reach review."""
+def drop_and_wait_for_review(page, app, path, status="review"):
+    """Drop one file, wait for the page's own reload after the upload (it clears the notes list), then for the worker to reach review
+    (or manual entry, for a page the model did not recognise)."""
     page.set_input_files("#pick", str(path))
     expect(page.locator("#notes li")).to_have_count(1)
     expect(page.locator("#notes li")).to_have_count(0)
     deadline = time.time() + 60
-    while time.time() < deadline and not app.state.vault.q("SELECT 1 FROM docs WHERE status='review'"):
+    while time.time() < deadline and not app.state.vault.q("SELECT 1 FROM docs WHERE status=?", (status,)):
         time.sleep(0.2)
-    assert app.state.vault.q("SELECT 1 FROM docs WHERE status='review'"), app.state.worker.last_error
+    assert app.state.vault.q("SELECT 1 FROM docs WHERE status=?", (status,)), app.state.worker.last_error
+
+
+def serve(settings, model):
+    settings.ollama_host = model.url
+    app = create_app(settings, filevault_check=lambda: True, start_worker=False)
+    app.state.worker.poll = 0.2
+    app.state.worker.start()
+    return LiveServer(app), app
+
+
+def stop(server, app, model):
+    server.close()
+    app.state.worker.stop()
+    app.state.vault.lock()
+    model.close()
+
+
+def set_up_and_sign_in(page):
+    page.goto("/setup")
+    page.fill("[name=passphrase]", PASSPHRASE)
+    page.fill("[name=passphrase2]", PASSPHRASE)
+    page.fill("[name=username]", "avery")
+    page.fill("[name=password]", PASSWORD)
+    page.click("text=Create database")
+    secret = page.locator("code").inner_text().strip()
+    page.goto("/login")
+    page.fill("[name=username]", "avery")
+    page.fill("[name=password]", PASSWORD)
+    page.fill("[name=code]", pyotp.TOTP(secret).now())
+    page.click("button.primary")
 
 
 @pytest.fixture
 def stack(settings, synthetic):
     w2 = synthetic("w2")
     model = ScriptedModel([{"form": "w2", "truth": w2["truth"], "b_changes": {"box2_federal_withheld": "9.99"}}])
-    settings.ollama_host = model.url
-    app = create_app(settings, filevault_check=lambda: True, start_worker=False)
-    app.state.worker.poll = 0.2
-    app.state.worker.start()
-    server = LiveServer(app)
+    server, app = serve(settings, model)
     yield server, app, w2
-    server.close()
-    app.state.worker.stop()
-    app.state.vault.lock()
-    model.close()
+    stop(server, app, model)
 
 
 @pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
@@ -133,18 +158,7 @@ def test_approve_by_keyboard_is_refused_while_a_flagged_field_is_unconfirmed(sta
     with playwright.sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
-        page.goto("/setup")
-        page.fill("[name=passphrase]", PASSPHRASE)
-        page.fill("[name=passphrase2]", PASSPHRASE)
-        page.fill("[name=username]", "avery")
-        page.fill("[name=password]", PASSWORD)
-        page.click("text=Create database")
-        secret = page.locator("code").inner_text().strip()
-        page.goto("/login")
-        page.fill("[name=username]", "avery")
-        page.fill("[name=password]", PASSWORD)
-        page.fill("[name=code]", pyotp.TOTP(secret).now())
-        page.click("button.primary")
+        set_up_and_sign_in(page)
         drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")
         page.wait_for_selector("tr.field.current")
@@ -171,18 +185,7 @@ def test_copy_works_on_a_plain_http_page_and_review_keys_act_only_on_field_rows(
             document.execCommand = c => { if (c === 'copy') window.__copied = document.activeElement.value; return real(c); };
         """)
         page = ctx.new_page()
-        page.goto("/setup")
-        page.fill("[name=passphrase]", PASSPHRASE)
-        page.fill("[name=passphrase2]", PASSPHRASE)
-        page.fill("[name=username]", "avery")
-        page.fill("[name=password]", PASSWORD)
-        page.click("text=Create database")
-        secret = page.locator("code").inner_text().strip()
-        page.goto("/login")
-        page.fill("[name=username]", "avery")
-        page.fill("[name=password]", PASSWORD)
-        page.fill("[name=code]", pyotp.TOTP(secret).now())
-        page.click("button.primary")
+        set_up_and_sign_in(page)
         drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")
         page.wait_for_selector("tr.field.current")
@@ -211,3 +214,65 @@ def test_copy_works_on_a_plain_http_page_and_review_keys_act_only_on_field_rows(
         expect(first.locator("button.copy")).to_have_text("Copied")
         assert page.evaluate("() => window.__copied") == w2["truth"]["employee_ssn"]
         browser.close()
+
+
+@pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
+def test_a_preparer_gives_a_misread_1099_r_its_form_type_and_reviews_the_new_reading(settings, synthetic):
+    r = synthetic("1099r")
+    truth = r["truth"]
+    model = ScriptedModel([{"form": "1099int", "truth": misread_as_1099int(truth), "read_as": {"1099r": truth}}])
+    server, app = serve(settings, model)
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+            page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
+            set_up_and_sign_in(page)
+            page.fill("#newclient", "Pat Example")
+            drop_and_wait_for_review(page, app, r["path"])
+            page.goto("/client/1")
+            page.get_by_role("link", name="Review").click()
+            page.wait_for_selector("tr.field.current")
+            expect(page.locator(".bar strong")).to_have_text("1099-INT")
+            assert page.locator("tr.field[data-path=box1_interest_income] .val").input_value() == truth["box1_gross_distribution"]
+
+            page.get_by_text("Not a 1099-INT?").click()
+            page.get_by_label("This page is a").select_option(label="1099-R")
+            page.get_by_role("button", name="Read it again as this form").click()
+            expect(page.locator(".reading h2")).to_have_text("Reading this page as a 1099-R")
+            shot(page, "07-reading-as-1099r")
+
+            page.wait_for_selector("tr.field.current", timeout=30_000)  # the waiting page reloads itself until the fields are read
+            expect(page.locator(".bar strong")).to_have_text("1099-R")
+            assert page.locator("tr.field[data-path=box1_gross_distribution] .val").input_value() == truth["box1_gross_distribution"]
+            assert page.locator("tr.field[data-path=box1_interest_income]").count() == 0
+            shot(page, "08-reread-as-1099r")
+            page.keyboard.press("Enter")
+            page.wait_for_selector(".pill.approved")
+            browser.close()
+        v = app.state.vault
+        assert [(e["preparer"], e["old"], e["new"]) for e in v.q("SELECT * FROM audit WHERE action='change_form_type'")] == [("avery", "1099int", "1099r")]
+        assert v.one("SELECT value_final FROM fields WHERE path='box1_gross_distribution'")["value_final"] == truth["box1_gross_distribution"]
+    finally:
+        stop(server, app, model)
+
+
+@pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
+def test_a_page_waiting_for_manual_entry_is_read_by_the_model_as_the_form_the_preparer_picks(settings, synthetic):
+    r = synthetic("1099r")
+    model = ScriptedModel([{"form": "other", "truth": {}, "read_as": {"1099r": r["truth"]}}])
+    server, app = serve(settings, model)
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+            page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
+            set_up_and_sign_in(page)
+            drop_and_wait_for_review(page, app, r["path"], status="manual")
+            page.goto("/doc/1")
+            page.get_by_label("Form").select_option(label="1099-R")
+            page.get_by_role("button", name="Read it as this form").click()
+            page.wait_for_selector("tr.field.current", timeout=30_000)
+            expect(page.locator(".bar strong")).to_have_text("1099-R")
+            assert page.locator("tr.field[data-path=box1_gross_distribution] .val").input_value() == r["truth"]["box1_gross_distribution"]
+            browser.close()
+    finally:
+        stop(server, app, model)

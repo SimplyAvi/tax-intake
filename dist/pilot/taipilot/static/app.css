@@ -23,3 +23,6 @@ tr.field{border-bottom:1px solid var(--line)}tr.field:focus,tr.field.current{out
 .actions{display:flex;gap:14px;align-items:center;justify-content:flex-end;padding:10px 0}#msg{flex:1;color:var(--muted)}#msg.err{color:var(--err)}
 .sheet .n{width:30px;color:var(--muted)}.copy{padding:2px 10px}.copy.done{color:var(--ok)}
 .fieldlist{table-layout:fixed}.fieldlist th{width:32%}.fieldlist td:nth-child(2){width:38%}.fieldlist td.why{width:30%}.val{overflow:hidden;text-overflow:ellipsis}
+details.retype{position:relative}details.retype summary{cursor:pointer;color:var(--accent);font-size:14px}
+details.retype form{position:absolute;z-index:5;top:28px;left:0;width:360px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+details.retype p{font-size:13px;margin:8px 0 0}.reading{border-color:var(--accent)}.reading~.pages img{max-width:100%}

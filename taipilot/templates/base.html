@@ -3,6 +3,7 @@
 <title>{% block title %}Tax Intake{% endblock %}</title>
 <link rel="stylesheet" href="/static/app.css">
 {% if user %}<meta name="csrf" content="{{ user.csrf }}">{% endif %}
+{% block head %}{% endblock %}
 </head><body class="{% block bodyclass %}{% endblock %}">
 <header class="top"><a class="brand" href="/">Tax Intake</a>
 {% if user %}<nav><a href="/">Clients</a><a href="/report/weekly">Weekly counts</a>{% if user.is_admin %}<a href="/admin">Preparers and log</a>{% endif %}</nav>
