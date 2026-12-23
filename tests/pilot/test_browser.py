@@ -126,18 +126,18 @@ def test_a_preparer_sets_up_signs_in_drops_a_form_reviews_it_by_keyboard_and_cop
         page.get_by_role("link", name="Review").click()
 
         # review by keyboard: the image is beside the fields and the flagged field is current with its box outlined
-        page.wait_for_selector("tr.field.current")
+        page.wait_for_selector(".field.current")
         assert page.locator("#pages img").is_visible()
-        current = page.locator("tr.field.current")
+        current = page.locator(".field.current")
         assert current.get_attribute("data-path") == "box2_federal_withheld" and current.get_attribute("data-needs") == "1"
-        assert page.locator(".outline").is_visible()
+        assert page.locator(".outline.now").is_visible()
         shot(page, "03-review-flagged")
 
         # Enter confirms the current flagged field
         page.keyboard.press("Enter")
         expect(page.locator("#msg")).to_contain_text("All flagged fields confirmed")
         # fix a field by keyboard: F opens it with its text selected
-        page.locator("tr.field[data-path=employer_name]").focus()
+        page.locator(".field[data-path=employer_name]").focus()
         page.keyboard.press("f")
         page.keyboard.type("Corrected Employer LLC")
         page.keyboard.press("Enter")
@@ -154,7 +154,7 @@ def test_a_preparer_sets_up_signs_in_drops_a_form_reviews_it_by_keyboard_and_cop
 
         # hand-off: the entry sheet in a chosen screen order, one click copies a field
         page.goto("/client/1/handoff?software=lacerte")
-        first = page.locator("table.sheet tr").first
+        first = page.locator("tr.sheetrow").first
         assert first.locator("td").nth(1).inner_text().startswith("Box a employee's social security number")
         first.locator("button.copy").click()
         assert page.evaluate("() => navigator.clipboard.readText()") == truth["employee_ssn"]
@@ -174,12 +174,12 @@ def test_approve_by_keyboard_is_refused_while_a_flagged_field_is_unconfirmed(sta
         set_up_and_sign_in(page, app)
         drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")
-        page.wait_for_selector("tr.field.current")
-        page.locator("tr.field[data-path=employee_ssn]").focus()
+        page.wait_for_selector(".field.current")
+        page.locator(".field[data-path=employee_ssn]").focus()
         page.keyboard.press("Enter")
         expect(page.locator("#msg")).to_contain_text("must be confirmed first")
-        page.click("#approve")
-        expect(page.locator("#msg")).to_contain_text("flagged field")
+        expect(page.locator("#approve")).to_be_disabled()
+        expect(page.locator("#msg")).to_contain_text("must be confirmed first")
         assert app.state.vault.one("SELECT status FROM docs")["status"] == "review"
         browser.close()
 
@@ -201,9 +201,9 @@ def test_copy_works_on_a_plain_http_page_and_review_keys_act_only_on_field_rows(
         set_up_and_sign_in(page, app)
         drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")
-        page.wait_for_selector("tr.field.current")
+        page.wait_for_selector(".field.current")
 
-        row = page.locator("tr.field[data-path=employer_name]")
+        row = page.locator(".field[data-path=employer_name]")
         stored = row.locator(".val").input_value()
         row.focus()
         page.keyboard.press("f")
@@ -222,7 +222,7 @@ def test_copy_works_on_a_plain_http_page_and_review_keys_act_only_on_field_rows(
                 review.confirm_field(v, "avery", 1, f["path"])
         review.approve_doc(v, "avery", 1)
         page.goto("/client/1/handoff?software=lacerte")
-        first = page.locator("table.sheet tr").first
+        first = page.locator("tr.sheetrow").first
         first.locator("button.copy").click()
         expect(first.locator("button.copy")).to_have_text("Copied")
         assert page.evaluate("() => window.__copied") == w2["truth"]["employee_ssn"]
@@ -244,9 +244,9 @@ def test_a_preparer_gives_a_misread_1099_r_its_form_type_and_reviews_the_new_rea
             drop_and_wait_for_review(page, app, r["path"])
             page.goto("/client/1")
             page.get_by_role("link", name="Review").click()
-            page.wait_for_selector("tr.field.current")
+            page.wait_for_selector(".field.current")
             expect(page.locator(".bar strong")).to_have_text("1099-INT")
-            assert page.locator("tr.field[data-path=box1_interest_income] .val").input_value() == truth["box1_gross_distribution"]
+            assert page.locator(".field[data-path=box1_interest_income] .val").input_value() == truth["box1_gross_distribution"]
 
             page.get_by_text("Not a 1099-INT?").click()
             page.get_by_label("This page is a").select_option(label="1099-R")
@@ -254,10 +254,10 @@ def test_a_preparer_gives_a_misread_1099_r_its_form_type_and_reviews_the_new_rea
             expect(page.locator(".reading h2")).to_have_text("Reading this page as a 1099-R")
             shot(page, "07-reading-as-1099r")
 
-            page.wait_for_selector("tr.field.current", timeout=30_000)  # the waiting page reloads itself until the fields are read
+            page.wait_for_selector(".field.current", timeout=30_000)  # the waiting page reloads itself until the fields are read
             expect(page.locator(".bar strong")).to_have_text("1099-R")
-            assert page.locator("tr.field[data-path=box1_gross_distribution] .val").input_value() == truth["box1_gross_distribution"]
-            assert page.locator("tr.field[data-path=box1_interest_income]").count() == 0
+            assert page.locator(".field[data-path=box1_gross_distribution] .val").input_value() == truth["box1_gross_distribution"]
+            assert page.locator(".field[data-path=box1_interest_income]").count() == 0
             shot(page, "08-reread-as-1099r")
             page.keyboard.press("Enter")
             page.wait_for_selector(".pill.approved")
@@ -281,11 +281,12 @@ def test_a_page_waiting_for_manual_entry_is_read_by_the_model_as_the_form_the_pr
             set_up_and_sign_in(page, app)
             drop_and_wait_for_review(page, app, r["path"], status="manual")
             page.goto("/doc/1")
-            page.get_by_label("Form").select_option(label="1099-R")
-            page.get_by_role("button", name="Read it as this form").click()
-            page.wait_for_selector("tr.field.current", timeout=30_000)
+            expect(page.locator("details#formtype")).to_have_attribute("open", "")  # the form type list is open on arrival
+            page.get_by_text("Pensions, annuities and retirement plans").click()
+            page.get_by_role("button", name="Read it as that form").click()
+            page.wait_for_selector(".field.current", timeout=30_000)
             expect(page.locator(".bar strong")).to_have_text("1099-R")
-            assert page.locator("tr.field[data-path=box1_gross_distribution] .val").input_value() == r["truth"]["box1_gross_distribution"]
+            assert page.locator(".field[data-path=box1_gross_distribution] .val").input_value() == r["truth"]["box1_gross_distribution"]
             browser.close()
     finally:
         stop(server, app, model)

@@ -9,6 +9,10 @@ from pathlib import Path
 TITLES = {"w2": "W-2", "w2_sheet": "W-2 payroll sheet", "1099int": "1099-INT", "1099div": "1099-DIV", "1099nec": "1099-NEC", "1099r": "1099-R",
           "1098": "1098", "ssa1099": "SSA-1099", "statement": "Brokerage statement", "other": "Other (manual entry)"}
 FORM_TYPES = [k for k in TITLES if k != "other"]
+# What each form is, in a few plain words, for the form type list on a page the app could not recognise.
+FORM_HELP = {"w2": "Wage and tax statement from an employer", "w2_sheet": "A payroll company's page holding several W-2s", "1099int": "Interest income from a bank",
+             "1099div": "Dividends and distributions", "1099nec": "Pay for work as a contractor", "1099r": "Pensions, annuities and retirement plans",
+             "1098": "Mortgage interest paid", "ssa1099": "Social Security benefits", "statement": "A broker's year-end statement with 1099 sections"}
 
 
 def schema_dir() -> Path:

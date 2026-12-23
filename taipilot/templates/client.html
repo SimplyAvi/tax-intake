@@ -1,16 +1,26 @@
-{% extends "base.html" %}{% block title %}{{ c.name }}{% endblock %}{% block main %}
-<h1>{{ c.name }}</h1>
-{% if finds %}<section class="card"><h2>Checks across documents</h2><ul class="finds">{% for f in finds %}<li class="{{ f.level }}">{{ f.message }}</li>{% endfor %}</ul></section>{% endif %}
-<section class="card"><h2>Documents</h2><table class="list"><thead><tr><th>Form</th><th>Status</th><th>Flagged</th><th></th></tr></thead><tbody>
-{% for d in docs %}<tr><td>{{ TITLES[d.form_type] }}</td><td>{{ {"review":"to review","approved":"approved","manual":"needs manual entry","reading":"reading"}.get(d.status, d.status) }}</td>
-<td>{{ d.flagged or "" }}</td><td><a href="/doc/{{ d.id }}">{{ "Open" if d.status == "approved" else "Review" }}</a></td></tr>
-{% else %}<tr><td colspan="4" class="muted">No documents read yet.</td></tr>{% endfor %}</tbody></table>
+{% extends "base.html" %}{% from "_macros.html" import head, modelstrip %}{% set nav = "clients" %}{% set step = 3 %}{% block title %}{{ c.name }}{% endblock %}{% block main %}
+<p class="crumb"><a href="/">&larr; All clients</a> <span class="clientno"><code>{{ number(c.id) }}</code>{% if people %} · prepared by {{ people | join(", ") }}{% endif %}</span></p>
+{{ head(c.name, "Everything received from this client, what was read, and the checks the app ran across their documents.", "review the documents marked to review. Flagged values need a decision before a reviewer can approve a form.") }}
+{{ modelstrip(strip) }}
+<div class="tiles"><div class="tile"><b>{{ tiles.docs }}</b><span>Documents</span></div><div class="tile"><b>{{ tiles.review }}</b><span>To review</span></div><div class="tile {{ 'bad' if tiles.flagged else '' }}"><b>{{ tiles.flagged }}</b><span>Flagged</span></div><div class="tile {{ 'good' if tiles.approved else '' }}"><b>{{ tiles.approved }}</b><span>Approved</span></div></div>
+<div class="twocol"><div>
+<section class="card"><h2>Documents</h2>
+{% for d in docs %}<article class="doc"><a class="thumb" href="/doc/{{ d.id }}" aria-label="Open {{ TITLES[d.form_type] }}">{% if d.first_page %}<img src="/page/{{ d.first_page }}.thumb" alt="First page of {{ TITLES[d.form_type] }}" loading="lazy">{% endif %}</a>
+<div class="docbody"><h3>{{ TITLES[d.form_type] }}</h3><p class="muted">{{ d.file_name }} · {{ d.pages }} page{{ "" if d.pages == 1 else "s" }}</p>
+<p><span class="tag {{ 'ok' if d.status == 'approved' else 'warn' }}">{{ {"review":"to review","approved":"approved","manual":"needs manual entry","reading":"reading"}.get(d.status, d.status) }}</span>{% if d.flagged and d.status == "review" %} <span class="tag err">{{ d.flagged }} flagged</span>{% endif %}</p></div>
+<div class="docact">{% if d.first_page %}<a class="button" href="/page/{{ d.first_page }}.img" target="_blank" rel="noopener">Open original</a>{% endif %}<a class="button primary" href="/doc/{{ d.id }}">{{ "Open" if d.status == "approved" else "Review" }}</a></div></article>
+{% else %}<p class="muted">No documents read yet.</p>{% endfor %}
 {% for f in files if f.status in ("queued","working","error") %}<p class="{{ 'error' if f.status == 'error' else 'muted' }}">{{ f.name }}: {{ f.status }}{% if f.error %} ({{ f.error }}){% endif %}
-{% if f.status == "error" %}<form class="inline" method="post" action="/file/{{ f.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Try again</button></form>{% endif %}</p>{% endfor %}</section>
+{% if f.status == "error" %}<form class="inline" method="post" action="/file/{{ f.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Try again</button></form>{% endif %}</p>{% endfor %}</section></div>
+<div>
+<section class="card"><h2>Checks across documents</h2>
+{% if checks %}<ul class="finds">{% for f in checks %}<li class="{{ 'settled' if f.settled else f.level }}"><span>{% if f.doc_name %}<strong>{{ f.doc_name }}:</strong> {% endif %}{{ f.message }}{% if f.settled %} <em>(settled)</em>{% endif %}</span><span class="row">{% for l in f.links %}<a class="button showboxes" href="/doc/{{ l.doc }}{{ '?show=' ~ l.show if l.show else '' }}">{{ "Show the boxes" if l.boxes else "Show the page" }}{% if l.name and f.links|length > 1 %}: {{ l.name }}{% endif %}</a>{% endfor %}</span></li>{% endfor %}</ul>
+{% else %}<p class="muted">No check has anything to say about this client.</p>{% endif %}</section>
 <section class="card"><h2>Forms expected from this client</h2>
 <form method="post" action="/client/{{ c.id }}/expected" class="row">{% for t in form_types %}<label>{{ TITLES[t] }}<input name="exp_{{ t }}" size="2" value="{{ expected.get(t, '') }}" inputmode="numeric"></label>{% endfor %}
 <input type="hidden" name="csrf" value="{{ csrf }}"><button>Save</button></form>
-<p class="muted">The check for missing forms compares these counts with what arrived.</p></section>
-<section class="card"><h2>Hand off to the tax software</h2>
+<p class="muted">What the client told you to expect. The check for missing forms compares these counts with what arrived.</p></section>
+<section class="card"><h2>Hand off to the tax software</h2><p class="muted">Only approved values reach the entry sheet, each with a link back to its page.</p>
 <form method="get" action="/client/{{ c.id }}/handoff" class="row"><label>Tax software<select name="software">{% for k, n in software.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label><button class="primary">Open entry sheet</button></form></section>
+</div></div>
 {% endblock %}

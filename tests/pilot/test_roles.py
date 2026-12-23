@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from conftest import PASSPHRASE, add_account, assign, csrf_of, load_document, local, session_as, setup_firm, sign_in
+from conftest import PASSPHRASE, add_account, assign, csrf_of, load_document, local, names_in, session_as, setup_firm, sign_in
 from model_stub import ScriptedModel
 from taipilot import review
 from taipilot.vault import Vault
@@ -43,7 +43,7 @@ def audit(v, action):
 def other_client_routes(o):
     """Every route that reaches the content of Sam Other, with the method that reaches it."""
     cid, did, pid = o["client"]["Sam Other"], o["doc"]["Sam Other"], o["page"][o["client"]["Sam Other"]]
-    return [("get", f"/client/{cid}"), ("get", f"/doc/{did}"), ("get", f"/page/{pid}.img"), ("get", f"/client/{cid}/handoff"),
+    return [("get", f"/client/{cid}"), ("get", f"/doc/{did}"), ("get", f"/page/{pid}.img"), ("get", f"/page/{pid}.thumb"), ("get", f"/doc/{did}/crop?path=employer_name"), ("get", f"/client/{cid}/handoff"),
             ("get", f"/client/{cid}/handoff.csv"), ("get", f"/client/{cid}/handoff.pdf"), ("post", f"/client/{cid}/expected"),
             ("post", f"/doc/{did}/type"), ("post", f"/file/{o['v'].one('SELECT id FROM files WHERE client_id=?', (cid,))['id']}/retry")]
 
@@ -58,7 +58,7 @@ def test_a_preparer_works_on_assigned_clients_and_cannot_tell_other_clients_from
     o, v = office, office["v"]
     pat = session_as(o["app"], "pat", "preparer", o["client"]["Pat Example"])
     home = pat.get("/")
-    assert home.status_code == 200 and "Pat Example" in home.text and "Sam Other" not in home.text
+    assert home.status_code == 200 and names_in(home.text) == ["Example, Pat"]
     mine = o["client"]["Pat Example"]
     for url in (f"/client/{mine}", f"/doc/{o['doc']['Pat Example']}", f"/page/{o['page'][mine]}.img", f"/client/{mine}/handoff", f"/client/{mine}/handoff.csv"):
         assert pat.get(url).status_code == 200, url
@@ -98,7 +98,7 @@ def test_a_preparer_uploads_only_into_their_own_clients_and_a_new_client_becomes
     ok = upload(new_client="Lee New")
     assert ok.status_code == 200
     lee = ok.json()["client_id"]
-    assert "Lee New" in pat.get("/").text and pat.get(f"/client/{lee}").status_code == 200
+    assert "New, Lee" in names_in(pat.get("/").text) and pat.get(f"/client/{lee}").status_code == 200
     assert v.one("SELECT count(*) n FROM files WHERE client_id=?", (o["client"]["Sam Other"],))["n"] == 1
     assert [r["client_id"] for r in audit(v, "create_client")] == [lee]
     assert upload(client_id=str(o["client"]["Pat Example"])).status_code == 200
@@ -132,14 +132,14 @@ def test_the_office_administrator_manages_people_and_assignments_and_can_open_no
 
     # assignment is the only page that names clients, and it names no documents or values
     form = admin.get(f"/admin/preparers/{pid}/clients")
-    assert form.status_code == 200 and "Pat Example" in form.text and "box1_wages" not in form.text
+    assert form.status_code == 200 and "Example, Pat" in names_in(form.text) and "box1_wages" not in form.text
     mine = o["client"]["Pat Example"]
     assert admin.post(f"/admin/preparers/{pid}/clients", data={"client": [str(mine)], "csrf": csrf_of(admin)}).status_code == 200
     pat = local(o["app"])
     sign_in(pat, v.one("SELECT totp_secret FROM preparers WHERE id=?", (pid,))["totp_secret"], "pat")
-    assert "Pat Example" in pat.get("/").text and "Sam Other" not in pat.get("/").text
+    assert names_in(pat.get("/").text) == ["Example, Pat"]
     admin.post(f"/admin/preparers/{pid}/clients", data={"csrf": csrf_of(admin)})
-    assert "Pat Example" not in pat.get("/").text and pat.get(f"/client/{mine}").status_code == 404
+    assert names_in(pat.get("/").text) == [] and pat.get(f"/client/{mine}").status_code == 404
     assert [(r["action"], r["client_id"]) for r in v.q("SELECT action, client_id FROM audit WHERE action LIKE '%assign_client' ORDER BY id")] == \
         [("assign_client", mine), ("unassign_client", mine)]
 
@@ -246,13 +246,15 @@ def test_long_lists_of_clients_people_and_log_entries_can_be_searched_and_filter
     o, v, admin = office, office["v"], office["admin"]
     ids = [v.x("INSERT INTO clients(name,created) VALUES(?,0)", (f"{first} {last}",)) for first, last in zip("Zoe Yan Xia Wes Val Uma Tia Sam".split(), SURNAMES)]
     pat = session_as(o["app"], "pat", "preparer", *ids)
-    names = lambda html: re.findall(r'<a href="/client/\d+">([^<]+)</a>', html)
-    everyone = names(pat.get("/").text)
-    assert everyone == sorted(everyone) and len(everyone) == 8 and "Search" in pat.get("/").text
-    assert names(pat.get("/?q=chen").text) == ["Xia Chen"]
-    assert names(pat.get("/?q=a+eriksen").text) == ["Val Eriksen"]  # every word must match, in any order of fields
-    assert names(pat.get("/?sort=last").text) == [n for _, n in sorted((n.split()[-1], n) for n in everyone)]
-    assert 'No client matches "zzz"' in pat.get("/?q=zzz").text
+    everyone = names_in(pat.get("/").text)
+    assert everyone == ["Alvarez, Zoe", "Brennan, Yan", "Chen, Xia", "Delgado, Wes", "Eriksen, Val", "Fontaine, Uma", "Goldberg, Tia", "Haddad, Sam"]
+    assert 'name="q"' in pat.get("/").text
+    assert names_in(pat.get("/?q=chen").text) == ["Chen, Xia"]
+    assert names_in(pat.get("/?q=a+eriksen").text) == ["Eriksen, Val"]  # every word must match, in any order of fields
+    assert names_in(pat.get("/?q=Brennan,+Yan").text) == ["Brennan, Yan"] and names_in(pat.get("/?q=Yan,+Brennan").text) == []  # "Last, First"
+    assert names_in(pat.get(f"/?q=C-{ids[2]:04d}").text) == ["Chen, Xia"] and names_in(pat.get(f"/?q={ids[3]}").text) == ["Delgado, Wes"]  # client number
+    assert names_in(pat.get("/?letter=E").text) == ["Eriksen, Val"]
+    assert "No client matches" in pat.get("/?q=zzz").text
 
     for n in range(3):
         session_as(o["app"], f"auditor{n}", "auditor")
@@ -261,13 +263,13 @@ def test_long_lists_of_clients_people_and_log_entries_can_be_searched_and_filter
     assert re.findall(r"<td>(\w+)</td>\s*<td><form", admin.get("/admin?q=pat").text) == ["pat"]
 
     assign_page = admin.get(f"/admin/preparers/{v.one('SELECT id FROM preparers WHERE username=?', ('pat',))['id']}/clients").text
-    assert 'id="find"' in assign_page and 'id="onlymine"' in assign_page
+    assert 'id="find"' in assign_page and 'id="which"' in assign_page
 
     mine = o["client"]["Pat Example"]
     session_as(o["app"], "riley", "reviewer", mine).get(f"/doc/{o['doc']['Pat Example']}")
-    rows = re.findall(r"<tr><td class=\"ts\"[^>]*>\d+</td><td>(\w+)</td><td>(\w+)</td><td>([^<]*)</td>", admin.get(f"/audit?client={mine}").text)
-    assert rows and {client for *_, client in rows} == {f"#{mine}"}
-    assert ("riley", "read_fields", f"#{mine}") in rows
+    rows = re.findall(r"<tr><td class=\"ts\"[^>]*>\d+</td><td>(\w+)</td><td>(\w+)</td><td>([^<]*)</td>", admin.get(f"/audit?client=C-{mine:04d}").text)
+    assert rows and {client for *_, client in rows} == {f"C-{mine:04d}"}  # the log names a client as every other page does, and accepts that name in its filter
+    assert ("riley", "read_fields", f"C-{mine:04d}") in rows
 
 
 def test_the_log_page_hides_an_uploaded_file_name_and_a_preparer_is_not_offered_a_reopen_they_cannot_use(office):
@@ -281,3 +283,27 @@ def test_the_log_page_hides_an_uploaded_file_name_and_a_preparer_is_not_offered_
     assert "Reopen for changes" not in pat.get(f"/doc/{did}").text and "A reviewer can reopen this form" in pat.get(f"/doc/{did}").text
     riley = session_as(o["app"], "riley2", "reviewer", mine)
     assert "Reopen for changes" in riley.get(f"/doc/{did}").text
+
+
+def test_the_client_page_names_each_checks_document_marks_a_kept_value_settled_and_links_every_copy_of_a_duplicate(office, settings, synthetic):
+    """Intent: the captain's ask for a quick link from each check to the numbers it used; a check names its document, settles with its value, and
+    a duplicate-upload check links both copies."""
+    o, v = office, office["v"]
+    mine, did = o["client"]["Pat Example"], o["doc"]["Pat Example"]
+    riley = session_as(o["app"], "riley", "reviewer", mine)
+    review.correct_field(v, "riley", did, "box3_ss_wages", "100,000.00")
+    review.correct_field(v, "riley", did, "box4_ss_tax", "1.00")
+    review.correct_field(v, "riley", did, "box3_ss_wages", "50,000.00")  # the typed tax no longer fits its wages: flagged again, not yet decided
+    page = riley.get(f"/client/{mine}").text
+    li = re.search(r"<li class=\"error\"><span><strong>W-2, w2-0.png:</strong>[^<]*</span>", page)
+    assert li and "(settled)" not in page
+    review.confirm_field(v, "riley", did, "box4_ss_tax")
+    assert "(settled)" in riley.get(f"/client/{mine}").text
+
+    w2 = synthetic("w2", 0)
+    model = ScriptedModel([{"form": "w2", "truth": w2["truth"]}])
+    second = load_document(v, settings, model, w2, client="Pat Example", name="copy.png", quality="phone")  # the same form photographed, so a different file
+    model.close()
+    links = re.findall(r'<a class="button showboxes" href="/doc/(\d+)\?show=([^"]+)"', riley.get(f"/client/{mine}").text)
+    dup = [(d, s) for d, s in links if "employer_ein" in s]
+    assert sorted(int(d) for d, _ in dup) == sorted([did, second]) and all(s == dup[0][1] for _, s in dup)

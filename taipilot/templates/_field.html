@@ -1,0 +1,9 @@
+{% set editable = d.status == "review" %}
+<div class="field {{ 'flagged' if r.flag_list else '' }} {{ 'open' if r.needs else '' }} {{ 'shown' if r.show else '' }}" tabindex="0" data-path="{{ r.path }}" data-label="{{ r.label }}" data-bbox="{{ r.bbox_json }}" data-page="{{ r.page if r.page is not none else 0 }}" data-match="{{ r.match or '' }}" data-needs="{{ 1 if r.needs else 0 }}" data-uses="{{ r.uses | join(',') }}">
+<div class="fline"><span class="flabel">{{ r.label }}</span><input class="val" value="{{ r.value or '' }}" readonly tabindex="-1" aria-label="{{ r.label }}"><span class="mark" aria-hidden="true">{% if r.needs %}!{% elif r.flag_list %}&#10003;{% endif %}</span></div>
+<div class="fmeta">{% if r.match == "missing" %}<span class="nofound">Not found on the page. <a href="/page/{{ pages[0] }}.img" target="_blank" rel="noopener">Open original</a></span>{% elif r.bbox_json %}<button type="button" class="source" title="Zoom the page to where this value is printed">&#8982; Source &middot; {{ r.label }} &middot; <span class="nb">page {{ (r.page or 0) + 1 }}</span></button><span class="matchnote">{{ "Matches the printed page" if r.match == "found" else "Printed text differs" }}</span>{% endif %}
+{% if editable %}<button type="button" class="correct linkish">Correct</button>{% endif %}</div>
+{% for fl in r.flag_list %}<p class="flag {{ fl.level }}">{{ fl.msg }}</p>{% endfor %}
+<span class="ok" {% if r.needs or not r.flag_list %}hidden{% endif %}>confirmed</span>
+{% if editable and r.needs %}<div class="decide"><button type="button" class="keep">Keep</button>{% if r.other %}<button type="button" class="useother">Use other reading</button>{% endif %}{% if r.printed and r.match == "differs" and r.flag_list | selectattr("kind", "equalto", "printed") | list %}<button type="button" class="useprinted primary">Use the printed text</button>{% endif %}<button type="button" class="correct">Correct</button></div>{% endif %}
+</div>

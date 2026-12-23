@@ -67,6 +67,27 @@ def use_printed_text(vault: Vault, preparer: str, doc_id: int, path: str) -> Non
     correct_field(vault, preparer, doc_id, path, row["printed"])
 
 
+def use_other_reading(vault: Vault, preparer: str, doc_id: int, path: str) -> None:
+    """Take the model's other reading of this box: the second pass when the first is shown, the first when the second is."""
+    _editable_doc(vault, doc_id)
+    row = vault.one("SELECT * FROM fields WHERE doc_id=? AND path=?", (doc_id, path))
+    if row is None:
+        raise ReviewError("no such field")
+    other = other_reading(row)
+    if other is None:
+        raise ReviewError("this field has no other reading to use")
+    correct_field(vault, preparer, doc_id, path, other)
+
+
+def other_reading(row) -> str | None:
+    """The reading of the two that is not the value now shown, when the two differ."""
+    shown = effective(row)
+    for v in (row["value_alt"], row["value_read"]):
+        if v and v != shown and row["value_alt"] != row["value_read"]:
+            return v
+    return None
+
+
 def approve_doc(vault: Vault, preparer: str, doc_id: int) -> int:
     """Approve every field of a document. Refused while a flagged field is still unconfirmed. Returns the number of fields approved."""
     doc = _editable_doc(vault, doc_id)

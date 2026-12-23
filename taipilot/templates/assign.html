@@ -1,11 +1,10 @@
-{% extends "base.html" %}{% block title %}Clients for {{ person.username }}{% endblock %}{% block main %}
-<div class="steps"><span>1 Add the person</span><span class="cur">2 Choose their clients</span><span>3 They sign in</span></div>
-<h1>Clients for {{ person.username }} ({{ roles.LABELS[person.role] }})</h1>
-<div class="intro"><strong>Tick the clients {{ person.username }} may open</strong>Anyone not ticked is invisible to {{ person.username }}: they do not appear in lists and their pages answer "Not found". You see client names here only so you can assign them; you cannot open a client's documents.</div>
+{% extends "base.html" %}{% from "_macros.html" import head %}{% set nav = "people" %}{% set step = 2 %}{% block title %}Clients for {{ person.username }}{% endblock %}{% block main %}
+{{ head("Clients for " ~ person.username ~ " (" ~ roles.LABELS[person.role] ~ ")", "Tick the clients " ~ person.username ~ " may open. Anyone not ticked is invisible to " ~ person.username ~ ": they do not appear in lists and their pages answer \"Not found\". You see client names here only so you can assign them; you cannot open a client's documents.", "tick the clients, then press Save clients.") }}
 {% if saved %}<p class="ok" role="status">Saved. {{ person.username }} sees the ticked clients the next time a page loads.</p>{% endif %}
-<section class="card checks">{% if clients|length > 5 %}<div class="row search"><label>Find a client<input type="search" id="find" placeholder="Name or last name" autofocus></label>
-<label class="inlinecheck"><input type="checkbox" id="onlymine">Show only ticked</label><span class="muted" id="shown"></span></div>{% endif %}<form method="post" action="/admin/preparers/{{ person.id }}/clients"><input type="hidden" name="csrf" value="{{ csrf }}">
-{% for c in clients %}<label class="client"><input type="checkbox" name="client" value="{{ c.id }}" {{ "checked" if c.mine else "" }}>{{ c.name }}</label>
+<section class="card checks"><div class="row search"><label>Find a client<input type="search" id="find" placeholder="Last name, first name or client number" autofocus autocomplete="off"></label>
+<label>Show<select id="which" class="auto"><option value="all">all clients</option><option value="ticked">only ticked</option><option value="unticked">only not ticked</option></select></label><label>Last name starts with<select id="letter" class="auto"><option value="">any letter</option>{% for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" %}<option>{{ ch }}</option>{% endfor %}</select></label><span class="muted" id="shown" role="status"></span></div>
+<form method="post" action="/admin/preparers/{{ person.id }}/clients"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% for c in clients %}<label class="client" data-last="{{ c.last }}" data-no="{{ c.number }}"><input type="checkbox" name="client" value="{{ c.id }}" {{ "checked" if c.mine else "" }}><strong>{{ c.last }}</strong>{{ ", " ~ c.first if c.first else "" }}<code>{{ c.number }}</code></label>
 {% else %}<p class="muted">No clients yet. A client appears when a preparer or reviewer adds a document for a new name, or when a folder in the watched folder is read.</p>{% endfor %}
 <div class="row"><button class="primary">Save clients</button><a href="/admin">Back to people</a></div></form></section>
 {% endblock %}{% block scripts %}<script src="/static/filter.js"></script>{% endblock %}

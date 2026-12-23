@@ -1,0 +1,24 @@
+{% macro head(title, purpose, next=None) %}<header class="pagehead"><h1>{{ title }}</h1><p class="purpose">{{ purpose }}</p>{% if next %}<p class="nextstep"><strong>Next:</strong> {{ next }}</p>{% endif %}</header>{% endmacro %}
+
+{% macro modelstrip(s) %}<section class="modelstrip" aria-label="Local model"><span class="dot{{ ' busy' if s.reading else '' }}" aria-hidden="true"></span>
+<p><strong>Local model {{ "reading" if s.reading else "ready" }}</strong> · <code>{{ s.name }}</code> runs on this Mac and fills each form into the encrypted database. <strong>Nothing is uploaded.</strong></p>
+<p class="now">{% if s.reading %}Reading now: {{ s.reading.client or "a client you are not assigned" }}, {{ s.reading.pages }} page{{ "" if s.reading.pages == 1 else "s" }}{% if s.waiting > 1 %} · {{ s.waiting - 1 }} more waiting{% endif %}{% else %}No page is being read{% if s.waiting %} · {{ s.waiting }} waiting{% endif %}{% endif %}</p></section>{% endmacro %}
+
+{% macro link(path, f, over) %}{{ path }}?{{ dict(f, **over) | dictsort | selectattr(1) | list | urlencode }}{% endmacro %}
+
+{% macro pager(res, f, path) %}{% if res.pages > 1 %}<nav class="pager" aria-label="Pages of the list">
+{% if res.page > 1 %}<a class="button" href="{{ link(path, f, {'page': res.page - 1}) }}">&larr; Previous</a>{% endif %}
+<span>Page {{ res.page }} of {{ res.pages }}</span>
+{% if res.page < res.pages %}<a class="button" href="{{ link(path, f, {'page': res.page + 1}) }}">Next &rarr;</a>{% endif %}</nav>{% endif %}{% endmacro %}
+
+{% macro filters(res, f, path, statuses, titles, noun="clients", placeholder="Search by last name, first name or client number") %}
+<form method="get" action="{{ path }}" class="filterbar" id="filterbar"><input type="hidden" name="status" value="{{ f.status }}"><input type="hidden" name="letter" value="{{ f.letter }}"><div class="row3">
+<label class="grow"><span class="sr">Search {{ noun }}</span><input type="search" name="q" value="{{ f.q }}" placeholder="{{ placeholder }}" aria-label="Search {{ noun }}" autocomplete="off"></label>
+<label><span class="sr">Prepared by</span><select name="preparer" class="auto" aria-label="Prepared by"><option value="">Prepared by anyone</option>{% for p in res.people %}<option value="{{ p }}" {{ "selected" if p == f.preparer else "" }}>{{ p }}</option>{% endfor %}</select></label>
+<label><span class="sr">Form</span><select name="form" class="auto" aria-label="Form"><option value="">Any form</option>{% for t in res.forms %}<option value="{{ t }}" {{ "selected" if t == f.form else "" }}>{{ titles[t] }}</option>{% endfor %}</select></label>
+<button class="primary">Search</button></div></form>
+<div class="chips" role="group" aria-label="Status"><a class="chip {{ 'on' if not f.status else '' }}" href="{{ link(path, f, {'status': '', 'letter': '', 'page': 1}) }}">All <span>{{ res.everything }}</span></a>
+{% for k, n in statuses.items() %}<a class="chip {{ 'on' if f.status == k else '' }}" href="{{ link(path, f, {'status': k, 'letter': '', 'page': 1}) }}">{{ n }} <span>{{ res.counts[k] }}</span></a>{% endfor %}</div>
+<div class="letters" role="group" aria-label="A to Z by last name"><a class="lt {{ 'on' if not f.letter else '' }}" href="{{ link(path, f, {'letter': '', 'page': 1}) }}">All</a>{% for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" %}{% if ch in res.letters %}<a class="lt {{ 'on' if f.letter == ch else '' }}" href="{{ link(path, f, {'letter': ch, 'page': 1}) }}">{{ ch }}</a>{% else %}<span class="lt off">{{ ch }}</span>{% endif %}{% endfor %}</div>
+<p class="muted count" role="status">Showing {{ res.first }}&ndash;{{ res.last }} of {{ res.matching }} matching {{ noun }} ({{ res.all }} in all){% if f.q or f.preparer or f.form or f.status or f.letter %} · <a href="{{ path }}">Clear search and filters</a>{% endif %}</p>
+{% endmacro %}

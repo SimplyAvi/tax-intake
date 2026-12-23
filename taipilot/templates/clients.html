@@ -1,18 +1,19 @@
-{% extends "base.html" %}{% block title %}Clients{% endblock %}{% block main %}
-<h1>Your clients</h1>
-<div class="intro"><strong>Add documents, then review them</strong>You see only the clients assigned to you. Drop a document, or type a new client name to start one, then open the client to check what was read. {% if user.role == "reviewer" %}As a reviewer you approve the forms.{% else %}A reviewer approves your forms once you have checked them.{% endif %}</div>
+{% extends "base.html" %}{% from "_macros.html" import head, modelstrip, filters, pager %}{% set nav = "clients" %}{% set step = 1 %}{% block title %}Clients{% endblock %}{% block main %}
+{{ head("Your clients", "Add a client's documents, let the local model read them, then check each value against the page it came from. You see only the clients assigned to you. " ~ ("As a reviewer you approve the forms." if user.role == "reviewer" else "A reviewer approves your forms once you have checked them."), "drop a document below, or open a client to review what was read.") }}
+{{ modelstrip(strip) }}
 {% if error %}<p class="error" role="alert">Reading stopped: {{ error }}</p>{% endif %}
 <section class="card"><h2>Add documents</h2>
 <div id="drop" class="drop" tabindex="0">Drop PDF, JPG, PNG or HEIC files here, or <label class="linklike">choose files<input id="pick" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.heif" hidden></label></div>
 <div class="row"><label>For client
-<select id="client"><option value="">New client (type a name)</option>{% for c in clients %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+<select id="client"><option value="">New client (type a name)</option>{% for c in all_clients %}<option value="{{ c.id }}">{{ c.last }}{{ ", " ~ c.first if c.first else "" }}</option>{% endfor %}</select></label>
 <label>New client name<input id="newclient"></label></div>
 <p class="muted">The watched folder is <code>{{ watch }}</code>. A folder named for a client inside it files its documents to that client; loose files go to Unassigned. A client made this way waits for the office administrator to assign it to someone. Files are removed from the folder once stored.</p>
 <ul id="notes" class="notes" aria-live="polite"></ul></section>
-{% if total > 5 or q %}<form method="get" action="/" class="row search"><label>Find a client<input type="search" name="q" value="{{ q }}" placeholder="Name or last name" autofocus></label>
-<label>Order<select name="sort" class="auto"><option value="">First name</option><option value="last" {{ "selected" if sort == "last" else "" }}>Last name</option></select></label><button>Search</button>{% if q or sort %}<a href="/">Clear</a>{% endif %}</form>
-<p class="muted">{{ clients|length }} of {{ total }} clients.</p>{% endif %}
-<section class="card"><table class="list"><thead><tr><th>Client</th><th>Documents</th><th>To review</th><th>Reading</th></tr></thead><tbody>
-{% for c in clients %}<tr><td><a href="/client/{{ c.id }}">{{ c.name }}</a></td><td>{{ c.docs }}</td><td>{{ c.open_docs }}</td><td>{{ c.queued or "" }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">{% if q %}No client matches "{{ q }}".{% else %}No clients are assigned to you yet.{% endif %} Add a document for a new client above, or ask the office administrator to assign you one.</td></tr>{% endfor %}</tbody></table></section>
-{% endblock %}{% block scripts %}<script src="/static/upload.js"></script>{% endblock %}
+<section class="card">{{ filters(res, f, path, statuses, TITLES) }}
+<table class="list clients"><thead><tr><th>Client</th><th>Number</th><th>Documents</th><th>Status</th><th>Prepared by</th><th>Last activity</th></tr></thead><tbody>
+{% for c in res.rows %}<tr><td><a href="/client/{{ c.id }}"><strong>{{ c.last }}</strong>{{ ", " ~ c.first if c.first else "" }}</a></td><td><code>{{ c.number }}</code></td><td>{{ c.docs }}</td>
+<td>{% if c.open_docs %}<span class="tag warn">{{ c.open_docs }} to review</span> {% endif %}{% if c.flagged %}<span class="tag err">{{ c.flagged }} flagged</span> {% endif %}{% if c.status == "ready" %}<span class="tag ok">ready to hand off</span>{% endif %}{% if c.status == "none" %}<span class="tag">no documents</span>{% endif %}{% if c.queued %} <span class="tag">reading {{ c.queued }}</span>{% endif %}</td>
+<td>{{ c.people | join(", ") }}</td><td class="day" data-ts="{{ c.activity|int if c.activity else '' }}"></td></tr>
+{% else %}<tr><td colspan="6" class="muted empty">{% if f.q or f.preparer or f.form or f.status or f.letter %}No client matches. Try fewer words, or <a href="{{ path }}">clear the search and filters</a>.{% else %}No clients are assigned to you yet. Add a document for a new client above, or ask the office administrator to assign you one.{% endif %}</td></tr>{% endfor %}</tbody></table>
+{{ pager(res, f, path) }}</section>
+{% endblock %}{% block scripts %}<script src="/static/upload.js"></script><script src="/static/list.js"></script>{% endblock %}
