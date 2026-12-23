@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:00.423 --> 00:00:04.398
+Lesson 10. Preparers, the audit log and settings.
+
+2
+00:00:05.242 --> 00:00:13.792
+This lesson is for the administrator. After a restart, open the page, type the database passphrase to unlock, and sign in.
+
+3
+00:00:14.506 --> 00:00:18.306
+Then sign in with your password and the six-digit code.
+
+4
+00:00:33.876 --> 00:00:40.501
+Open Preparers and log. Each preparer has their own sign-in, so the log shows who did what.
+
+5
+00:00:41.213 --> 00:00:50.963
+To add a preparer, type a user name and a password and press Add preparer. The new preparer gets a code to scan on their own phone, shown once.
+
+6
+00:00:51.668 --> 00:00:57.468
+Press Continue, then open Preparers and log again to see the new preparer in the list.
+
+7
+00:00:58.177 --> 00:01:09.202
+Turn off removes a preparer who has left, and signs them out at once. New one-time-code key is for a lost phone: the old code stops working and a new one is shown.
+
+8
+00:01:09.908 --> 00:01:27.058
+Further down is the audit log: every sign-in, confirmation, correction, approval and download, with the preparer and the time. Each line is chained to the one before, so an edit or a missing line is detected, and the page says whether the chain is intact.
+
+9
+00:01:27.773 --> 00:01:45.148
+Settings, a link on this page, is opened from the Mac itself. It sets the office computer's address, the watched folder, the model and the port. Saving restarts the app. That is the end of the training. Keep the install-day checklist and the weekly routine beside the desk.

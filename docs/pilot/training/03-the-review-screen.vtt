@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:00.410 --> 00:00:03.060
+Lesson 3. The review screen.
+
+2
+00:00:03.908 --> 00:00:15.983
+This is where the work happens. On the left is the picture of the page. On the right are the fields the app read. You compare them, field by field, and the form is yours only when you approve it.
+
+3
+00:00:16.695 --> 00:00:39.820
+First, check the name at the top. It says which form the app believes this is, and it must match the picture. The field list follows the printed form. Use Tab, or the arrow keys, to move down it. As you move, the app outlines the box on the picture where it thinks that value was read. Treat the outline as a guide only. It can be off, so always read the printed form itself.
+
+4
+00:00:40.536 --> 00:00:59.436
+The app does not decide that a form is right. It only points at what looks wrong. A field is flagged in two cases. The two readings of the page disagreed, or one of the built-in checks failed, for example a Social Security number that cannot exist, or tax that does not fit the wages.
+
+5
+00:01:00.153 --> 00:01:09.328
+Press N to jump to the next flagged field. Here, federal tax withheld was read two different ways, and the app shows why on the right.
+
+6
+00:01:10.035 --> 00:01:25.910
+One reading says four hundred ten dollars and the other says three hundred ten. Look at the picture and decide which is right. The keys are listed at the top of every review screen. In the next lesson we confirm this field and fix a second problem.

@@ -1,0 +1,33 @@
+WEBVTT
+
+1
+00:00:00.404 --> 00:00:03.004
+Lesson 5. Approve a form.
+
+2
+00:00:03.855 --> 00:00:12.255
+Rosa Delgado's W-2 shows what happens when a built-in check fails. Open her client page, then the W-2.
+
+3
+00:00:12.970 --> 00:00:27.870
+Press N. Social Security tax is flagged. The check works out six point two percent of the Social Security wages, and the printed amount does not fit. The app cannot say which number is wrong, only that they cannot both be right.
+
+4
+00:00:28.581 --> 00:00:40.931
+Try to approve while a flagged field is still open, and the app refuses. It tells you how many are left. This is on purpose: a flagged field always gets a human decision first.
+
+5
+00:00:41.646 --> 00:00:50.196
+Compare with the picture. The printed amount is the right one, and the reading was wrong. Press F, type the correct amount, and press Enter.
+
+6
+00:00:50.908 --> 00:01:06.483
+One more field is flagged. The two readings of box 14b disagreed: one said one oh two, and the other was blank. The picture shows one oh two, the code for a restaurant server. Press N to jump to it, and Enter to confirm.
+
+7
+00:01:07.193 --> 00:01:19.968
+The flag is gone, because the numbers now fit. Check the rest of the form against the picture, then press the Approve button. The form is approved, and every field is recorded as approved by you.
+
+8
+00:01:20.674 --> 00:01:34.899
+An approved form can be opened again. Press Reopen for changes, and the form returns to review, which is logged too. Only approved fields ever reach the entry sheet. Next lesson: a page the app could not read.
