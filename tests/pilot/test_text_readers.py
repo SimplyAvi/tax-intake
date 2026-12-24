@@ -3,7 +3,7 @@ still land on the printed value. Both sit behind ocr.read_lines and return Visio
 Fixtures: the lines RapidOCR 3.10 read from the clean, phone and fax renders of two held-out bench documents (a W-2, 0124-w2_2026, and a 1099-INT,
 0344-irs_1099int; seed 2026, 1,000 documents), read in a Linux container by tools/bench_ocr.py --save-lines, with the generator's true values.
 The measured shares over all 200 held-out documents are in the README, under "Text readers"."""
-import fcntl
+import importlib.util
 import json
 import shutil
 import sys
@@ -102,11 +102,22 @@ def test_the_linux_reader_does_not_take_the_account_wide_lock_that_only_vision_t
 
 
 @pytest.mark.skipif(not shutil.which("tesseract"), reason="Tesseract is not installed")
-def test_tesseract_lines_are_the_words_of_a_line_joined_with_a_box_in_thousandths_and_no_copy_of_the_page_is_left_in_the_temporary_folder(synthetic):
-    before = set(Path(tempfile.gettempdir()).iterdir())
+def test_tesseract_lines_are_the_words_of_a_line_joined_with_a_box_in_thousandths_and_a_page_is_never_copied_to_a_temporary_file(synthetic, monkeypatch, tmp_path):
+    """Intent: no copy of a client's page is written outside the encrypted database. The temporary folder is one that does not exist, so a copy
+    written anywhere through tempfile, even one removed before the call returns, fails the read."""
     w2 = synthetic("w2")
-    lines = ocr_linux.tesseract_lines(w2["path"].read_bytes())
+    image = w2["path"].read_bytes()
+    missing = str(tmp_path / "no-such-folder")
+    monkeypatch.setenv("TMPDIR", missing)
+    monkeypatch.setattr(tempfile, "tempdir", missing)
+    lines = ocr_linux.tesseract_lines(image)
     assert any(w2["truth"]["employer_ein"] in x["text"] for x in lines)  # the number Tesseract reads on this bench page; it misses the wage figures
     assert all(0 <= c <= 1000 for x in lines for c in x["box"]) and all(x["box"][0] < x["box"][2] and x["box"][1] < x["box"][3] for x in lines)
     assert any(len(x["text"].split()) > 2 for x in lines)  # words of one printed line arrive as one line
-    assert set(Path(tempfile.gettempdir()).iterdir()) == before
+
+
+@pytest.mark.parametrize("reader,installed", [("vision", sys.platform == "darwin" and bool(shutil.which("swiftc"))),
+                                              ("rapidocr", all(importlib.util.find_spec(m) for m in ("rapidocr", "onnxruntime"))),
+                                              ("tesseract", bool(shutil.which("tesseract")))])
+def test_a_reader_is_usable_exactly_when_this_computer_has_what_it_needs(reader, installed):
+    assert (ocr.unusable(reader) is None) == installed

@@ -192,6 +192,9 @@ def test_the_settings_page_in_server_mode_shows_the_server_fields_and_saves_them
     csrf = app.state.sessions._s[a.cookies.get("sid")].csrf
     form = {"csrf": csrf, "server_names": f"{NAME}\nsecond.firm.example", "admin_logins": "alice\nbob", "staff_port": str(STAFF), "admin_port": str(ADMIN), "disk_check": "luks",
             "kms_key_arn": "", "watch_dir": str(server_settings.watch_dir), "model": "qwen3.8:27b"}
+    assert 'name="text_reader"' in page.text  # TAI-54 text-reader: the other Linux reader is selectable on the server's settings page
+    unknown = a.post("/admin/settings", data={**form, "text_reader": "paddle"})
+    assert unknown.status_code == 400 and "text reader" in unknown.text and not saved
     r = a.post("/admin/settings", data=form)
     assert r.status_code == 200 and "Saved" in r.text and saved == ["restart"]
     new = config.load(server_settings.home)

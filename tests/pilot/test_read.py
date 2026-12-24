@@ -2,6 +2,7 @@
 and the plan's rule that the model server is on this computer only (no telemetry, nothing leaves the machine).
 Fixtures: a synthetic W-2 image and its ground truth; the model is a scripted stand-in whose second read differs on chosen boxes."""
 import base64
+import importlib.util
 import io
 import json
 import os
@@ -175,13 +176,16 @@ def test_the_review_page_says_not_found_with_an_open_original_link_and_offers_th
     model.close()
 
 
-@pytest.mark.parametrize("reader", ocr.READERS)
+# Each reader's own condition, written here and not asked of ocr.unusable, which is code under test elsewhere in this change.
+HAS_READER = {"vision": sys.platform == "darwin" and bool(shutil.which("swiftc")),
+              "rapidocr": all(importlib.util.find_spec(m) for m in ("rapidocr", "onnxruntime")), "tesseract": bool(shutil.which("tesseract"))}
+
+
+@pytest.mark.parametrize("reader", [pytest.param(r, marks=pytest.mark.skipif(not HAS_READER[r], reason=f"{r} is not installed on this computer")) for r in ocr.READERS])
 def test_the_review_page_outlines_a_value_on_its_printed_text_and_says_not_found_for_one_not_printed_whichever_reader_found_the_text(reader, app, reviewer_in, settings, synthetic):
     """Intent: TAI-54 text-reader's end-to-end test: a page goes through the reader to the review screen's outline (the row's data-bbox the page draws
     its outline from) and its Not found row. Apple Vision on a Mac, RapidOCR and Tesseract on Linux, each where this computer has it. The employer's
     identification number is the value, as Tesseract reads it on this bench page where it misses the wage figures."""
-    if why := ocr.unusable(reader):
-        pytest.skip(why)
     settings.text_reader = reader
     w2 = synthetic("w2")
     model = ScriptedModel([{"form": "w2", "truth": {**w2["truth"], "control_number": "ZZ-9999-NOT-PRINTED"}}])
