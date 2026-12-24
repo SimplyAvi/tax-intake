@@ -6,6 +6,7 @@ import io
 import json
 import os
 import pwd
+import re
 import shutil
 import subprocess
 import sys
@@ -63,7 +64,7 @@ def test_every_field_of_the_form_schema_becomes_a_row_in_printed_order_with_the_
     model.close()
 
 
-needs_text_reader = pytest.mark.skipif(sys.platform != "darwin" or not shutil.which("swiftc"), reason="the on-device text reader is Apple Vision, built with swiftc")
+needs_text_reader = pytest.mark.skipif(sys.platform != "darwin" or not shutil.which("swiftc"), reason="Apple Vision, the Mac's text reader, is built with swiftc")
 
 
 @needs_text_reader
@@ -156,9 +157,13 @@ def test_a_figure_read_from_another_box_is_flagged_with_the_printed_text_and_the
     model.close()
 
 
-@needs_text_reader
-def test_the_review_page_says_not_found_with_an_open_original_link_and_offers_the_printed_text(app, reviewer_in, settings, synthetic):
-    """Intent: TAI-21: a value not found is drawn with no outline and says so in its row with Open original."""
+@pytest.mark.parametrize("reader", ocr.READERS)
+def test_the_review_page_outlines_a_found_value_says_not_found_with_an_open_original_link_and_offers_the_printed_text(reader, app, reviewer_in, settings, synthetic):
+    """Intent: TAI-21: a value not found is drawn with no outline and says so in its row with Open original. TAI-54 text-reader: the same on every
+    reader (Apple Vision on a Mac, RapidOCR and Tesseract on Linux), each run where this computer has it."""
+    if why := ocr.unusable(reader):
+        pytest.skip(why)
+    settings.text_reader = reader
     w2 = synthetic("w2")
     t = w2["truth"]
     model = ScriptedModel([{"form": "w2", "truth": {**t, "control_number": "ZZ-9999-NOT-PRINTED", "box2_federal_withheld": t["box1_wages"]}}])
@@ -168,6 +173,9 @@ def test_the_review_page_says_not_found_with_an_open_original_link_and_offers_th
     pid = app.state.vault.one("SELECT id FROM pages")["id"]
     ctl = html[html.index('data-path="control_number"'):]
     ctl = ctl.split('<div class="field')[0]
+    wages = html[html.index('data-path="box1_wages"'):].split('<div class="field')[0]
+    x1, y1, x2, y2 = json.loads(re.search(r'data-bbox="([^"]*)"', wages).group(1).replace("&#34;", '"'))
+    assert 0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 1000  # box 1 is outlined on its printed figure
     assert 'data-bbox=""' in ctl and "Not found on the page" in ctl and f'href="/page/{pid}.img"' in ctl and "Open original" in ctl
     box2 = html[html.index('data-path="box2_federal_withheld"'):]
     assert "Use the printed text" in box2.split('<div class="field')[0]

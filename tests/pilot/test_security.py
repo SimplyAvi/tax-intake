@@ -8,7 +8,7 @@ import pyotp
 import pytest
 
 from conftest import PASSPHRASE, PASSWORD, csrf_of, local, setup_firm, sign_in
-from taipilot import config
+from taipilot import config, ocr
 from taipilot.__main__ import listen_addresses
 from taipilot.vault import Vault, WrongPassphrase
 from taipilot.web import create_app
@@ -321,7 +321,7 @@ def test_the_settings_command_applies_the_same_watched_folder_rules(settings, tm
     assert config.load(settings.home).watch_dir == full.resolve()
 
 
-def test_the_text_reader_is_picked_on_the_settings_page_from_the_three_readers_and_an_unknown_one_is_refused(settings):
+def test_the_text_reader_is_picked_on_the_settings_page_from_the_three_readers_and_an_unknown_or_uninstalled_one_is_refused(settings, monkeypatch):
     """Intent: TAI-54 text-reader: the reader that finds more values is the Linux default and the other stays selectable in settings."""
     app = create_app(settings, filevault_check=lambda: True, start_worker=False, restart=lambda: None)
     admin = local(app)
@@ -330,6 +330,9 @@ def test_the_text_reader_is_picked_on_the_settings_page_from_the_three_readers_a
     page = admin.get("/admin/settings").text
     assert all(f'value="{v}"' in page for v in ("auto", "vision", "rapidocr", "tesseract"))
     assert admin.post("/admin/settings", data={**form, "text_reader": "paddle"}).status_code == 400 and not settings.config_path.exists()
-    assert admin.post("/admin/settings", data={**form, "text_reader": "tesseract"}).status_code == 200
-    assert config.load(settings.home).text_reader == "tesseract"
+    monkeypatch.setattr(ocr, "unusable", lambda name: "Tesseract is not installed (apt install tesseract-ocr)" if name == "tesseract" else None)
+    refused = admin.post("/admin/settings", data={**form, "text_reader": "tesseract"})
+    assert refused.status_code == 400 and "apt install tesseract-ocr" in refused.text and not settings.config_path.exists()
+    assert admin.post("/admin/settings", data={**form, "text_reader": "rapidocr"}).status_code == 200
+    assert config.load(settings.home).text_reader == "rapidocr"
     app.state.vault.lock()

@@ -14,7 +14,7 @@ import pytest
 
 from conftest import load_document
 from model_stub import ScriptedModel
-from taipilot import anchor, config, forms, ocr
+from taipilot import anchor, config, forms, ocr, ocr_linux
 from taipilot.pipeline import to_text
 
 FIX = Path(__file__).parent / "fixtures"
@@ -65,37 +65,48 @@ def test_an_unknown_reader_is_refused_by_the_settings_and_by_the_reader():
         ocr.reader_for("paddle")
 
 
-def test_a_reader_that_is_not_installed_is_unavailable_so_review_goes_on_without_outlines(monkeypatch, tmp_path, synthetic):
+def test_a_reader_that_is_not_installed_is_unavailable(monkeypatch, tmp_path, synthetic):
     monkeypatch.setenv("PATH", str(tmp_path))
     with pytest.raises(ocr.OcrUnavailable, match="Tesseract is not installed"):
         ocr.read_lines(tmp_path, synthetic("w2")["path"].read_bytes(), ".png", "tesseract")
+    assert "Tesseract is not installed" in ocr.unusable("tesseract")
 
 
-@has_rapidocr
-def test_the_linux_reader_does_not_wait_for_the_account_wide_lock_that_only_vision_takes(tmp_path, synthetic):
-    """Intent: the lock in ocr.taking_turns stays for Vision only. Another open file description holds it, as another process would."""
-    with open(Path(tempfile.gettempdir()) / "taipilot-ocr.lock", "a") as held:
-        fcntl.flock(held, fcntl.LOCK_EX)
-        try:
-            lines = ocr.read_lines(tmp_path, synthetic("w2")["path"].read_bytes(), ".png", "rapidocr")
-        finally:
-            fcntl.flock(held, fcntl.LOCK_UN)
-    assert any(synthetic("w2")["truth"]["box1_wages"] in x["text"] for x in lines)
+def test_a_reader_that_breaks_while_reading_leaves_the_document_up_for_review_without_outlines(vault, settings, synthetic, monkeypatch):
+    """Intent: outlines are a convenience and reading must not fail without them (pipeline.place_values). RapidOCR runs in the app's own process and
+    raises its own exception types, such as ONNX Runtime's, which must not fail the file and throw away the model's two reads."""
+    def breaks(image):
+        raise RuntimeError("the reader's session failed")
 
-
-@has_rapidocr
-def test_a_page_goes_through_the_linux_reader_to_the_review_screens_outlines(vault, settings, synthetic):
-    """Intent: TAI-54 text-reader's end-to-end test. A phone photo of a W-2 is read by the scripted model and located by RapidOCR, and each value
-    is stored with its page, box and match, the rows the review screen draws its outlines from."""
-    w2 = synthetic("w2")
+    monkeypatch.setattr(ocr_linux, "rapidocr_lines", breaks)
     settings.text_reader = "rapidocr"
-    truth = {**w2["truth"], "control_number": "ZZ-9999-NOT-PRINTED"}
-    model = ScriptedModel([{"form": "w2", "truth": truth}])
-    did = load_document(vault, settings, model, w2, quality="phone")
-    rows = {r["path"]: r for r in vault.q("SELECT * FROM fields WHERE doc_id=?", (did,))}
-    wages = rows["box1_wages"]
-    x1, y1, x2, y2 = json.loads(wages["bbox"])
-    assert (wages["page"], wages["match"]) == (0, "found") and 0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 1000
-    assert json.loads(rows["box2_federal_withheld"]["bbox"])[1] < json.loads(rows["box3_ss_wages"]["bbox"])[1]
-    assert (rows["control_number"]["match"], rows["control_number"]["bbox"]) == ("missing", None)
+    w2 = synthetic("w2")
+    model = ScriptedModel([{"form": "w2", "truth": w2["truth"]}])
+    did = load_document(vault, settings, model, w2)
+    assert vault.one("SELECT status FROM docs WHERE id=?", (did,))["status"] == "review" and vault.one("SELECT status FROM files")["status"] == "done"
+    rows = vault.q("SELECT bbox, match FROM fields WHERE doc_id=? AND value_read IS NOT NULL", (did,))
+    assert rows and all(r["bbox"] is None and r["match"] is None for r in rows)
     model.close()
+
+
+@has_rapidocr
+def test_the_linux_reader_does_not_take_the_account_wide_lock_that_only_vision_takes(monkeypatch, tmp_path, synthetic):
+    """Intent: the lock in ocr.taking_turns stays for Vision only."""
+    def taken():
+        raise AssertionError("the Linux reader took Vision's lock")
+
+    monkeypatch.setattr(ocr, "taking_turns", taken)
+    w2 = synthetic("w2")
+    lines = ocr.read_lines(tmp_path, w2["path"].read_bytes(), ".png", "rapidocr")
+    assert any(w2["truth"]["box1_wages"] in x["text"] for x in lines)
+
+
+@pytest.mark.skipif(not shutil.which("tesseract"), reason="Tesseract is not installed")
+def test_tesseract_lines_are_the_words_of_a_line_joined_with_a_box_in_thousandths_and_no_copy_of_the_page_is_left_in_the_temporary_folder(synthetic):
+    before = set(Path(tempfile.gettempdir()).iterdir())
+    w2 = synthetic("w2")
+    lines = ocr_linux.tesseract_lines(w2["path"].read_bytes())
+    wages = [x for x in lines if w2["truth"]["box1_wages"] in x["text"]]
+    assert wages and all(0 <= c <= 1000 for x in lines for c in x["box"]) and all(x["box"][0] < x["box"][2] and x["box"][1] < x["box"][3] for x in lines)
+    assert any(len(x["text"].split()) > 2 for x in lines)  # words of one printed line arrive as one line
+    assert set(Path(tempfile.gettempdir()).iterdir()) == before
