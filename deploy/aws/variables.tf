@@ -50,7 +50,7 @@ variable "gateway_ami" {
 }
 
 variable "gpu_ami" {
-  description = "Image for the GPU server. Null looks up the newest Deep Learning Base GPU AMI (Ubuntu 22.04)."
+  description = "Image for the GPU server. Null looks up the newest Deep Learning Base GPU AMI (Ubuntu 24.04)."
   type        = string
   default     = null
 }

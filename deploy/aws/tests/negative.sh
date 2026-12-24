@@ -14,5 +14,5 @@ tofu init -backend=false -input=false >/dev/null
 if out="$(tofu test -no-color 2>&1)"; then
   echo "FAIL: tofu test passed with a public GPU address" >&2; exit 1
 fi
-echo "$out" | grep -q "the GPU server must have no public address" || { echo "$out" >&2; echo "FAIL: failed for another reason" >&2; exit 1; }
+grep -q "the GPU server must have no public address" <<<"$out" || { echo "$out" >&2; echo "FAIL: failed for another reason" >&2; exit 1; }
 echo "ok: tofu test rejects a GPU server with a public address"

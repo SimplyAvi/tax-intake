@@ -5,7 +5,7 @@ locals {
   # and tests/ checks them against a mocked provider instead.
   real_only = local.lab ? 0 : 1
 
-  # LocalStack's built-in image; real AWS looks images up below.
+  # LocalStack's stock image id; on real AWS the images are looked up below.
   lab_ami     = "ami-1e749f67"
   gateway_ami = coalesce(var.gateway_ami, local.lab ? local.lab_ami : data.aws_ami.gateway[0].id)
   gpu_ami     = coalesce(var.gpu_ami, local.lab ? local.lab_ami : data.aws_ami.gpu[0].id)
@@ -29,7 +29,7 @@ data "aws_ami" "gpu" {
   owners      = ["amazon"]
   filter {
     name   = "name"
-    values = ["Deep Learning Base OSS Nvidia Driver GPU AMI (Ubuntu 22.04) *"]
+    values = ["Deep Learning Base OSS Nvidia Driver GPU AMI (Ubuntu 24.04) *"]
   }
 }
 
@@ -217,6 +217,21 @@ resource "aws_iam_role_policy" "gpu_disk_check" {
   })
 }
 
+# Certificates are issued by a DNS challenge in the firm's own zone, so the
+# server may change records in that zone and nowhere else.
+resource "aws_iam_role_policy" "gpu_certificates" {
+  name = "certificate-dns-challenge"
+  role = aws_iam_role.gpu.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = ["route53:ChangeResourceRecordSets", "route53:ListResourceRecordSets"], Resource = aws_route53_zone.ai.arn },
+      { Effect = "Allow", Action = ["route53:GetChange"], Resource = "arn:aws:route53:::change/*" },
+      { Effect = "Allow", Action = ["route53:ListHostedZonesByName"], Resource = "*" },
+    ]
+  })
+}
+
 resource "aws_iam_instance_profile" "gpu" {
   name = "${var.name}-gpu"
   role = aws_iam_role.gpu.name
@@ -246,15 +261,23 @@ resource "aws_instance" "gateway" {
   iam_instance_profile   = aws_iam_instance_profile.gateway.name
   source_dest_check      = false # it forwards the private subnet's traffic
 
-  # NAT for the private subnet: forward packets and rewrite their source.
+  # NAT for the private subnet. The rules go in the file nftables.service loads at
+  # boot, so a reboot of the gateway does not leave the private subnet without a way out.
   user_data = <<-EOT
     #!/bin/bash
+    set -euo pipefail
     dnf -y install nftables
     echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-nat.conf
     sysctl --system
-    nft add table ip nat
-    nft 'add chain ip nat postrouting { type nat hook postrouting priority 100 ; }'
-    nft add rule ip nat postrouting ip saddr ${aws_subnet.private.cidr_block} masquerade
+    cat > /etc/sysconfig/nftables.conf <<RULES
+    table ip nat {
+      chain postrouting {
+        type nat hook postrouting priority 100;
+        ip saddr ${aws_subnet.private.cidr_block} masquerade
+      }
+    }
+    RULES
+    systemctl enable --now nftables
   EOT
 
   metadata_options {
@@ -321,16 +344,32 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "logs" {
   }
 }
 
+# CloudTrail and flow logs each need to read the bucket's ACL and write under AWSLogs;
+# SourceAccount stops another account's trail or flow log from writing into it.
 resource "aws_s3_bucket_policy" "logs" {
   bucket = aws_s3_bucket.logs.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { Sid = "TrailAcl", Effect = "Allow", Principal = { Service = "cloudtrail.amazonaws.com" }, Action = "s3:GetBucketAcl", Resource = aws_s3_bucket.logs.arn },
-      { Sid = "TrailWrite", Effect = "Allow", Principal = { Service = "cloudtrail.amazonaws.com" }, Action = "s3:PutObject", Resource = "${aws_s3_bucket.logs.arn}/AWSLogs/*" },
-      { Sid = "FlowWrite", Effect = "Allow", Principal = { Service = "delivery.logs.amazonaws.com" }, Action = "s3:PutObject", Resource = "${aws_s3_bucket.logs.arn}/AWSLogs/*" },
+      {
+        Sid       = "LogServicesReadAcl"
+        Effect    = "Allow"
+        Principal = { Service = ["cloudtrail.amazonaws.com", "delivery.logs.amazonaws.com"] }
+        Action    = "s3:GetBucketAcl"
+        Resource  = aws_s3_bucket.logs.arn
+        Condition = { StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.me.account_id } }
+      },
+      {
+        Sid       = "LogServicesWrite"
+        Effect    = "Allow"
+        Principal = { Service = ["cloudtrail.amazonaws.com", "delivery.logs.amazonaws.com"] }
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.logs.arn}/AWSLogs/*"
+        Condition = { StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.me.account_id, "s3:x-amz-acl" = "bucket-owner-full-control" } }
+      },
     ]
   })
+  depends_on = [aws_s3_bucket_public_access_block.logs]
 }
 
 resource "aws_flow_log" "vpc" {
@@ -338,6 +377,7 @@ resource "aws_flow_log" "vpc" {
   traffic_type         = "ALL"
   log_destination_type = "s3"
   log_destination      = aws_s3_bucket.logs.arn
+  depends_on           = [aws_s3_bucket_policy.logs] # the bucket must admit delivery before the flow log is created
 }
 
 resource "aws_cloudtrail" "main" {
