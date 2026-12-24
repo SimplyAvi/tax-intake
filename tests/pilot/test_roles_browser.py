@@ -173,19 +173,13 @@ def test_a_reviewer_approves_hands_off_and_follows_a_number_back_to_its_place_on
 
         page.goto("/client/1/handoff?software=lacerte")
         row = page.locator("tr.sheetrow", has_text="Box 1 wages")
-        # Source opens a crop of the value's page when the on-device text reader placed the box (it can fail to build or run), else it opens the page itself.
-        crop = row.locator("button.source")
-        if crop.count():
-            crop.click()
-            expect(page.locator("tr.croprow:not([hidden]) img")).to_be_visible()
-            expect(page.locator("tr.croprow:not([hidden]) a", has_text="Open original")).to_be_visible()
-            page.locator("tr.croprow:not([hidden]) a", has_text="Open in review").click()
-        else:
-            row.locator("a.source").click()
+        row.locator("button.source").click()
+        expect(page.locator("tr.croprow:not([hidden]) img")).to_be_visible()
+        expect(page.locator("tr.croprow:not([hidden]) a", has_text="Open original")).to_be_visible()
+        page.locator("tr.croprow:not([hidden]) a", has_text="Open in review").click()
         page.wait_for_selector(".field.current")
         assert re.search(r"box1_wages", page.url) and page.locator(".field.current").get_attribute("data-path") == "box1_wages"
-        located = page.locator(".field.current").get_attribute("data-bbox")
-        expect(page.locator(".outline.now")).to_be_visible() if located else expect(page.locator(".outline")).to_have_count(0)
+        expect(page.locator(".outline.now")).to_be_visible()
         shot(page, "roles-06-source-link")
         reads = [(r["action"], r["path"]) for r in v.q("SELECT action, path FROM audit WHERE preparer='riley' AND action LIKE 'read_%' OR action='export'")]
         assert ("read_handoff", None) in reads and ("read_fields", None) in reads and any(a == "read_image" for a, _ in reads)
