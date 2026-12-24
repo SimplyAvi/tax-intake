@@ -32,7 +32,8 @@ grep -qi "embedded DERP\|derp" "$EVID/gateway-headscale.log" || fail "the built-
 
 echo "### The policy loads and names the two groups"
 docker exec "$HS" headscale policy check -f /etc/headscale/policy.hujson | tee "$EVID/gateway-policy-check.txt"
-docker exec "$HS" headscale policy get | tee "$EVID/gateway-policy-loaded.json" | grep -q '"tag:aiserver:8443"' || fail "the loaded policy has no 8443 rule"
+docker exec "$HS" headscale policy get > "$EVID/gateway-policy-loaded.json"
+grep -q '"tag:aiserver:8443"' "$EVID/gateway-policy-loaded.json" || fail "the loaded policy has no 8443 rule"
 python3 - "$EVID/gateway-policy-loaded.json" <<'PY'
 import json, re, sys
 raw = open(sys.argv[1]).read()

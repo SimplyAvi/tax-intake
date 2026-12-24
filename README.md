@@ -6,7 +6,7 @@ Yardstick and model pick for the tax intake app: a generator of synthetic filled
 
 Everything here uses fake people only. SSNs are 987-65-4320 to 987-65-4329 (reserved by SSA for advertising use); employers, banks and payers are fictional, and every EIN starts with a prefix the IRS assigns (irs.gov, "How EINs are assigned and valid EIN prefixes").
 
-The AWS side of the private edition (OpenTofu code for the VPN gateway, the GPU server and their guard rails, with a local test against LocalStack) is in [`deploy/aws/`](deploy/aws/README.md).
+The AWS side of the private edition (OpenTofu code for the VPN gateway, the GPU server and their guard rails, with a local test against LocalStack) is in [`deploy/aws/`](deploy/aws/README.md). The server's install script and settings are in [`deploy/server/`](deploy/server/README.md), the VPN gateway's in [`deploy/gateway/`](deploy/gateway/README.md), and the firm's daily tasks are on one page, [`deploy/daily-tasks.html`](deploy/daily-tasks.html).
 
 ## What it covers
 

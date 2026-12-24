@@ -283,4 +283,4 @@ elif changed /etc/caddy/Caddyfile; then systemctl reload caddy; note "reloaded c
 say "Done"
 if [ -n "${REBOOT_NEEDED:-}" ]; then echo "Reboot this machine now, then run install.sh again: the NVIDIA driver loads at boot."; fi
 echo "Next: the firm's administrator signs in to https://${CONF[CHAT_NAME]} first (that person becomes the chat page's administrator),"
-echo "then opens https://${CONF[INTAKE_NAME]}:8443/setup to create the intake database. Every day's tasks are in daily-tasks.html."
+echo "then opens https://${CONF[INTAKE_NAME]}:8443/setup to create the intake database. Every day's tasks are in deploy/daily-tasks.html."

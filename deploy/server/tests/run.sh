@@ -22,7 +22,7 @@ docker build -q -t "$IMAGE" -f "$HERE/Dockerfile" "$HERE" >/dev/null
 # privileged: systemd as init, nftables, network namespaces and a bridge all need it; the container is thrown away at the end.
 docker run -d --name "$NAME" --privileged --cgroupns=host --tmpfs /run --tmpfs /run/lock \
   -v "$ROOT":/src:ro -v "$EVID":/evidence "$IMAGE" >/dev/null
-for _ in $(seq 1 60); do dx systemctl is-system-running 2>/dev/null | grep -qE 'running|degraded' && break; sleep 1; done
+for _ in $(seq 1 60); do state="$(dx systemctl is-system-running 2>/dev/null || true)"; [[ "$state" == running || "$state" == degraded ]] && break; sleep 1; done
 dx systemctl is-system-running || true
 
 step "The network: a bridge called tailscale0 with two staff laptops and the sign-in stand-in on it, and an outsider on another interface"

@@ -1,4 +1,4 @@
-# The gateway's three programs. Only Caddy (80, 443) and the relay's STUN port (3478/udp) are published; Headplane is reached through the VPN.
+# The gateway's programs. Only Caddy (443) and the relay's STUN port (3478/udp) are published; Headplane is reached through the VPN.
 services:
   headscale:
     image: headscale/headscale:v0.29.9
@@ -18,7 +18,7 @@ services:
   caddy:
     image: caddy:2.11.9
     restart: unless-stopped
-    ports: ["80:80", "443:443"]
+    ports: ["443:443"]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
