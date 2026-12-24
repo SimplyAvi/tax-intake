@@ -241,13 +241,20 @@ resource "aws_iam_role_policy_attachment" "gpu_ssm" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
-# The app's disk check asks EC2 whether its own volume is encrypted.
+# The app's disk check asks EC2 whether its own volume is encrypted. EC2 offers no
+# resource-level scope for DescribeVolumes, so the tightest grant is this one action,
+# in this region only.
 resource "aws_iam_role_policy" "gpu_disk_check" {
   name = "disk-check"
   role = aws_iam_role.gpu.id
   policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Action = ["ec2:DescribeVolumes"], Resource = "*" }]
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = ["ec2:DescribeVolumes"]
+      Resource  = "*"
+      Condition = { StringEquals = { "aws:RequestedRegion" = var.region } }
+    }]
   })
 }
 

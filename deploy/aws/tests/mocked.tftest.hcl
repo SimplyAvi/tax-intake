@@ -84,6 +84,13 @@ run "firm_stack_on_real_aws_settings" {
     error_message = "the GPU server may change DNS records only in the firm's own zone"
   }
   assert {
+    condition = (
+      jsondecode(aws_iam_role_policy.gpu_disk_check.policy).Statement[0].Action == ["ec2:DescribeVolumes"] &&
+      jsondecode(aws_iam_role_policy.gpu_disk_check.policy).Statement[0].Condition.StringEquals["aws:RequestedRegion"] == "us-east-1"
+    )
+    error_message = "the GPU role may only describe volumes, in the firm's region"
+  }
+  assert {
     condition     = aws_flow_log.vpc.traffic_type == "ALL"
     error_message = "VPC flow logs record all traffic"
   }
