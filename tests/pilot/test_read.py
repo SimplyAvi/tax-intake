@@ -4,16 +4,21 @@ Fixtures: a synthetic W-2 image and its ground truth; the model is a scripted st
 import base64
 import io
 import json
+import os
+import pwd
 import shutil
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 from PIL import Image
 
 from conftest import PASSPHRASE, assign, load_document
 from model_stub import ScriptedModel
-from taipilot import config, forms, ollama, pipeline, review
+from taipilot import config, forms, ocr, ollama, pipeline, review
 
 
 def image_sizes(body):
@@ -75,6 +80,34 @@ def test_each_value_is_stored_with_the_page_box_and_match_found_by_its_printed_t
     assert (rows["control_number"]["match"], rows["control_number"]["bbox"]) == ("missing", None)
     assert rows["box7_ss_tips"]["match"] is None  # a box with no value read has nothing to find
     model.close()
+
+
+@needs_text_reader
+def test_reads_that_start_together_while_the_readers_model_cache_is_cold_each_get_the_pages_text(settings, synthetic, monkeypatch, tmp_path):
+    """Intent: TAI-36. In full test runs the review page sometimes had no outlines: runs of the helper that started together while Vision's model
+    cache for the helper's name was cold exited with e5rt errors. A comment added to the helper's source gives it a name no run has used."""
+    w2 = synthetic("w2")
+    source = tmp_path / "ocr.swift"
+    source.write_text(ocr.SOURCE.read_text() + f"\n// {tmp_path} {time.time_ns()}\n")
+    monkeypatch.setattr(ocr, "SOURCE", source)
+    bin_dir = settings.home / "bin"
+    exe = ocr.helper(bin_dir)
+    # Vision puts the cache under the account's home directory, whatever HOME says.
+    cache = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library" / "Caches" / exe.name
+    image = w2["path"].read_bytes()
+    together = threading.Barrier(4)
+
+    def read(_):
+        together.wait()
+        return ocr.read_lines(bin_dir, image)
+
+    try:
+        with ThreadPoolExecutor(4) as pool:
+            reads = list(pool.map(read, range(4)))
+    finally:
+        shutil.rmtree(cache, ignore_errors=True)
+    wages = w2["truth"]["box1_wages"]
+    assert [any(wages in line["text"] for line in r) for r in reads] == [True] * 4
 
 
 @needs_text_reader

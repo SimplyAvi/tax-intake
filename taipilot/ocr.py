@@ -2,12 +2,14 @@
 reads one image file and prints JSON. The helper is compiled once into the data folder with swiftc and rebuilt when its source changes."""
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 SOURCE = Path(__file__).with_name("ocr.swift")
@@ -35,6 +37,17 @@ def helper(bin_dir: Path) -> Path:
     return exe
 
 
+@contextmanager
+def taking_turns(exe: Path):
+    """Vision keeps one model cache per helper name for the whole macOS account (~/Library/Caches/<name>), shared by every data folder. While it
+    is cold (the first read after the helper or macOS changes), two runs that start together both build it and both exit with an e5rt error, and
+    a failed run keeps failing if it tries again. So runs of one helper wait for each other across the account, through a lock in the account's
+    own temporary folder: a run with a warm cache takes about 0.2 s, the one that builds the cache 5 to 30 s."""
+    with open(Path(tempfile.gettempdir()) / f"taipilot-{exe.name}.lock", "a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
 def read_lines(bin_dir: Path, image: bytes, suffix: str = ".png") -> list[dict]:
     """Every text line Vision finds on the page image: {"text", "box": [x1, y1, x2, y2] in thousandths of the page, origin top left}."""
     exe = helper(bin_dir)
@@ -42,7 +55,8 @@ def read_lines(bin_dir: Path, image: bytes, suffix: str = ".png") -> list[dict]:
         p = Path(d) / f"page{suffix}"
         p.write_bytes(image)
         try:
-            out = subprocess.run([str(exe), str(p)], check=True, capture_output=True, timeout=120).stdout
+            with taking_turns(exe):
+                out = subprocess.run([str(exe), str(p)], check=True, capture_output=True, timeout=120).stdout
         except (OSError, subprocess.SubprocessError) as e:
             raise OcrUnavailable(f"the text reader failed: {type(e).__name__}") from None
     return [{"text": x["text"], "box": x["box"]} for x in json.loads(out)]

@@ -301,8 +301,7 @@ def bench_w2(tmp_path_factory, seed, doc_id, quality, reading):
 
 
 def read_as_recorded(monkeypatch, w2):
-    """The live reader now and then exits with an error under load, and the review page then shows no outlines at all; the journeys about where a
-    value is placed and which printed figure it is checked against read the page as Vision recorded it."""
+    """The journeys about where a value is placed and which printed figure it is checked against read the page as Vision recorded it."""
     monkeypatch.setattr(ocr, "read_lines", lambda bin_dir, image, suffix=".png": [dict(x) for x in w2["reading"]])
 
 
