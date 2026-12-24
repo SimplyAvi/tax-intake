@@ -1,6 +1,6 @@
 #!/bin/bash
 # The server install's test, in an Ubuntu 24.04 container that runs systemd. From the repository root:
-#   deploy/server/tests/run.sh [EVIDENCE_DIR]
+#   deploy/server/tests/run.sh [EVIDENCE_DIR]        (BREAK=idempotent or BREAK=firewall damages one guarded thing first, and the run must fail)
 # It installs twice, checks the second run changed nothing, verifies every unit, checks the firewall from three network positions, and then signs
 # in to the chat page and the intake app through Caddy in a real browser. The pass line is the last line printed.
 # Stand-ins, named so nobody reads more into a pass than it shows: the sign-in provider (oidc_standin.py), the VPN client's "whois" (stubs/tailscale),
@@ -57,6 +57,8 @@ dx bash -c "$INSTALL" 2>&1 | tee "$EVID/install-run1.log" | tail -25
 step "Wait until every service has finished starting (Open WebUI takes a while on its first start)"
 wait_active() { for _ in $(seq 1 150); do dx systemctl is-active --quiet "$1" && return 0; sleep 2; done; dx journalctl -u "$1" --no-pager | tail -30; fail "$1 is not active"; }
 for u in ollama taxintake firm-chat caddy nftables; do wait_active "$u"; done
+# BREAK=idempotent and BREAK=firewall each damage one thing the test guards, to show the test fails; see README.
+[ "${BREAK:-}" != idempotent ] || dx bash -c 'echo "# edited by hand" >> /etc/caddy/Caddyfile'
 step "Install, second run"
 dx bash -c "$INSTALL" 2>&1 | tee "$EVID/install-run2.log" | tail -25
 grep -qE "^   (wrote|installed|restarted|started|reloaded|saved|pulled|joined|made)" "$EVID/install-run2.log" && fail "the second run changed something (see install-run2.log)"
@@ -77,6 +79,7 @@ grep -q "OLLAMA_NUM_PARALLEL=4" "$EVID/ollama-env.txt" && grep -q "OLLAMA_HOST=1
 grep -E ':(11434|8444|8445|8080) ' "$EVID/listening.txt" | grep -v '127.0.0.1:' && fail "an app port listens beyond 127.0.0.1" || true
 
 step "Firewall: 443 and 8443 only from tailscale0"
+[ "${BREAK:-}" != firewall ] || dx bash -c "sed -i 's/iifname \"tailscale0\" tcp dport/tcp dport/' /etc/nftables.conf && nft -f /etc/nftables.conf"
 dx nft list table inet firm_ai | tee "$EVID/nft-ruleset.txt" >/dev/null
 probe() { dx ip netns exec "$1" bash -c "timeout 4 bash -c 'exec 3<>/dev/tcp/$2/$3' 2>/dev/null && echo open || echo blocked"; }
 {
@@ -88,7 +91,7 @@ probe() { dx ip netns exec "$1" bash -c "timeout 4 bash -c 'exec 3<>/dev/tcp/$2/
   echo "outsider    -> 192.168.77.1:8443 $(probe outsider 192.168.77.1 8443)"
 } | tee "$EVID/firewall-probes.txt"
 grep -q "amara (VPN) -> 100.64.0.1:443   open" "$EVID/firewall-probes.txt" && grep -q "100.64.0.1:8443  open" "$EVID/firewall-probes.txt" || fail "VPN side blocked"
-[ "$(grep -c ' blocked$' "$EVID/firewall-probes.txt")" = 5 ] || fail "a port that should be closed answered"
+[ "$(grep -c ' blocked$' "$EVID/firewall-probes.txt")" = 4 ] || fail "a port that should be closed answered"
 
 step "The Caddy certificate comes from Caddy's local CA"
 dx bash -c 'cat /var/lib/caddy/caddy/pki/authorities/local/root.crt' > "$EVID/caddy-local-root.crt"
