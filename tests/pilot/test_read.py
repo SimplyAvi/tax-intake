@@ -7,6 +7,7 @@ import json
 import os
 import pwd
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -108,6 +109,16 @@ def test_reads_that_start_together_while_the_readers_model_cache_is_cold_each_ge
         shutil.rmtree(cache, ignore_errors=True)
     wages = w2["truth"]["box1_wages"]
     assert [any(wages in line["text"] for line in r) for r in reads] == [True] * 4
+
+
+@needs_text_reader
+def test_two_processes_that_build_the_reader_build_the_same_file(tmp_path):
+    """Intent: TAI-36. Vision builds its model once per signed program, and the linker signs the helper with the file name it writes: built as
+    .build-<pid>, each test run's helper was a new program, about 27 s to build its model and about 4 s a read while two took turns."""
+    build = "import sys; from pathlib import Path; from taipilot import ocr; print(ocr.helper(Path(sys.argv[1])))"
+    exes = [Path(subprocess.run([sys.executable, "-c", build, str(tmp_path / home / "bin")], check=True, capture_output=True, text=True).stdout.strip())
+            for home in ("first", "second")]
+    assert exes[0] != exes[1] and exes[0].read_bytes() == exes[1].read_bytes()
 
 
 @needs_text_reader
