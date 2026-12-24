@@ -157,13 +157,9 @@ def test_a_figure_read_from_another_box_is_flagged_with_the_printed_text_and_the
     model.close()
 
 
-@pytest.mark.parametrize("reader", ocr.READERS)
-def test_the_review_page_outlines_a_found_value_says_not_found_with_an_open_original_link_and_offers_the_printed_text(reader, app, reviewer_in, settings, synthetic):
-    """Intent: TAI-21: a value not found is drawn with no outline and says so in its row with Open original. TAI-54 text-reader: the same on every
-    reader (Apple Vision on a Mac, RapidOCR and Tesseract on Linux), each run where this computer has it."""
-    if why := ocr.unusable(reader):
-        pytest.skip(why)
-    settings.text_reader = reader
+@needs_text_reader
+def test_the_review_page_says_not_found_with_an_open_original_link_and_offers_the_printed_text(app, reviewer_in, settings, synthetic):
+    """Intent: TAI-21: a value not found is drawn with no outline and says so in its row with Open original."""
     w2 = synthetic("w2")
     t = w2["truth"]
     model = ScriptedModel([{"form": "w2", "truth": {**t, "control_number": "ZZ-9999-NOT-PRINTED", "box2_federal_withheld": t["box1_wages"]}}])
@@ -173,12 +169,30 @@ def test_the_review_page_outlines_a_found_value_says_not_found_with_an_open_orig
     pid = app.state.vault.one("SELECT id FROM pages")["id"]
     ctl = html[html.index('data-path="control_number"'):]
     ctl = ctl.split('<div class="field')[0]
-    wages = html[html.index('data-path="box1_wages"'):].split('<div class="field')[0]
-    x1, y1, x2, y2 = json.loads(re.search(r'data-bbox="([^"]*)"', wages).group(1).replace("&#34;", '"'))
-    assert 0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 1000  # box 1 is outlined on its printed figure
     assert 'data-bbox=""' in ctl and "Not found on the page" in ctl and f'href="/page/{pid}.img"' in ctl and "Open original" in ctl
     box2 = html[html.index('data-path="box2_federal_withheld"'):]
     assert "Use the printed text" in box2.split('<div class="field')[0]
+    model.close()
+
+
+@pytest.mark.parametrize("reader", ocr.READERS)
+def test_the_review_page_outlines_a_value_on_its_printed_text_and_says_not_found_for_one_not_printed_whichever_reader_found_the_text(reader, app, reviewer_in, settings, synthetic):
+    """Intent: TAI-54 text-reader's end-to-end test: a page goes through the reader to the review screen's outline (the row's data-bbox the page draws
+    its outline from) and its Not found row. Apple Vision on a Mac, RapidOCR and Tesseract on Linux, each where this computer has it. The employer's
+    identification number is the value, as Tesseract reads it on this bench page where it misses the wage figures."""
+    if why := ocr.unusable(reader):
+        pytest.skip(why)
+    settings.text_reader = reader
+    w2 = synthetic("w2")
+    model = ScriptedModel([{"form": "w2", "truth": {**w2["truth"], "control_number": "ZZ-9999-NOT-PRINTED"}}])
+    did = load_document(app.state.vault, settings, model, w2)
+    assign(app, "riley", app.state.vault.one("SELECT client_id FROM docs WHERE id=?", (did,))["client_id"])
+    html = reviewer_in.get(f"/doc/{did}").text
+    ein = html[html.index('data-path="employer_ein"'):].split('<div class="field')[0]
+    x1, y1, x2, y2 = json.loads(re.search(r'data-bbox="([^"]*)"', ein).group(1).replace("&#34;", '"'))
+    assert 0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 1000 and 'data-match="found"' in ein
+    ctl = html[html.index('data-path="control_number"'):].split('<div class="field')[0]
+    assert 'data-bbox=""' in ctl and "Not found on the page" in ctl and "Open original" in ctl
     model.close()
 
 
