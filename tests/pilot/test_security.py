@@ -319,3 +319,17 @@ def test_the_settings_command_applies_the_same_watched_folder_rules(settings, tm
     assert "already holds 1 file(s)" in str(e.value)
     main(["--home", str(settings.home), "settings", "--watch-dir", str(full), "--confirm-existing-files"])
     assert config.load(settings.home).watch_dir == full.resolve()
+
+
+def test_the_text_reader_is_picked_on_the_settings_page_from_the_three_readers_and_an_unknown_one_is_refused(settings):
+    """Intent: TAI-54 text-reader: the reader that finds more values is the Linux default and the other stays selectable in settings."""
+    app = create_app(settings, filevault_check=lambda: True, start_worker=False, restart=lambda: None)
+    admin = local(app)
+    sign_in(admin, setup_firm(admin))
+    form = {"csrf": csrf_of(admin), "watch_dir": str(settings.home.parent / "drop"), "model": "qwen3.8:27b", "port": "8800"}
+    page = admin.get("/admin/settings").text
+    assert all(f'value="{v}"' in page for v in ("auto", "vision", "rapidocr", "tesseract"))
+    assert admin.post("/admin/settings", data={**form, "text_reader": "paddle"}).status_code == 400 and not settings.config_path.exists()
+    assert admin.post("/admin/settings", data={**form, "text_reader": "tesseract"}).status_code == 200
+    assert config.load(settings.home).text_reader == "tesseract"
+    app.state.vault.lock()
