@@ -40,8 +40,8 @@ check("GPU server requires IMDSv2", gpu["MetadataOptions"]["HttpTokens"] == "req
 check("GPU server has an instance profile", "gpu" in gpu.get("IamInstanceProfile", {}).get("Arn", ""))
 
 subnets = {s["SubnetId"]: s for s in aws("ec2", "describe-subnets")["Subnets"]}
-check("GPU server is in the private subnet", subnets[gpu["SubnetId"]]["Tags"][0]["Value"].endswith("-private")
-      or any(t["Value"].endswith("-private") for t in subnets[gpu["SubnetId"]]["Tags"]))
+check("GPU server is in the private subnet",
+      any(t["Value"].endswith("-private") for t in subnets[gpu["SubnetId"]].get("Tags", [])))
 
 # Disk: 250 GB gp3, encrypted, under the firm's key
 volume_id = next(m["Ebs"]["VolumeId"] for m in gpu["BlockDeviceMappings"])

@@ -1,5 +1,5 @@
 variable "lab_endpoint" {
-  description = "Address of aws-local-lab's LocalStack, such as http://127.0.0.1:4577. Null means real AWS."
+  description = "Address of a LocalStack 4.14.0 container, such as http://127.0.0.1:4577. Null means real AWS."
   type        = string
   default     = null
 }

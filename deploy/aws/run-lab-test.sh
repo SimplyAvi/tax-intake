@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# One command: start aws-local-lab's pinned LocalStack on its own port, apply this
+# One command: start a pinned LocalStack on its own port, apply this
 # stack to it, read the result back through the API, destroy, and clean up.
 # Real AWS is never called: the provider points at the container with made-up credentials.
 #
 #   deploy/aws/run-lab-test.sh
 #
-# Needs Docker and OpenTofu 1.13+ (TOFU=/path/to/tofu to choose one).
+# Needs Docker and OpenTofu 1.8 or newer (TOFU=/path/to/tofu to choose one).
 # LAB_BREAK=public-ip or LAB_BREAK=tcp-ingress first gives the GPU server a public
 # address or a TCP rule, to show the readback rejects it and cleanup still happens.
 set -euo pipefail
 
-IMAGE="localstack/localstack:4.14.0" # aws-local-lab's pin, the last image that needs no token
+IMAGE="localstack/localstack:4.14.0" # the last LocalStack image that needs no token
 here="$(cd "$(dirname "$0")" && pwd)"
 tofu="${TOFU:-tofu}"
 name="firm-aws-lab-$$"
@@ -43,7 +43,7 @@ trap cleanup EXIT
 command -v "$tofu" >/dev/null || { echo "OpenTofu not found (set TOFU=)" >&2; exit 2; }
 docker info >/dev/null 2>&1 || { echo "Docker is not running" >&2; exit 2; }
 
-# Its own port: the first free one from 4577, so a running aws-local-lab on 4566 is untouched.
+# Its own port: the first free one from 4577, so a LocalStack already on the usual 4566 is untouched.
 port="$(python3 - <<'PY'
 import socket
 for p in range(4577, 4677):
@@ -58,7 +58,7 @@ PY
 endpoint="http://127.0.0.1:$port"
 
 docker run -d --name "$name" -p "127.0.0.1:$port:4566" -e LOCALSTACK_AUTH_TOKEN= \
-  -e SERVICES=ec2,iam,kms,s3,scheduler,route53,ssm,sts "$IMAGE" >/dev/null
+  -e SERVICES=ec2,iam,kms,s3,scheduler,route53,sts "$IMAGE" >/dev/null
 for _ in $(seq 1 60); do
   curl -sf "$endpoint/_localstack/health" >/dev/null 2>&1 && break
   sleep 2
@@ -112,8 +112,10 @@ python3 "$here/tests/lab_readback.py" "$name" "$work/outputs.json"
   || { tail -30 "$work/destroy.log" >&2; exit 1; }
 rm "$work/applied"
 grep -E "^Destroy complete" "$work/destroy.log"
-# Everything the stack made is read back as gone; the default VPC, default groups
-# and AWS's own policies are not ours.
+# Read back as gone: instances, VPCs, groups, addresses, volumes, flow logs, buckets,
+# roles, schedules, zones and the key alias, plus an empty state list. Subnets and
+# instance profiles are covered by the state list; the key itself stays listed while
+# it waits out its deletion period. The default VPC and default groups are not ours.
 lab_aws() { docker exec "$name" awslocal "$@" --output text; }
 leftovers="$(
   lab_aws ec2 describe-instances --query 'Reservations[].Instances[?State.Name!=`terminated`][].InstanceId'

@@ -77,6 +77,13 @@ run "firm_stack_on_real_aws_settings" {
     error_message = "the log bucket is private and under the firm's key"
   }
   assert {
+    condition = (
+      length([for s in jsondecode(aws_iam_role_policy.gpu_certificates.policy).Statement : s if contains(s.Action, "route53:ChangeResourceRecordSets")]) == 1 &&
+      one([for s in jsondecode(aws_iam_role_policy.gpu_certificates.policy).Statement : s.Resource if contains(s.Action, "route53:ChangeResourceRecordSets")]) == aws_route53_zone.ai.arn
+    )
+    error_message = "the GPU server may change DNS records only in the firm's own zone"
+  }
+  assert {
     condition     = aws_flow_log.vpc.traffic_type == "ALL"
     error_message = "VPC flow logs record all traffic"
   }

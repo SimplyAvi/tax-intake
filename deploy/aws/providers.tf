@@ -22,6 +22,5 @@ provider "aws" {
     scheduler  = var.lab_endpoint
     budgets    = var.lab_endpoint
     route53    = var.lab_endpoint
-    ssm        = var.lab_endpoint
   }
 }
