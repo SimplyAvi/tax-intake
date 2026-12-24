@@ -3,7 +3,7 @@
 {% block main %}
 <section class="card gate-card"><h1>Unlock the client database</h1>
 {% if server %}{% if vpn_login %}<div class="whoami"><span class="av">{{ vpn_login[:2]|upper }}</span><div><strong>You are connected as {{ vpn_login }}</strong><small>The firm's VPN named you as a server administrator. Staff cannot open this page.</small></div></div>{% endif %}
-<div class="checkrow {{ 'ok' if disk_ok is not defined or disk_ok else 'bad' }}"><b>{{ '&#10003;' if disk_ok is not defined or disk_ok else '&#10007;' }}</b><div>{{ disk_label }}<small>Checked just now. Unlock is refused if this fails.</small></div></div>
+<div class="checkrow {{ 'ok' if disk_ok is not defined or disk_ok else 'bad' }}"><b>{{ '✓' if disk_ok is not defined or disk_ok else '✗' }}</b><div>{{ disk_label }}<small>Checked just now. Unlock is refused if this fails.</small></div></div>
 <p class="muted">Type the database passphrase. It is held in the server's memory only while the app runs, and it is never saved.</p>
 {% else %}<p class="muted">Type the database passphrase. It is held in this computer's memory only while the app runs, and it is never saved. The office manager or the person who set the app up has it.</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}

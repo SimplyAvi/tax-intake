@@ -7,7 +7,7 @@
 </head><body class="{% block bodyclass %}{% endblock %}">
 {% set role = user.role if user else "" %}
 <div class="shell">
-<aside class="side"><a class="brand" href="/">Tax Intake<small>Reads client tax forms on this Mac</small></a>
+<aside class="side"><a class="brand" href="/">Tax Intake<small>Reads client tax forms on {{ where }}</small></a>
 {% if user %}<nav aria-label="Pages">
 {% if role in ("preparer", "reviewer") %}<a href="/" class="{{ 'cur' if nav == 'clients' else '' }}"><i>&#9707;</i>Clients</a><a href="/handoff" class="{{ 'cur' if nav == 'handoff' else '' }}"><i>&#8677;</i>Hand off</a>{% endif %}
 {% if role == "admin" %}<a href="/admin" class="{{ 'cur' if nav == 'people' else '' }}"><i>&#9711;</i>People</a>{% endif %}

@@ -156,6 +156,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
     app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
     app.add_middleware(Guard, settings=settings, whois=whois)
     server = settings.network_mode == "server"
+    where = "the firm's private server" if server else "this Mac"
     disk_check = filevault_check or ((lambda: disk.disk_result(settings)) if server else filevault_on)
     app.state.vault, app.state.sessions, app.state.worker, app.state.settings = v, sessions, worker, settings
     activity = {"t": time.monotonic()}
@@ -192,7 +193,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
         reading = None
         if now:
             reading = {"client": now["client"] if now["mine"] else None, "pages": now["pages"]}
-        return {"name": settings.model, "reading": reading, "waiting": waiting}
+        return {"name": settings.model, "reading": reading, "waiting": waiting, "where": where}
 
     def disk_state() -> tuple[bool, str]:
         """Whether client data may be created or opened, and the sentence that says why not. Mac mode keeps FileVault's own sentences."""
@@ -203,6 +204,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
 
     def page(request, name, status=200, **ctx):
         ctx["server"] = server
+        ctx["where"] = where
         ctx["vpn_login"] = getattr(request.state, "vpn_login", None)
         ctx["admins"] = settings.admin_logins
         ctx["disk_label"] = disk.what_is_checked(settings)
