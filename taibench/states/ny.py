@@ -18,7 +18,8 @@ NYC_BOROUGHS = [("New York", "NY", "10001"), ("Brooklyn", "NY", "11201"), ("Asto
 OTHER = [("Yonkers", "NY", "10701"), ("Albany", "NY", "12203"), ("Buffalo", "NY", "14202"), ("Rochester", "NY", "14604"), ("Syracuse", "NY", "13202")]
 CITIES = NYC_BOROUGHS * 3 + OTHER  # about two thirds of the fake residents live in the five boroughs
 NYC_CITY_NAMES = {c[0] for c in NYC_BOROUGHS}
-URLS = {"it2": "https://www.tax.ny.gov/pdf/current_forms/it/it2_fill_in.pdf", "it1099r": "https://www.tax.ny.gov/pdf/current_forms/it/it1099r_fill_in.pdf",
+# Year paths, not current_forms/: the department points current_forms/ at each new year's form and has republished it there.
+URLS = {"it2": "https://www.tax.ny.gov/pdf/2026/inc/it2_2026_fill_in.pdf", "it1099r": "https://www.tax.ny.gov/pdf/current_forms/it/it1099r_fill_in.pdf",
         "it201": "https://www.tax.ny.gov/pdf/2025/inc/it201_2025_fill_in.pdf"}  # the 2026 IT-201 is not published yet
 
 
@@ -340,32 +341,35 @@ def _leaves(item_fields, arr, top=()):
     return gen
 
 
+# Widgets of W-2 Record 1 on the 2026 IT-2. The 2026 form splits box 8 into 8a (allocated tips) and 8b (Treasury tipped occupation
+# codes, Box_8b_1 and Box_8b_2); the item has no 8b key, so that box stays empty, as does Box_c3_county (Country).
+IT2_WIDGETS = {"employee_ssn": "Box_a", "employer_ein": "Box_b", "employer_name": "Box_c1", "employer_street": "Box_c2", "employer_city": "Box_c3_city",
+               "employer_state": "Box_c3_state", "employer_zip": "Box_c3_zip", "box1_wages": "Box_1", "box8_allocated_tips": "Box_8a",
+               "box10_dependent_care": "Box_10", "box11_nonqualified_plans": "Box_11", "box16a_nys_wages": "Box_16a", "box17a_nys_tax": "Box_17a",
+               "box15b_other_state": "Box_15b", "box16b_other_state_wages": "Box_16b", "box17b_other_state_tax": "Box_17b",
+               **{f"box12{s}_amount": f"Box_12{s}" for s in "abcd"}, **{f"box12{s}_code": f"12{s}_code" for s in "abcd"},
+               **{f"box14{s}_amount": f"Box_14{s}" for s in "abcd"}, **{f"box14{s}_description": f"14{s}_description" for s in "abcd"},
+               **{f"box18{s}_local_wages": f"Box_18{s}" for s in "ab"}, **{f"box19{s}_local_tax": f"Box_19{s}" for s in "ab"},
+               **{f"box20{s}_locality": f"Box_20{s}" for s in "ab"}}
+IT2_CHECKS = {"box13_statutory_employee": "Box_13a", "box13_retirement_plan": "Box_13b", "box13_third_party_sick_pay": "Box_13c"}
+
+
+def _it2_widget(name: str, i: int) -> str:
+    """W-2 Record 2 prefixes its widgets with "2_", except its box 13 check boxes, which the form names "2 Box_13a" with a space."""
+    if i == 0:
+        return name
+    return f"2 {name}" if name in IT2_CHECKS.values() else f"2_{name}"
+
+
 def _it2_values(t, meta, layout):
     d, checks = {}, set()
     for i, it in enumerate(t["w2s"]):
         for key, v in it.items():
-            f = next(f for f in IT2_ITEM if f.key == key)
-            if f.kind == BOOL:
+            if key in IT2_CHECKS:
                 if v:
-                    checks.add({"box13_statutory_employee": f"LN13_0_CBX.{i}", "box13_retirement_plan": f"LN13_1_CBX.{i}", "box13_third_party_sick_pay": f"LN13_2_CBX.{i}"}[key])
-                continue
-            if v in (None, ""):
-                continue
-            name = {"employee_ssn": "TP_SSN", "employer_ein": "EMP_SSN", "employer_name": "EMP_NAME", "employer_street": "EMP_ADDRESS", "employer_city": "EMP_CITY",
-                    "employer_state": "EMP_STATE", "employer_zip": "EMP_ZIP", "box1_wages": "LN1_AMT", "box8_allocated_tips": "LN8_AMT", "box10_dependent_care": "LN10_AMT",
-                    "box11_nonqualified_plans": "LN11_AMT", "box16a_nys_wages": "LN16a_AMT", "box17a_nys_tax": "LN17a_AMT", "box15b_other_state": "LN15b_STATE",
-                    "box16b_other_state_wages": "LN16b_AMT", "box17b_other_state_tax": "LN17b_AMT"}.get(key)
-            if name is None:
-                mm = re.fullmatch(r"box12([a-d])_(code|amount)", key)
-                if mm:
-                    name = f"LN12{mm[1]}_{'CODE' if mm[2] == 'code' else 'AMT'}"
-                mm = re.fullmatch(r"box14([a-d])_(amount|description)", key)
-                if mm:
-                    name = f"LN14{mm[1]}_{'AMTNEG' if mm[2] == 'amount' else 'DESC'}"
-                mm = re.fullmatch(r"box(18|19|20)([ab])_(local_wages|local_tax|locality)", key)
-                if mm:
-                    name = f"LN{mm[1]}{mm[2]}_{'DESC' if mm[1] == '20' else 'AMT'}"
-            d[f"{name}.{i}"] = v
+                    checks.add(_it2_widget(IT2_CHECKS[key], i))
+            elif v not in (None, ""):
+                d[_it2_widget(IT2_WIDGETS[key], i)] = v
     return d, checks
 
 

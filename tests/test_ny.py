@@ -129,8 +129,8 @@ def test_filled_new_york_pdf_carries_the_ground_truth_in_its_boxes(part):
         assert filled["Line61"] == d["truth"]["line61_total_ny_taxes"]
     elif part == "it2":
         first = d["truth"]["w2s"][0]
-        assert filled["LN1_AMT.0"] == first["box1_wages"] and filled["LN16a_AMT.0"] == first["box16a_nys_wages"]
-        assert filled["TP_SSN.0"] == first["employee_ssn"].replace("-", ""), "nine digits fit the box; dashes would be cut off"
+        assert filled["Box_1"] == first["box1_wages"] and filled["Box_16a"] == first["box16a_nys_wages"]
+        assert filled["Box_a"] == first["employee_ssn"].replace("-", ""), "nine digits fit the box; dashes would be cut off"
     else:
         first = d["truth"]["records"][0]
         assert filled["LN1_AMT.0"] == first["box1_gross_distribution"] and filled["LN14_AMT.0"] == first["box14_state_tax"]
