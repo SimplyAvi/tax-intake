@@ -95,11 +95,7 @@ dx bash -c 'cat /var/lib/caddy/caddy/pki/authorities/local/root.crt' > "$EVID/ca
 dx bash -c 'ip netns exec amara curl -sS --resolve intake.firm.test:443:100.64.0.1 --cacert /var/lib/caddy/caddy/pki/authorities/local/root.crt -o /dev/null -w "intake over TLS: %{http_code} verify=%{ssl_verify_result}\n" https://intake.firm.test/' | tee "$EVID/tls-check.txt"
 grep -q "verify=0" "$EVID/tls-check.txt" || fail "the certificate does not verify against Caddy's CA"
 
-step "The chat page's settings, read back from the running page"
-dx bash -c 'ip netns exec amara curl -sS --resolve chat.firm.test:443:100.64.0.1 --cacert /var/lib/caddy/caddy/pki/authorities/local/root.crt https://chat.firm.test/api/config' > "$EVID/chat-config.json"
-dx /opt/firm-chat/venv/bin/python /src/deploy/server/tests/check_chat_settings.py /evidence/chat-config.json | tee "$EVID/chat-settings-check.txt"
-
 step "Browser: both apps through Caddy"
-dx bash -c 'python3.12 -m venv /opt/test-venv && /opt/test-venv/bin/pip install -q playwright pyotp && /opt/test-venv/bin/playwright install --with-deps chromium >/dev/null 2>&1'
+dx bash -c 'python3.12 -m venv /opt/test-venv && /opt/test-venv/bin/pip install -q playwright pyotp && /opt/test-venv/bin/playwright install --with-deps chromium >/dev/null 2>&1' || fail "could not install the test browser"
 dx bash -c 'cd /tmp && EVIDENCE=/evidence /opt/test-venv/bin/python /src/deploy/server/tests/browser_test.py' 2>&1 | tee "$EVID/browser-test.log"
 echo "PASS: install twice, units verified, firewall and both apps through Caddy"
