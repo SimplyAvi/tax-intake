@@ -215,7 +215,7 @@ def store_fields(vault: Vault, doc_id: int, form_type: str, a: dict, b: dict, pl
 
 
 def place_values(s: Settings, form_type: str, vault: Vault, page_ids: list[int], a: dict, b: dict) -> dict[str, anchor.Placement]:
-    """Find each value read on its page by its printed text, reading every page with the Mac's own text reader. Best effort: review works without."""
+    """Find each value read on its page by its printed text, reading every page with the text reader the settings name. Best effort: review works without."""
     la = {p: (kind, v) for p, _, kind, v in leaves(form_type, a)}
     lb = {p: v for p, _, _, v in leaves(form_type, b)}
     items = []
@@ -227,7 +227,7 @@ def place_values(s: Settings, form_type: str, vault: Vault, page_ids: list[int],
         pages = []
         for pid in page_ids:
             p = vault.one("SELECT mime, image FROM pages WHERE id=?", (pid,))
-            pages.append(ocr.read_lines(s.home / "bin", p["image"], ".jpg" if p["mime"] == "image/jpeg" else ".png"))
+            pages.append(ocr.read_lines(s.home / "bin", p["image"], ".jpg" if p["mime"] == "image/jpeg" else ".png", s.text_reader))
         return anchor.place(form_type, items, pages)
     except (ocr.OcrUnavailable, ValueError):
         return {}  # outlines are a convenience; reading and review must not fail without them

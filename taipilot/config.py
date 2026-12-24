@@ -131,6 +131,7 @@ class Settings:
     key_idle_minutes: float = 60
     scales: tuple = (2000, 1400)
     locate: bool = True
+    text_reader: str = "auto"  # auto, vision, rapidocr or tesseract; see ocr.reader_for
     require_filevault: bool = True  # the disk check is required; its kind is disk_check
     network_mode: str = "office"
     server_names: list = field(default_factory=list)
@@ -161,6 +162,8 @@ class Settings:
     def validate(self) -> "Settings":
         check_loopback_url(self.ollama_host)
         self.office_address = check_office_address(self.office_address)
+        if self.text_reader not in ("auto", "vision", "rapidocr", "tesseract"):
+            raise ConfigError(f"the text reader is auto, vision, rapidocr or tesseract, not {self.text_reader!r}")
         if self.network_mode not in NETWORK_MODES:
             raise ConfigError(f"the network mode is one of {', '.join(NETWORK_MODES)}")
         if self.disk_check not in DISK_CHECKS:
