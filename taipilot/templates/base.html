@@ -7,7 +7,7 @@
 </head><body class="{% block bodyclass %}{% endblock %}">
 {% set role = user.role if user else "" %}
 <div class="shell">
-<aside class="side"><a class="brand" href="/">Tax Intake<small>Reads client tax forms on this Mac</small></a>
+<aside class="side"><a class="brand" href="/">Tax Intake<small>Reads client tax forms on {{ where }}</small></a>
 {% if user %}<nav aria-label="Pages">
 {% if role in ("preparer", "reviewer") %}<a href="/" class="{{ 'cur' if nav == 'clients' else '' }}"><i>&#9707;</i>Clients</a><a href="/handoff" class="{{ 'cur' if nav == 'handoff' else '' }}"><i>&#8677;</i>Hand off</a>{% endif %}
 {% if role == "admin" %}<a href="/admin" class="{{ 'cur' if nav == 'people' else '' }}"><i>&#9711;</i>People</a>{% endif %}
@@ -17,7 +17,7 @@
 {% elif role == "admin" %}<ol class="tracker" aria-label="Where this fits in the work"><li class="{{ 'cur' if step == 1 else '' }}"><b>1</b> Add the person</li><li class="{{ 'cur' if step == 2 else '' }}"><b>2</b> Choose their clients</li><li class="{{ 'cur' if step == 3 else '' }}"><b>3</b> The auditor reviews the log</li></ol>{% endif %}
 <div class="me"><div><span class="who">{{ user.username }}</span><span class="rolepill {{ user.role }}">{{ {"admin": "office administrator"}.get(user.role, user.role) }}</span></div>
 <form method="post" action="/logout" class="inline"><button class="link">Sign out</button></form>
-<form method="post" action="/lock" class="inline"><input type="hidden" name="csrf" value="{{ user.csrf }}"><button class="lockbtn">Lock</button></form></div>{% endif %}
+{% if not server or user.role == "admin" %}<form method="post" action="/lock" class="inline"><input type="hidden" name="csrf" value="{{ user.csrf }}"><button class="lockbtn">Lock</button></form>{% endif %}</div>{% endif %}
 </aside>
 <main>{% block main %}{% endblock %}</main></div>
 {% block scripts %}{% endblock %}

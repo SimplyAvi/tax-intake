@@ -1,8 +1,14 @@
 {% extends "auth_base.html" %}{% block title %}Unlock{% endblock %}
 {% block steps %}<li class="cur">Unlock the database</li><li>Sign in</li><li>Your clients</li>{% endblock %}
+{% block sidebody %}{% if server %}<h2>Staff are waiting for you to open the database</h2>
+<ol class="gate-how"><li><strong>Type</strong> the database passphrase.</li><li><strong>Staff</strong> see the notice disappear and sign in.</li><li><strong>The key</strong> stays in the server's memory only, never on disk.</li></ol>
+<p class="gate-fine">After a restart, a settings save or {{ idle }} idle minutes, the database locks again and this page is where it opens.</p>{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block main %}
 <section class="card gate-card"><h1>Unlock the client database</h1>
-<p class="muted">Type the database passphrase. It is held in this computer's memory only while the app runs, and it is never saved. The office manager or the person who set the app up has it.</p>
+{% if server %}{% if vpn_login %}<div class="whoami"><span class="av">{{ vpn_login[:2]|upper }}</span><div><strong>You are connected as {{ vpn_login }}</strong><small>The firm's VPN named you as a server administrator. Staff cannot open this page.</small></div></div>{% endif %}
+<div class="checkrow {{ 'ok' if disk_ok is not defined or disk_ok else 'bad' }}"><b>{{ '✓' if disk_ok is not defined or disk_ok else '✗' }}</b><div>{{ disk_label }}<small>{{ disk_detail or 'Checked just now.' }} Unlock is refused if this fails.</small></div></div>
+<p class="muted">Type the database passphrase. It is held in the server's memory only while the app runs, and it is never saved.</p>
+{% else %}<p class="muted">Type the database passphrase. It is held in this computer's memory only while the app runs, and it is never saved. The office manager or the person who set the app up has it.</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <form method="post" action="/unlock"><label>Database passphrase<span class="pw"><input type="password" name="passphrase" required autofocus><button type="button" class="link" data-show="passphrase">Show</button></span></label><button class="primary wide">Unlock</button></form></section>
 {% endblock %}

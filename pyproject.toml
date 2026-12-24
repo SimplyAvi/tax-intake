@@ -7,6 +7,8 @@ dependencies = ["pypdf", "pypdfium2", "pillow", "numpy", "jsonschema"]
 
 [project.optional-dependencies]
 test = ["pytest", "playwright", "httpx"]
+# Only the aws-ebs disk check of server mode asks AWS; the Mac edition never imports it.
+server = ["boto3"]
 # What the intake app runs on; tools/build_dist.py copies this list into dist/pilot/pyproject.toml.
 pilot = ["fastapi", "uvicorn", "jinja2", "python-multipart", "pyotp", "argon2-cffi", "segno", "pillow", "pillow-heif", "pypdfium2", "reportlab", "sqlcipher3-wheels"]
 

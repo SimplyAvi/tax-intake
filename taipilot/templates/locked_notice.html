@@ -1,0 +1,15 @@
+{% extends "auth_base.html" %}{% block title %}{{ "Not set up yet" if not exists else "Locked" }}{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block steps %}<li class="cur">Waiting for the database to open</li><li>Sign in</li><li>Your clients</li>{% endblock %}
+{% block main %}
+<section class="card gate-card"><div class="notice" role="status">
+{% if exists %}<h1>The client database is locked</h1>
+<p>Nothing is wrong. After every restart, an administrator opens the database with its passphrase, and then you can sign in.</p>
+{% else %}<h1>The client database is not set up yet</h1>
+<p>An administrator creates it once, and then you can sign in.</p>{% endif %}</div>
+<h2>Ask one of these people{% if exists %} to unlock it{% endif %}</h2>
+<ul class="admins">{% for a in admins %}<li><span class="av">{{ a[:2]|upper }}</span><strong>{{ a }}</strong></li>{% endfor %}</ul>
+<p class="muted">This page checks every 10 seconds and moves to sign-in by itself when the database opens. You do not need to reload it.</p>
+<p><a class="button" href="/">Check now</a></p></section>
+<details class="gate-help"><summary>Why can't I unlock it myself?</summary><p>Only administrators, from the administrators' address, can type the passphrase. This keeps it from being asked for on every staff screen.</p></details>
+{% endblock %}

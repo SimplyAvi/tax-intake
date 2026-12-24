@@ -155,11 +155,15 @@ def test_changes_need_the_per_session_token_and_pages_forbid_framing_and_outside
 
 
 def test_the_app_has_no_outbound_call_other_than_the_model_server():
+    """Server mode's aws-ebs disk check is the one added exception (the captain's server-mode goal): disk.py reads the server's own metadata service
+    through one helper and asks EC2 through boto3, which no other file imports."""
     import re
     from pathlib import Path
-    src = "\n".join(p.read_text() for p in Path(config.__file__).parent.glob("*.py"))
-    assert not re.search(r"\brequests\b|\bhttpx\b|smtplib|socket\.create_connection|sentry|posthog|telemetry\(|analytics", src)
+    files = {p.name: p.read_text() for p in Path(config.__file__).parent.glob("*.py")}
+    src = "\n".join(t for n, t in files.items() if n != "disk.py")
+    assert not re.search(r"\brequests\b|\bhttpx\b|smtplib|socket\.create_connection|sentry|posthog|telemetry\(|analytics|boto3", src)
     assert len(re.findall(r"urllib\.request\.urlopen", src)) == 2  # the model chat call and the model-server health check, both loopback-only
+    assert len(re.findall(r"urllib\.request\.urlopen", files["disk.py"])) == 1 and 'IMDS = "http://169.254.169.254"' in files["disk.py"]
 
 
 def test_a_file_the_lock_interrupted_mid_read_is_queued_again_when_the_database_is_unlocked(signed_in):

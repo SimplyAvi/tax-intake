@@ -4,6 +4,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import os
+import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
@@ -43,6 +44,49 @@ def check_office_address(addr: str | None) -> str | None:
     if not ip.is_private or ip.is_loopback or ip.is_unspecified:
         raise ConfigError(f"{addr} is not a private office address (10.x, 172.16-31.x, 192.168.x)")
     return str(ip)
+
+
+NETWORK_MODES = ("office", "server")
+DISK_CHECKS = ("filevault", "aws-ebs", "luks")
+# Headscale hands out these ranges; a client outside them is not on the firm's VPN.
+VPN_RANGES = (ipaddress.ip_network("100.64.0.0/10"), ipaddress.ip_network("fd7a:115c:a1e0::/48"))
+HOST_NAME = re.compile(r"(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*")
+LOGIN_NAME = re.compile(r"[^\s@,;]+(@[^\s@,;]+)?")
+
+
+def in_vpn(addr: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(addr)
+    except ValueError:
+        return False
+    ip = getattr(ip, "ipv4_mapped", None) or ip
+    return any(ip in net for net in VPN_RANGES)
+
+
+def check_names(names: list[str] | None) -> list[str]:
+    out = []
+    for n in names or []:
+        n = n.strip().lower().rstrip(".")
+        if n and not HOST_NAME.fullmatch(n):
+            raise ConfigError(f"{n!r} is not a server name such as intake.firm.example")
+        if n and n not in out:
+            out.append(n)
+    return out
+
+
+def check_logins(logins: list[str] | None) -> list[str]:
+    out = []
+    for n in logins or []:
+        n = n.strip().lower()
+        if n and not LOGIN_NAME.fullmatch(n):
+            raise ConfigError(f"{n!r} is not a VPN login such as amara@firm.example")
+        if n and n not in out:
+            out.append(n)
+    return out
+
+
+def split_lines(text: str) -> list[str]:
+    return [p for p in re.split(r"[\s,;]+", text or "") if p]
 
 
 class FolderHasFiles(ConfigError):
@@ -87,7 +131,14 @@ class Settings:
     key_idle_minutes: float = 60
     scales: tuple = (2000, 1400)
     locate: bool = True
-    require_filevault: bool = True
+    require_filevault: bool = True  # the disk check is required; its kind is disk_check
+    network_mode: str = "office"
+    server_names: list = field(default_factory=list)
+    admin_logins: list = field(default_factory=list)
+    staff_port: int = 8444
+    admin_port: int = 8445
+    disk_check: str = "filevault"
+    kms_key_arn: str | None = None
     classify_side: int = 1024
     extras: dict = field(default_factory=dict)
 
@@ -110,6 +161,26 @@ class Settings:
     def validate(self) -> "Settings":
         check_loopback_url(self.ollama_host)
         self.office_address = check_office_address(self.office_address)
+        if self.network_mode not in NETWORK_MODES:
+            raise ConfigError(f"the network mode is one of {', '.join(NETWORK_MODES)}")
+        if self.disk_check not in DISK_CHECKS:
+            raise ConfigError(f"the disk check is one of {', '.join(DISK_CHECKS)}")
+        if self.network_mode == "server":
+            self.server_names = check_names(self.server_names)
+            self.admin_logins = check_logins(self.admin_logins)
+            if not self.server_names:
+                raise ConfigError("server mode needs at least one server name, the name staff type in the browser")
+            if not self.admin_logins:
+                raise ConfigError("server mode needs at least one administrator VPN login")
+            if self.office_address:
+                raise ConfigError("server mode is reached over the VPN; it has no office address")
+            for p in (self.staff_port, self.admin_port):
+                if not isinstance(p, int) or not 1024 <= p <= 65535:
+                    raise ConfigError("the staff and admin ports are numbers from 1024 to 65535")
+            if self.staff_port == self.admin_port:
+                raise ConfigError("the staff port and the admin port must differ")
+            if self.disk_check == "aws-ebs" and not self.kms_key_arn:
+                raise ConfigError("the aws-ebs disk check needs the firm's KMS key")
         if len(self.scales) != 2 or self.scales[0] == self.scales[1]:
             raise ConfigError("reads need two different image scales")
         return self

@@ -1,7 +1,7 @@
 {% macro head(title, purpose, next=None) %}<header class="pagehead"><h1>{{ title }}</h1><p class="purpose">{{ purpose }}</p>{% if next %}<p class="nextstep"><strong>Next:</strong> {{ next }}</p>{% endif %}</header>{% endmacro %}
 
 {% macro modelstrip(s) %}<section class="modelstrip" aria-label="Local model"><span class="dot{{ ' busy' if s.reading else '' }}" aria-hidden="true"></span>
-<p><strong>Local model {{ "reading" if s.reading else "ready" }}</strong> · <code>{{ s.name }}</code> runs on this Mac and fills each form into the encrypted database. <strong>Nothing is uploaded.</strong></p>
+<p><strong>Local model {{ "reading" if s.reading else "ready" }}</strong> · <code>{{ s.name }}</code> runs on {{ s.where }} and fills each form into the encrypted database. <strong>Nothing is uploaded.</strong></p>
 <p class="now">{% if s.reading %}Reading now: {{ s.reading.client or "a client you are not assigned" }}, {{ s.reading.pages }} page{{ "" if s.reading.pages == 1 else "s" }}{% if s.waiting > 1 %} · {{ s.waiting - 1 }} more waiting{% endif %}{% else %}No page is being read{% if s.waiting %} · {{ s.waiting }} waiting{% endif %}{% endif %}</p></section>{% endmacro %}
 
 {% macro link(path, f, over) %}{{ path }}?{{ dict(f, **over) | dictsort | selectattr(1) | list | urlencode }}{% endmacro %}

@@ -22,5 +22,5 @@
 <label>Role<select name="role">{% for r in roles.ROLES %}<option value="{{ r }}" {{ "selected" if r == "preparer" else "" }}>{{ roles.LABELS[r] }}</option>{% endfor %}</select></label>
 <input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary">Add person</button></form>
 <p class="muted">Next they scan a QR code with an authenticator app. Then choose their clients with the link in the table.</p></section>
-<p><a href="/admin/settings">Settings: office address, watched folder, model, port</a> (open from this Mac) &middot; <a href="/audit">Audit log</a></p>
+<p>{% if server %}<a href="https://{{ request.url.hostname }}:8443/admin/settings">Settings: server names, administrators, disk check, watched folder, model</a> (open on the administrators' address){% else %}<a href="/admin/settings">Settings: office address, watched folder, model, port</a> (open from this Mac){% endif %} &middot; <a href="/audit">Audit log</a></p>
 {% endblock %}{% block scripts %}<script src="/static/list.js"></script>{% endblock %}
