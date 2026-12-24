@@ -16,7 +16,7 @@ packages = ["taibench", "taibench.states", "taxsim", "taipilot"]
 [tool.setuptools.package-data]
 taibench = ["blanks.json"]
 taxsim = ["blanks.json"]
-taipilot = ["templates/*", "static/*", "profiles.json", "schemas/*"]
+taipilot = ["templates/*", "static/*", "profiles.json", "schemas/*", "ocr.swift"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

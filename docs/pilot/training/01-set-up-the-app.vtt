@@ -1,0 +1,41 @@
+WEBVTT
+
+1
+00:00:00.401 --> 00:00:02.851
+Lesson 1. Set up the app.
+
+2
+00:00:03.696 --> 00:00:20.871
+Welcome to Tax Intake. It reads your clients' W-2s and 1099s on this Mac, checks them, and lets your staff confirm every value before it goes into your tax software. Nothing about a client leaves this computer. Everyone in these videos is made up.
+
+3
+00:00:21.586 --> 00:00:33.686
+The first time, you create the encrypted client database. Choose a database passphrase. It is typed each time the app starts and never saved, so write it down and keep it in the firm's safe.
+
+4
+00:00:34.392 --> 00:00:47.867
+Next, the office administrator's account. The administrator adds the staff and chooses which clients each person may open, but cannot open client documents. Choose a user name and a long password.
+
+5
+00:00:48.585 --> 00:00:57.610
+Press Create database. The app shows a QR code to scan with an authenticator app on the administrator's phone. It is shown once.
+
+6
+00:00:58.313 --> 00:01:01.038
+Once it is scanned, press Continue.
+
+7
+00:01:01.750 --> 00:01:11.125
+To sign in, type the user name, the password, and the six-digit code from the phone. The code changes every thirty seconds and works once.
+
+8
+00:01:11.839 --> 00:01:22.439
+Press Sign in. The administrator starts on the People page. The bar on the left lists the pages your role can open, and the steps under it show where this page fits.
+
+9
+00:01:23.151 --> 00:01:35.151
+Each person has one role. A preparer works on the clients given to them. A reviewer does the same, and is the only one who approves a form. An auditor reads the audit log.
+
+10
+00:01:35.862 --> 00:01:47.912
+As administrator you never see a client's documents. The audit log records every account and every client you give someone, and the auditor checks it. Next lesson: adding your staff.

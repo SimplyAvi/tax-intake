@@ -98,16 +98,18 @@ The simulation stops at routing: it lists the forms, copies, sums, shares or cap
 
 ## The intake app
 
-`taipilot/` is a FastAPI page on localhost with an encrypted SQLite database (SQLCipher) and Ollama on 127.0.0.1. It reuses the bench's form schemas (`schemas/`) and prompt wording. Install and use are in `pilot/INSTALL.md`; `python tools/build_dist.py` copies the app, the schemas, a dependency lock, `install.sh` and `INSTALL.md` into `dist/pilot`, which is what goes to the firm's Mac.
+`taipilot/` is a FastAPI page on localhost with an encrypted SQLite database (SQLCipher) and Ollama on 127.0.0.1. It reuses the bench's form schemas (`schemas/`) and prompt wording. Install and use are in `pilot/INSTALL.md`; `python tools/build_dist.py` copies the app, the schemas, a dependency lock, `install.sh` and `INSTALL.md` into `dist/pilot`, which is what goes to the firm's Mac. `dist/` is built, never committed, so the app source exists once; the lock is `pilot/uv.lock`.
 
-Pipeline (`taipilot/pipeline.py`): intake by drop or watched folder (`imaging.py`, `worker.py`) splits PDF, JPG, PNG and HEIC into pages; each page is classified; each document is read twice at two image sizes (`scales`, default 2,000 and 1,400 pixels on the long side) and fields where the reads differ are flagged; the model is also asked for each value's box so the review screen can outline it; `checks.py` runs the plain-code rules; `review.py` holds confirm, correct and approve, each written to a hash-chained audit log; `handoff.py` writes the entry sheet (PDF and CSV) in the screen order of a tax software (`profiles.json`); `report.py` writes the weekly counts.
+Pipeline (`taipilot/pipeline.py`): intake by drop or watched folder (`imaging.py`, `worker.py`) splits PDF, JPG, PNG and HEIC into pages; each page is classified; each document is read twice at two image sizes (`scales`, default 2,000 and 1,400 pixels on the long side) and fields where the reads differ are flagged; the Mac's on-device text reader (Apple Vision, `ocr.py` and `ocr.swift`, compiled once with `swiftc`) reads every page and `anchor.py` places each value on its printed text, so the review screen outlines it and keeps its page, box and match (found, printed text differs, not found); `checks.py` runs the plain-code rules; `review.py` holds confirm, correct and approve, each written to a hash-chained audit log; a preparer who sees the wrong form type picks the right one on the review screen and the page is read again as that form (`pipeline.change_type`); `handoff.py` writes the entry sheet (PDF and CSV) in the screen order of a tax software (`profiles.json`); `report.py` writes the weekly counts.
+
+Roles (`taipilot/roles.py`): each account has one role. **Office administrator**: accounts, roles, client assignment and settings, and no client content (no documents, fields, page images or entry sheets). **Preparer**: reads, corrects and hands off the documents of assigned clients. **Reviewer**: the same, and the only role that approves or reopens a document. **Auditor**: reads the audit log (typed values withheld) and nothing else. A client that is not assigned to the signed-in person answers exactly like a client that does not exist (uploading under the name of someone else's client is refused with a message that the name exists), and every refusal is audited, as is every read of a document's fields, a page image or an entry sheet and every export. The office always keeps one active administrator. `tests/pilot/test_roles.py` and `test_roles_browser.py` walk one journey per role.
 
 Development:
 
 ```
 uv venv --python 3.12 && uv pip install -e '.[test,pilot]'   # or: python3.12 -m venv .venv && .venv/bin/pip install -e '.[test,pilot]'
 .venv/bin/python -m pytest tests/pilot          # the app's tests (browser tests need Google Chrome)
-.venv/bin/python tools/build_dist.py            # rebuild dist/pilot after changing the app; the dist test fails when it is stale
+.venv/bin/python tools/build_dist.py            # build dist/pilot from the current source (the folder is not committed; `--relock` re-resolves the lock inside the built folder, which needs the network; copy that `uv.lock` to `pilot/` to keep it)
 .venv/bin/python tools/live_check.py --data data --doc-id 0005-w2_2026 --out /tmp/live   # one document through the real model
 ```
 

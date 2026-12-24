@@ -4,13 +4,23 @@ Fixtures: a synthetic W-2 image and its ground truth; the model is a scripted st
 import base64
 import io
 import json
+import os
+import pwd
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 from PIL import Image
 
-from conftest import load_document
+from conftest import PASSPHRASE, assign, load_document
 from model_stub import ScriptedModel
-from taipilot import config, forms, ollama, pipeline
+from taipilot import config, forms, ocr, ollama, pipeline, review
 
 
 def image_sizes(body):
@@ -53,19 +63,115 @@ def test_every_field_of_the_form_schema_becomes_a_row_in_printed_order_with_the_
     model.close()
 
 
-def test_the_box_the_model_gives_is_stored_so_the_review_screen_can_outline_it(vault, settings, synthetic):
+needs_text_reader = pytest.mark.skipif(sys.platform != "darwin" or not shutil.which("swiftc"), reason="the on-device text reader is Apple Vision, built with swiftc")
+
+
+@needs_text_reader
+def test_each_value_is_stored_with_the_page_box_and_match_found_by_its_printed_text_and_the_model_is_not_asked_for_boxes(vault, settings, synthetic):
+    """Intent: TAI-21. The old box call took about 63 s a page and drifted; the page, box and match come from the printed text."""
+    w2 = synthetic("w2")
+    truth = {**w2["truth"], "control_number": "ZZ-9999-NOT-PRINTED"}
+    model = ScriptedModel([{"form": "w2", "truth": truth}])
+    did = load_document(vault, settings, model, w2)
+    assert not [r for r in model.requests if "f0" in r["format"].get("properties", {})]
+    rows = {r["path"]: r for r in vault.q("SELECT * FROM fields WHERE doc_id=?", (did,))}
+    wages = rows["box1_wages"]
+    x1, y1, x2, y2 = json.loads(wages["bbox"])
+    assert (wages["page"], wages["match"]) == (0, "found") and 0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 1000
+    assert json.loads(rows["box2_federal_withheld"]["bbox"])[1] < json.loads(rows["box3_ss_wages"]["bbox"])[1]
+    assert (rows["control_number"]["match"], rows["control_number"]["bbox"]) == ("missing", None)
+    assert rows["box7_ss_tips"]["match"] is None  # a box with no value read has nothing to find
+    model.close()
+
+
+@needs_text_reader
+def test_reads_that_start_together_while_the_readers_model_cache_is_cold_each_get_the_pages_text(settings, synthetic, monkeypatch, tmp_path):
+    """Intent: TAI-36. In full test runs the review page sometimes had no outlines: runs of the helper that started together while Vision's model
+    cache was cold exited with e5rt errors. Vision keeps that cache per helper file name, so the built helper copied under a name no run has used
+    starts with it cold, while it stays the same signed program as the other reads, so no run builds a Neural Engine model of its own."""
+    w2 = synthetic("w2")
+    cold = tmp_path / f"ocr-cold-{uuid.uuid4().hex[:12]}"
+    shutil.copy2(ocr.helper(settings.home / "bin"), cold)
+    monkeypatch.setattr(ocr, "helper", lambda bin_dir: cold)
+    # Vision puts the cache under the account's home directory, whatever HOME says.
+    cache = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library" / "Caches" / cold.name
+    image = w2["path"].read_bytes()
+    together = threading.Barrier(4)
+
+    def read(_):
+        together.wait()
+        return ocr.read_lines(tmp_path, image)
+
+    try:
+        with ThreadPoolExecutor(4) as pool:
+            reads = list(pool.map(read, range(4)))
+    finally:
+        shutil.rmtree(cache, ignore_errors=True)
+    wages = w2["truth"]["box1_wages"]
+    assert [any(wages in line["text"] for line in r) for r in reads] == [True] * 4
+
+
+@needs_text_reader
+def test_two_processes_that_build_the_reader_build_the_same_file(tmp_path):
+    """Intent: TAI-36. Vision builds its model once per signed program, and the linker signs the helper with the file name it writes: built as
+    .build-<pid>, each test run's helper was a new program, about 27 s to build its model and about 4 s a read while two took turns."""
+    build = "import sys; from pathlib import Path; from taipilot import ocr; print(ocr.helper(Path(sys.argv[1])))"
+    exes = [Path(subprocess.run([sys.executable, "-c", build, str(tmp_path / home / "bin")], check=True, capture_output=True, text=True).stdout.strip())
+            for home in ("first", "second")]
+    assert exes[0] != exes[1] and exes[0].read_bytes() == exes[1].read_bytes()
+
+
+@needs_text_reader
+def test_a_page_is_placed_in_under_a_second_once_the_reader_is_built(vault, settings, synthetic):
+    """Intent: TAI-21's target of under 1 s a page, against the model call's 63 s."""
     w2 = synthetic("w2")
     model = ScriptedModel([{"form": "w2", "truth": w2["truth"]}])
-    did = load_document(vault, settings, model, w2)
-    stored = [json.loads(r["bbox"]) for r in vault.q("SELECT bbox FROM fields WHERE doc_id=? AND bbox IS NOT NULL ORDER BY ord", (did,))]
-    assert stored and all(0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 1000 for x1, y1, x2, y2 in stored)
-    assert stored[0] == [92, 16, 408, 49]  # the stand-in answers [100, 20, 400, 45] for the first field; boxes are widened 8 and 4 thousandths
+    load_document(vault, settings, model, w2)  # builds the reader
+    pid = vault.one("SELECT id FROM pages")["id"]
+    a = {p: v for p, _, _, v in forms.leaves("w2", w2["truth"])}
+    start = time.perf_counter()
+    places = pipeline.place_values(settings, "w2", vault, [pid], a, a)
+    assert time.perf_counter() - start < 1.0 and sum(p.match == "found" for p in places.values()) >= 20
     model.close()
-    none = ScriptedModel([{"form": "w2", "truth": w2["truth"]}], boxes=False)
-    did = load_document(vault, settings, none, w2, client="Other client", name="again.png", quality="phone")
-    assert vault.one("SELECT count(*) n FROM fields WHERE doc_id=? AND bbox IS NOT NULL", (did,))["n"] == 0
-    assert vault.one("SELECT status FROM docs WHERE id=?", (did,))["status"] == "review"  # missing outlines never block review
-    none.close()
+
+
+@needs_text_reader
+def test_a_figure_read_from_another_box_is_flagged_with_the_printed_text_and_the_printed_text_can_be_used(vault, settings, synthetic):
+    """Intent: TAI-21. On Maria Alvarez's W-2 box 2 got box 19's 520.00; here box 2 is read with box 1's figure and the printed box 2 differs from both reads."""
+    w2 = synthetic("w2")
+    t = w2["truth"]
+    model = ScriptedModel([{"form": "w2", "truth": {**t, "box2_federal_withheld": t["box1_wages"]}}])
+    did = load_document(vault, settings, model, w2)
+    row = vault.one("SELECT * FROM fields WHERE doc_id=? AND path='box2_federal_withheld'", (did,))
+    assert (row["match"], row["printed"]) == ("differs", t["box2_federal_withheld"])
+    flags = json.loads(row["flags"])
+    assert [f["kind"] for f in flags] == ["printed"] and t["box2_federal_withheld"] in flags[0]["msg"]
+    assert review.needs_confirm(row)
+    review.use_printed_text(vault, "avery", did, "box2_federal_withheld")
+    row = vault.one("SELECT * FROM fields WHERE doc_id=? AND path='box2_federal_withheld'", (did,))
+    assert review.effective(row) == t["box2_federal_withheld"] and json.loads(row["flags"]) == []
+    assert vault.one("SELECT old, new FROM audit WHERE action='correct_field'")["new"] == t["box2_federal_withheld"]
+    with pytest.raises(review.ReviewError, match="no different printed text"):
+        review.use_printed_text(vault, "avery", did, "box1_wages")
+    model.close()
+
+
+@needs_text_reader
+def test_the_review_page_says_not_found_with_an_open_original_link_and_offers_the_printed_text(app, reviewer_in, settings, synthetic):
+    """Intent: TAI-21: a value not found is drawn with no outline and says so in its row with Open original."""
+    w2 = synthetic("w2")
+    t = w2["truth"]
+    model = ScriptedModel([{"form": "w2", "truth": {**t, "control_number": "ZZ-9999-NOT-PRINTED", "box2_federal_withheld": t["box1_wages"]}}])
+    did = load_document(app.state.vault, settings, model, w2)
+    assign(app, "riley", app.state.vault.one("SELECT client_id FROM docs WHERE id=?", (did,))["client_id"])
+    html = reviewer_in.get(f"/doc/{did}").text
+    pid = app.state.vault.one("SELECT id FROM pages")["id"]
+    ctl = html[html.index('data-path="control_number"'):]
+    ctl = ctl.split('<div class="field')[0]
+    assert 'data-bbox=""' in ctl and "Not found on the page" in ctl and f'href="/page/{pid}.img"' in ctl and "Open original" in ctl
+    box2 = html[html.index('data-path="box2_federal_withheld"'):]
+    assert "Use the printed text" in box2.split('<div class="field')[0]
+    model.close()
 
 
 def test_a_model_failure_marks_the_file_failed_and_a_retry_reads_it(vault, settings, synthetic):
@@ -103,3 +209,12 @@ def test_the_model_is_called_with_thinking_off_and_the_form_schema_as_the_answer
     assert read["think"] is False and read["format"]["properties"] == forms.schema_for("w2")["properties"] and read["options"]["temperature"] == 0
     assert "as text" in read["messages"][0]["content"]
     model.close()
+
+
+def test_a_database_made_before_the_printed_text_columns_opens_and_gains_them(vault, settings):
+    """Intent: TAI-21 stores page, box and match; a firm's existing database must keep opening."""
+    for col in ("page", "match", "printed"):
+        vault.x(f"ALTER TABLE fields DROP COLUMN {col}")
+    vault.lock()
+    vault.unlock(PASSPHRASE)
+    assert {"page", "match", "printed"} <= {r["name"] for r in vault.q("PRAGMA table_info(fields)")}

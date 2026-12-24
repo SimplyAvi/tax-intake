@@ -3,12 +3,22 @@
 <title>{% block title %}Tax Intake{% endblock %}</title>
 <link rel="stylesheet" href="/static/app.css">
 {% if user %}<meta name="csrf" content="{{ user.csrf }}">{% endif %}
+{% block head %}{% endblock %}
 </head><body class="{% block bodyclass %}{% endblock %}">
-<header class="top"><a class="brand" href="/">Tax Intake</a>
-{% if user %}<nav><a href="/">Clients</a><a href="/report/weekly">Weekly counts</a>{% if user.is_admin %}<a href="/admin">Preparers and log</a>{% endif %}</nav>
-<form method="post" action="/logout" class="inline"><span class="who">{{ user.username }}</span><button class="link">Sign out</button></form>
-<form method="post" action="/lock" class="inline"><input type="hidden" name="csrf" value="{{ user.csrf }}"><button class="link">Lock</button></form>{% endif %}
-</header>
-<main>{% block main %}{% endblock %}</main>
+{% set role = user.role if user else "" %}
+<div class="shell">
+<aside class="side"><a class="brand" href="/">Tax Intake<small>Reads client tax forms on this Mac</small></a>
+{% if user %}<nav aria-label="Pages">
+{% if role in ("preparer", "reviewer") %}<a href="/" class="{{ 'cur' if nav == 'clients' else '' }}"><i>&#9707;</i>Clients</a><a href="/handoff" class="{{ 'cur' if nav == 'handoff' else '' }}"><i>&#8677;</i>Hand off</a>{% endif %}
+{% if role == "admin" %}<a href="/admin" class="{{ 'cur' if nav == 'people' else '' }}"><i>&#9711;</i>People</a>{% endif %}
+<a href="/report/weekly" class="{{ 'cur' if nav == 'counts' else '' }}"><i>&#9636;</i>Weekly counts</a>
+{% if role in ("admin", "auditor") %}<a href="/audit" class="{{ 'cur' if nav == 'audit' else '' }}"><i>&#9744;</i>Audit log</a>{% endif %}</nav>
+{% if role in ("preparer", "reviewer") %}<ol class="tracker" aria-label="Where this fits in the work"><li class="{{ 'cur' if step == 1 else '' }}"><b>1</b> Add documents</li><li class="{{ 'cur' if step == 2 else '' }}"><b>2</b> Local model reads</li><li class="{{ 'cur' if step == 3 else '' }}"><b>3</b> Review each value</li><li class="{{ 'cur' if step == 4 else '' }}"><b>4</b> A reviewer approves</li><li class="{{ 'cur' if step == 5 else '' }}"><b>5</b> Hand off to tax software</li></ol>
+{% elif role == "admin" %}<ol class="tracker" aria-label="Where this fits in the work"><li class="{{ 'cur' if step == 1 else '' }}"><b>1</b> Add the person</li><li class="{{ 'cur' if step == 2 else '' }}"><b>2</b> Choose their clients</li><li class="{{ 'cur' if step == 3 else '' }}"><b>3</b> The auditor reviews the log</li></ol>{% endif %}
+<div class="me"><div><span class="who">{{ user.username }}</span><span class="rolepill {{ user.role }}">{{ {"admin": "office administrator"}.get(user.role, user.role) }}</span></div>
+<form method="post" action="/logout" class="inline"><button class="link">Sign out</button></form>
+<form method="post" action="/lock" class="inline"><input type="hidden" name="csrf" value="{{ user.csrf }}"><button class="lockbtn">Lock</button></form></div>{% endif %}
+</aside>
+<main>{% block main %}{% endblock %}</main></div>
 {% block scripts %}{% endblock %}
 </body></html>

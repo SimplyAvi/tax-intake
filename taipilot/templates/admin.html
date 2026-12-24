@@ -1,15 +1,26 @@
-{% extends "base.html" %}{% block title %}Preparers and log{% endblock %}{% block main %}
-<h1>Preparers</h1>
+{% extends "base.html" %}{% from "_macros.html" import head %}{% set nav = "people" %}{% set step = 1 %}{% block title %}People{% endblock %}{% block main %}
+{{ head("People", "Who can sign in, and what each person can do. Each person has one role; preparers and reviewers see only the clients you give them.", "add a person below, then open their clients link to choose which clients they may open.") }}
+<div class="tiles">{% for r in roles.ROLES %}<div class="tile"><b>{{ by_role.get(r, 0) }}</b><span>{{ roles.LABELS[r]|capitalize }}{{ "" if by_role.get(r, 0) == 1 else "s" }}</span></div>{% endfor %}</div>
+<div class="intro"><strong>What this page can and cannot do</strong>Each person has one role. Preparers and reviewers see only the clients you give them. As office administrator you add people and choose their clients, but you never see a client's documents. This separation is checked by the audit log, not prevented: you choose new accounts' passwords and clients, so the auditor reviews the log's account and assignment entries (add_account, assign_client, change_role).
+<details><summary>What each role can do</summary><ul>{% for r in roles.ROLES %}<li><strong>{{ roles.LABELS[r] }}:</strong> {{ roles.BLURBS[r] }}</li>{% endfor %}</ul></details></div>
 {% if profile_error %}<p class="error" role="alert">{{ profile_error }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<section class="card"><table class="list"><thead><tr><th>User</th><th>Role</th><th>State</th><th>Actions</th></tr></thead><tbody>
-{% for p in preparers %}<tr><td>{{ p.username }}</td><td>{{ "administrator" if p.is_admin else "preparer" }}</td><td>{{ "off" if not p.active else ("locked after failed sign-ins" if p.locked_until > now else "active") }}</td>
-<td class="row"><form method="post" action="/admin/preparers/{{ p.id }}/active" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="active" value="{{ 0 if p.active else 1 }}"><button>{{ "Turn off" if p.active else "Turn on" }}</button></form>
-<form method="post" action="/admin/preparers/{{ p.id }}/newkey" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button title="For a lost phone: the old code key stops working and a new QR code is shown">New one-time-code key</button></form></td></tr>{% endfor %}</tbody></table>
-<form method="post" action="/admin/preparers" class="row" autocomplete="off"><label>New user name<input name="username" required></label><label>Password (12+)<input type="password" name="password" required minlength="12"></label>
-<input type="hidden" name="csrf" value="{{ csrf }}"><button>Add preparer</button></form></section>
-<p><a href="/admin/settings">Settings: office address, watched folder, model, port</a> (open from this Mac)</p>
-<h1>Audit log</h1><p class="muted">Last 100 entries. Chain check: {{ "intact" if intact else "BROKEN: an entry was changed or removed" }}.</p>
-<section class="card"><table class="list audit"><thead><tr><th>When</th><th>Preparer</th><th>Action</th><th>Field</th><th>From</th><th>To</th></tr></thead><tbody>
-{% for a in audit %}<tr><td class="ts" data-ts="{{ a.ts }}">{{ a.ts|int }}</td><td>{{ a.preparer }}</td><td>{{ a.action }}</td><td>{{ a.path or "" }}</td><td>{{ a.old or "" }}</td><td>{{ a.new or "" }}</td></tr>{% endfor %}</tbody></table></section>
-{% endblock %}{% block scripts %}<script src="/static/copy.js"></script>{% endblock %}
+<form method="get" action="/admin" class="row search"><label>Find a person<input type="search" name="q" value="{{ q }}" placeholder="User name"></label>
+<label>Role<select name="role" class="auto"><option value="">everyone</option>{% for r in roles.ROLES %}<option value="{{ r }}" {{ "selected" if r == role_f else "" }}>{{ roles.LABELS[r] }}</option>{% endfor %}</select></label>
+<label>State<select name="state" class="auto"><option value="">any state</option>{% for k, n in (("active", "active"), ("off", "turned off"), ("locked", "locked after failed sign-ins")) %}<option value="{{ k }}" {{ "selected" if k == state_f else "" }}>{{ n }}</option>{% endfor %}</select></label><button>Search</button>{% if q or role_f or state_f %}<a href="/admin">Clear</a>{% endif %}</form>
+<p class="muted">{{ preparers|length }} of {{ total }} people.</p>
+<section class="card"><table class="list"><thead><tr><th>User</th><th>Role</th><th>Clients</th><th>State</th><th>Actions</th></tr></thead><tbody>
+{% for p in preparers %}<tr><td>{{ p.username }}</td>
+<td><form method="post" action="/admin/preparers/{{ p.id }}/role" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="role" aria-label="Role of {{ p.username }}" class="auto">{% for r in roles.ROLES %}<option value="{{ r }}" {{ "selected" if r == p.role else "" }}>{{ roles.LABELS[r] }}</option>{% endfor %}</select> <button>Change</button></form></td>
+<td>{% if p.role in staff %}<a href="/admin/preparers/{{ p.id }}/clients">{{ p.clients }} client{{ "" if p.clients == 1 else "s" }}, change</a>{% else %}<span class="muted">{{ "reads the log only" if p.role == "auditor" else "no client access" }}</span>{% endif %}</td>
+<td>{{ "off" if not p.active else ("locked after failed sign-ins" if p.locked_until > now else "active") }}</td>
+<td><div class="row"><form method="post" action="/admin/preparers/{{ p.id }}/active" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="active" value="{{ 0 if p.active else 1 }}"><button>{{ "Turn off" if p.active else "Turn on" }}</button></form>
+<form method="post" action="/admin/preparers/{{ p.id }}/newkey" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button title="For a lost phone: the old code key stops working and a new QR code is shown">New one-time-code key</button></form></div></td></tr>{% endfor %}</tbody></table>
+<p class="muted">The office always keeps one active administrator: the last one cannot be turned off or given another role.</p></section>
+<section class="card"><h2>Add a person</h2>
+<form method="post" action="/admin/preparers" class="row" autocomplete="off"><label>User name<input name="username" required></label><label>Password (12+)<input type="password" name="password" required minlength="12"></label>
+<label>Role<select name="role">{% for r in roles.ROLES %}<option value="{{ r }}" {{ "selected" if r == "preparer" else "" }}>{{ roles.LABELS[r] }}</option>{% endfor %}</select></label>
+<input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary">Add person</button></form>
+<p class="muted">Next they scan a QR code with an authenticator app. Then choose their clients with the link in the table.</p></section>
+<p><a href="/admin/settings">Settings: office address, watched folder, model, port</a> (open from this Mac) &middot; <a href="/audit">Audit log</a></p>
+{% endblock %}{% block scripts %}<script src="/static/list.js"></script>{% endblock %}

@@ -1,4 +1,5 @@
 import json
+import re
 import threading
 import time
 
@@ -8,7 +9,7 @@ import uvicorn
 from fastapi.testclient import TestClient
 
 from taibench import generate
-from taipilot import config
+from taipilot import config, forms
 from taipilot.web import create_app
 
 LOCAL = ("127.0.0.1", 50000)
@@ -75,11 +76,45 @@ def sign_in(client, secret, username="avery", password=PASSWORD):
     return client.cookies.get("sid")
 
 
+def add_account(app, username, role, password=PASSWORD):
+    """An account made the way the administrator's page makes it; returns its one-time-code secret."""
+    from taipilot import auth
+    return auth.add_preparer(app.state.vault, username, password, role)
+
+
+def assign(app, username, *client_ids):
+    v = app.state.vault
+    pid = v.one("SELECT id FROM preparers WHERE username=?", (username,))["id"]
+    for cid in client_ids:
+        v.x("INSERT OR IGNORE INTO assignments(preparer_id, client_id) VALUES(?,?)", (pid, cid))
+
+
+def session_as(app, username, role, *client_ids, password=PASSWORD):
+    """A signed-in browser stand-in for a new account with the role, assigned the given clients."""
+    secret = add_account(app, username, role, password)
+    assign(app, username, *client_ids)
+    c = local(app)
+    sign_in(c, secret, username, password)
+    return c
+
+
 @pytest.fixture
 def signed_in(client):
     secret = setup_firm(client)
     sign_in(client, secret)
     return client
+
+
+@pytest.fixture
+def reviewer_in(app):
+    """A reviewer with no clients yet, beside the office administrator the setup page made."""
+    setup_firm(local(app))
+    return session_as(app, "riley", "reviewer")
+
+
+def names_in(html):
+    """The client names a list or the assignment page shows, as "Last, First" in the order shown."""
+    return [f"{last}, {first}" if first else last for last, first in re.findall(r"<strong>([^<]+)</strong>(?:, ([^<]*?))?(?=</a>|<code>)", html)]
 
 
 def csrf_of(client):
@@ -122,3 +157,12 @@ def load_document(vault, settings, model, synthetic_doc, client="Test Client", n
     fid, _ = pipeline.ingest(vault, cid, name, synthetic_doc[quality].read_bytes(), "upload", "avery")
     pipeline.process_file(vault, settings, fid)
     return vault.one("SELECT id FROM docs WHERE file_id=? ORDER BY id", (fid,))["id"]
+
+
+def misread_as_1099int(truth_1099r):
+    """The real model's answer when a clean 1099-R page was classified as a 1099-INT and read against its boxes (qwen3.8:27b, the pilot training run,
+    persona 22): payer, recipient and account copied, the gross distribution put in box 1 interest income, every other box blank."""
+    boxes = forms.schema_for("1099int")["properties"]
+    out = {k: (truth_1099r.get(k) if k.startswith(("payer_", "recipient_", "account_")) else None) for k in boxes}
+    out["box1_interest_income"] = truth_1099r["box1_gross_distribution"]
+    return out

@@ -33,6 +33,7 @@ if [ "${TAI_ALLOW_NO_FILEVAULT:-0}" != "1" ]; then
     || die "FileVault is off. Turn it on in System Settings, Privacy & Security, FileVault. Client documents must sit on an encrypted disk."
 fi
 echo "FileVault is on."
+command -v swiftc >/dev/null 2>&1 || die "the Xcode command line tools are missing (the Mac's text reader is built with them). Run: xcode-select --install, then run this again."
 
 say "2. Tools: uv and Ollama"
 if ! command -v uv >/dev/null 2>&1; then
@@ -107,5 +108,5 @@ else
 fi
 
 say "Done"
-echo "Open  $OPEN  (or http://127.0.0.1:$PORT/) to create the database and the first preparer."
+echo "Open  $OPEN  (or http://127.0.0.1:$PORT/) to create the database and the office administrator."
 echo "The page is served to this Mac only. See INSTALL.md to allow one office address."

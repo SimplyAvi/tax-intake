@@ -1,0 +1,614 @@
+[
+{
+"text": "b Employer identification number (EIN)",
+"box": [
+65,
+156,
+270,
+181
+]
+},
+{
+"text": "94-7327164",
+"box": [
+264,
+188,
+337,
+209
+]
+},
+{
+"text": "c Employer's name, address, and ZIP code",
+"box": [
+66,
+219,
+295,
+242
+]
+},
+{
+"text": "Lakeside Restaurant Group",
+"box": [
+60,
+247,
+235,
+272
+]
+},
+{
+"text": "1037 Birch Terrace",
+"box": [
+62,
+274,
+181,
+292
+]
+},
+{
+"text": "Madison, WI 53703",
+"box": [
+60,
+294,
+181,
+323
+]
+},
+{
+"text": "d Control number",
+"box": [
+66,
+400,
+164,
+420
+]
+},
+{
+"text": "e Employee's first name and initial",
+"box": [
+66,
+460,
+248,
+483
+]
+},
+{
+"text": "Aisha",
+"box": [
+62,
+491,
+100,
+512
+]
+},
+{
+"text": "7270 Maple Ave",
+"box": [
+62,
+528,
+162,
+548
+]
+},
+{
+"text": "Tampa, FL 33602",
+"box": [
+62,
+550,
+170,
+575
+]
+},
+{
+"text": "a Employee's social security number",
+"box": [
+254,
+96,
+450,
+119
+]
+},
+{
+"text": "987-65-4329",
+"box": [
+312,
+128,
+390,
+148
+]
+},
+{
+"text": "Safe, accurate,",
+"box": [
+591,
+100,
+675,
+119
+]
+},
+{
+"text": "OMB No. 1545-0029",
+"box": [
+470,
+125,
+578,
+146
+]
+},
+{
+"text": "FAST! Use",
+"box": [
+588,
+120,
+649,
+137
+]
+},
+{
+"text": "TRSe+ file",
+"box": [
+684,
+103,
+796,
+139
+]
+},
+{
+"text": "Last name",
+"box": [
+286,
+462,
+344,
+480
+]
+},
+{
+"text": "Fontaine",
+"box": [
+284,
+491,
+341,
+512
+]
+},
+{
+"text": "1 Wages, tips, other compensation",
+"box": [
+549,
+159,
+725,
+177
+]
+},
+{
+"text": "127,711.17",
+"box": [
+668,
+188,
+737,
+211
+]
+},
+{
+"text": "3 Social security wages",
+"box": [
+552,
+217,
+681,
+239
+]
+},
+{
+"text": "5 Medicare wages and tips",
+"box": [
+552,
+278,
+699,
+297
+]
+},
+{
+"text": "132,750.88",
+"box": [
+671,
+248,
+738,
+272
+]
+},
+{
+"text": "132,750.88",
+"box": [
+671,
+309,
+738,
+334
+]
+},
+{
+"text": "7 Social security tips",
+"box": [
+550,
+338,
+667,
+358
+]
+},
+{
+"text": "9",
+"box": [
+552,
+402,
+561,
+417
+]
+},
+{
+"text": "11 Nonqualified plans",
+"box": [
+546,
+431,
+667,
+449
+]
+},
+{
+"text": "Suff.",
+"box": [
+510,
+460,
+536,
+480
+]
+},
+{
+"text": "13 Statutory",
+"box": [
+547,
+489,
+604,
+507
+]
+},
+{
+"text": "employee",
+"box": [
+568,
+503,
+607,
+514
+]
+},
+{
+"text": "Retirement",
+"box": [
+627,
+487,
+671,
+501
+]
+},
+{
+"text": "plan",
+"box": [
+627,
+503,
+645,
+514
+]
+},
+{
+"text": "Third-party",
+"box": [
+686,
+489,
+729,
+503
+]
+},
+{
+"text": "sick pay",
+"box": [
+685,
+499,
+719,
+517
+]
+},
+{
+"text": "14a Other",
+"box": [
+545,
+552,
+601,
+570
+]
+},
+{
+"text": "Visit the IRS website at",
+"box": [
+818,
+100,
+938,
+117
+]
+},
+{
+"text": "www.irs.gov/efile.",
+"box": [
+818,
+121,
+918,
+139
+]
+},
+{
+"text": "2 Federal income tax withheld",
+"box": [
+751,
+156,
+914,
+177
+]
+},
+{
+"text": "4 Social security tax withheld",
+"box": [
+752,
+217,
+909,
+239
+]
+},
+{
+"text": "19,007.53",
+"box": [
+876,
+189,
+937,
+210
+]
+},
+{
+"text": "8,230.55",
+"box": [
+883,
+248,
+937,
+272
+]
+},
+{
+"text": "6 Medicare tax withheld",
+"box": [
+752,
+278,
+883,
+294
+]
+},
+{
+"text": "1,924.8\u0105\u0142",
+"box": [
+883,
+309,
+937,
+334
+]
+},
+{
+"text": "8 Allocated tips",
+"box": [
+752,
+341,
+840,
+357
+]
+},
+{
+"text": "10 Dependent care benefits",
+"box": [
+747,
+401,
+896,
+420
+]
+},
+{
+"text": "12a See instructions for box 12",
+"box": [
+745,
+460,
+909,
+480
+]
+},
+{
+"text": "DD",
+"box": [
+763,
+494,
+787,
+512
+]
+},
+{
+"text": "3,397.04",
+"box": [
+883,
+431,
+936,
+454
+]
+},
+{
+"text": "19,265.90",
+"box": [
+876,
+492,
+937,
+514
+]
+},
+{
+"text": "12b",
+"box": [
+747,
+523,
+768,
+537
+]
+},
+{
+"text": "TT",
+"box": [
+767,
+552,
+786,
+570
+]
+},
+{
+"text": "8,932.24",
+"box": [
+883,
+552,
+937,
+575
+]
+},
+{
+"text": "12c",
+"box": [
+745,
+582,
+768,
+599
+]
+},
+{
+"text": "5,039.71",
+"box": [
+883,
+613,
+936,
+636
+]
+},
+{
+"text": "12d",
+"box": [
+745,
+642,
+768,
+660
+]
+},
+{
+"text": "f Employee's address and ZIP code",
+"box": [
+66,
+703,
+255,
+723
+]
+},
+{
+"text": "15 State Employer's state ID number",
+"box": [
+61,
+734,
+260,
+755
+]
+},
+{
+"text": "16 State wages, tips, etc. 17 State income tax",
+"box": [
+321,
+732,
+571,
+757
+]
+},
+{
+"text": "14b Treasury Tipped Occupation Code(s)",
+"box": [
+546,
+674,
+738,
+694
+]
+},
+{
+"text": "18 Local wages, tips, etc. 19 Local income tax",
+"box": [
+591,
+734,
+843,
+752
+]
+},
+{
+"text": "20 Locality name",
+"box": [
+860,
+734,
+940,
+755
+]
+},
+{
+"text": "Form",
+"box": [
+58,
+892,
+94,
+910
+]
+},
+{
+"text": "W-2 Wage and Tax Statement",
+"box": [
+91,
+862,
+380,
+910
+]
+},
+{
+"text": "Copy B-To Be Filed With Employee's FEDERAL Tax Return.",
+"box": [
+58,
+920,
+437,
+943
+]
+},
+{
+"text": "This information is being furnished to the Internal Revenue Service.",
+"box": [
+58,
+946,
+450,
+966
+]
+},
+{
+"text": "2026",
+"box": [
+475,
+858,
+584,
+908
+]
+},
+{
+"text": "Department of the Treasury-Internal Revenue Service",
+"box": [
+662,
+862,
+941,
+880
+]
+}
+]

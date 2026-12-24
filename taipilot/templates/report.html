@@ -1,7 +1,13 @@
-{% extends "base.html" %}{% block title %}Weekly counts{% endblock %}{% block main %}
-<h1>Weekly counts</h1>
-<p>Counts only: no client names, numbers or amounts. Nothing is sent anywhere; save the report and send it yourself if the pilot asks for it.</p>
-<pre class="report">{{ text }}</pre>
-{% if saved %}<p>Saved to <code>{{ saved }}</code></p>{% endif %}
+{% extends "base.html" %}{% from "_macros.html" import head %}{% set nav = "counts" %}{% block title %}Weekly counts{% endblock %}{% block main %}
+{{ head("Weekly counts", "How much the office handled in the week ending " ~ rep.week_ending ~ ". Counts only: no client names, numbers or amounts. Nothing is sent anywhere.", "save the report below and send it yourself if the pilot asks for it.") }}
+<div class="tiles wide">{% for t in tiles %}<div class="tile {{ t.tone or '' }}"><b>{{ t.n }}</b><span>{{ t.label }}</span></div>{% endfor %}</div>
+<div class="twocol">
+{% macro chart(title, counts, empty, unit="") %}<section class="card"><h2>{{ title }}</h2>{% set rows = report.bars(counts) %}{% if rows %}<ul class="bars">{% for b in rows %}<li><span class="bn">{{ b.name }}</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="{{ b.name }}: {{ b.n }}{{ unit }}"><rect class="track" width="100" height="10" rx="2"/><rect class="fill" width="{{ b.pct }}" height="10" rx="2"/></svg><b>{{ b.n }}{{ unit }}</b></li>{% endfor %}</ul>{% else %}<p class="muted">{{ empty }}</p>{% endif %}</section>{% endmacro %}
+<div>{{ chart("Documents by form", rep.documents_by_form, "No documents arrived this week.") }}{{ chart("Values corrected, by form and box", rep.fields_corrected_by_form_and_box, "No value was corrected this week.") }}</div>
+<div>{{ chart("Minutes from first upload to approval", rep.minutes_per_approved_client, "No client was approved this week.", " min") }}
+{{ chart("Sign-ins", {"Signed in": rep.sign_ins, "Failed": rep.failed_sign_ins}, "") }}
+<section class="card"><h2>Other counts</h2><dl class="kv"><dt>Pages sent to manual entry</dt><dd>{{ rep.pages_sent_to_manual_entry }}</dd><dt>Values approved</dt><dd>{{ rep.fields_approved }}</dd><dt>Files that failed</dt><dd>{{ rep.files_failed }}</dd></dl></section></div></div>
+<section class="card"><h2>Save this week's report</h2>{% if saved %}<p class="ok" role="status">Saved to <code>{{ saved }}</code></p>{% endif %}
 <form method="post" action="/report/weekly"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary">Save this week's report</button></form>
+<details><summary>The report as plain text</summary><pre class="report">{{ text }}</pre></details></section>
 {% endblock %}

@@ -1,0 +1,1 @@
+{"model":"qwen3.8:27b","created_at":"2026-12-23T05:49:11.180949Z","message":{"role":"assistant","content":"{\"form\": \"1099int\"}"},"done":true,"done_reason":"stop","total_duration":14317966334,"load_duration":15594250,"prompt_eval_count":1051,"prompt_eval_cached_count":0,"prompt_eval_duration":13865878000,"eval_count":11,"eval_duration":381250000}

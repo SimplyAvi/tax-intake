@@ -1,8 +1,10 @@
-"""Intent: the captain's brief asks to ship dist/pilot with install.sh and INSTALL.md. The committed folder must be what tools/build_dist.py builds
-from the current source, and the install script must stop with a plain message when FileVault is off."""
-import filecmp
+"""Intent: the captain's brief asks to ship dist/pilot with install.sh and INSTALL.md, and (tax-roles plan) to keep one copy of the app source, so
+dist is built, not committed. A fresh build must hold exactly the app source and every dependency the app needs locked, and the install script
+must stop with a plain message when FileVault is off."""
+import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -10,22 +12,35 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_dist  # noqa: E402
 
 
-def differences(a: Path, b: Path):
-    cmp = filecmp.dircmp(a, b, ignore=["__pycache__", "uv.lock"])
-    out = [f"only in {a}: {n}" for n in cmp.left_only] + [f"only in {b}: {n}" for n in cmp.right_only] + [f"differs: {n}" for n in cmp.diff_files]
-    for sub in cmp.subdirs.values():
-        out += differences(Path(sub.left), Path(sub.right))
-    return out
+def python_sources(root: Path) -> set[str]:
+    return {str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts and not p.name.endswith(".pyc")}
 
 
-def test_the_committed_dist_folder_matches_a_fresh_build_of_the_source(tmp_path):
+def test_a_fresh_build_holds_the_app_source_once_and_nothing_is_committed_under_dist(tmp_path):
     build_dist.build(tmp_path / "pilot", lock=False)
-    assert differences(ROOT / "dist" / "pilot", tmp_path / "pilot") == []
-    assert (ROOT / "dist" / "pilot" / "uv.lock").stat().st_size > 0
+    built = tmp_path / "pilot" / "taipilot"
+    source = ROOT / "taipilot"
+    for rel in python_sources(source):
+        assert (built / rel).read_bytes() == (source / rel).read_bytes(), rel
+    extra = python_sources(built) - python_sources(source)
+    assert all(rel.startswith("schemas/") for rel in extra), extra
+    for name in ("install.sh", "INSTALL.md", "uv.lock", "pyproject.toml"):
+        assert (tmp_path / "pilot" / name).stat().st_size > 0, name
+    tracked = subprocess.run(["git", "ls-files", "dist"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+    assert tracked == []
+
+
+def test_the_shipped_lock_names_every_dependency_the_app_needs(tmp_path):
+    build_dist.build(tmp_path / "pilot", lock=False)
+    locked = {re.sub(r"[-_.]+", "-", p["name"]).lower() for p in tomllib.loads((tmp_path / "pilot" / "uv.lock").read_text())["package"]}
+    wanted = tomllib.loads((tmp_path / "pilot" / "pyproject.toml").read_text())["project"]["dependencies"]
+    needed = {re.sub(r"[-_.]+", "-", re.split(r"[<>=!~\[ ;]", d)[0]).lower() for d in wanted}
+    assert needed <= locked, needed - locked
 
 
 def test_the_install_script_is_valid_shell_and_refuses_to_run_without_filevault(tmp_path):
-    script = ROOT / "dist" / "pilot" / "install.sh"
+    build_dist.build(tmp_path / "pilot", lock=False)
+    script = tmp_path / "pilot" / "install.sh"
     assert subprocess.run(["bash", "-n", str(script)]).returncode == 0
     fake = tmp_path / "bin"
     fake.mkdir()

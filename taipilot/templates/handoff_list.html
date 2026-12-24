@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "_macros.html" import head, modelstrip, filters, pager %}{% set nav = "handoff" %}{% set step = 5 %}{% block title %}Hand off{% endblock %}{% block main %}
+{{ head("Hand off to the tax software", "Pick a client to open their entry sheet: the approved values in the screen order of your tax software, each with a link back to its page. Only approved values reach the sheet.", "open a client marked ready to hand off. A client with forms still to review needs a reviewer first.") }}
+{{ modelstrip(strip) }}
+<section class="card">{{ filters(res, f, path, statuses, TITLES) }}
+<table class="list clients"><thead><tr><th>Client</th><th>Number</th><th>Approved forms</th><th>Not approved yet</th><th>Status</th><th></th></tr></thead><tbody>
+{% for c in res.rows %}<tr><td><a href="/client/{{ c.id }}"><strong>{{ c.last }}</strong>{{ ", " ~ c.first if c.first else "" }}</a></td><td><code>{{ c.number }}</code></td><td>{{ c.approved }}</td><td>{{ c.docs - c.approved }}</td>
+<td>{% if c.status == "ready" %}<span class="tag ok">ready to hand off</span>{% elif c.status == "flags" %}<span class="tag err">{{ c.flagged }} flagged</span>{% elif c.status == "review" %}<span class="tag warn">{{ c.open_docs }} to review</span>{% else %}<span class="tag">no documents</span>{% endif %}</td>
+<td>{% if c.approved %}<a class="button {{ 'primary' if c.status == 'ready' else '' }}" href="/client/{{ c.id }}/handoff">Open entry sheet</a>{% else %}<span class="muted">nothing approved</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="muted empty">No client matches. <a href="{{ path }}">Clear the search and filters</a>.</td></tr>{% endfor %}</tbody></table>
+{{ pager(res, f, path) }}</section>
+{% endblock %}{% block scripts %}<script src="/static/list.js"></script>{% endblock %}

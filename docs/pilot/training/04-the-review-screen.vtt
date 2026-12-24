@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.439 --> 00:00:03.114
+Lesson 4. The review screen.
+
+2
+00:00:03.966 --> 00:00:12.866
+Press Review. On the left is the page as it arrived. On the right are the values the local model read, in the order of the printed form.
+
+3
+00:00:13.576 --> 00:00:22.126
+The outline on the page shows where the selected value is printed. Move down the list with the arrow keys, and the outline follows.
+
+4
+00:00:22.844 --> 00:00:32.894
+Press Source beside a value to zoom the page to it. Under each value, the app says whether it matches the printed page. Fit shows the whole page again.
+
+5
+00:00:33.611 --> 00:00:47.136
+The line above the list counts the values that match the page, and those that need you. A value is flagged when the two readings disagree, or when a built-in check fails, such as tax that does not fit the wages.
+
+6
+00:00:47.847 --> 00:00:56.372
+Press N to jump to the next flagged value. Here, federal tax withheld was read two different ways, and the flag says so.
+
+7
+00:00:57.084 --> 00:01:09.084
+One reading says four hundred ten dollars and the other three hundred ten. The page decides. The keys are listed at the bottom of the screen. Next lesson: deciding flagged values.

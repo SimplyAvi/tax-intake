@@ -1,0 +1,758 @@
+[
+{
+"text": "a Employee's social security number",
+"box": [
+255,
+96,
+450,
+118
+]
+},
+{
+"text": "987-65-4329",
+"box": [
+312,
+128,
+390,
+148
+]
+},
+{
+"text": "Safe, accurate,",
+"box": [
+591,
+100,
+675,
+119
+]
+},
+{
+"text": "OMB No. 1545-0029",
+"box": [
+470,
+125,
+578,
+146
+]
+},
+{
+"text": "FAST! Use",
+"box": [
+587,
+120,
+649,
+137
+]
+},
+{
+"text": "TRSe+ file",
+"box": [
+684,
+103,
+796,
+139
+]
+},
+{
+"text": "Visit the IRS website at",
+"box": [
+818,
+100,
+938,
+117
+]
+},
+{
+"text": "www.irs.gov/efile.",
+"box": [
+818,
+121,
+918,
+139
+]
+},
+{
+"text": "b Employer identification number (EIN)",
+"box": [
+65,
+157,
+270,
+181
+]
+},
+{
+"text": "93-1561369",
+"box": [
+264,
+188,
+337,
+209
+]
+},
+{
+"text": "1 Wages, tips, other compensation",
+"box": [
+549,
+159,
+725,
+177
+]
+},
+{
+"text": "31,832.74",
+"box": [
+677,
+188,
+736,
+213
+]
+},
+{
+"text": "2 Federal income tax withheld",
+"box": [
+751,
+156,
+914,
+177
+]
+},
+{
+"text": "c Employer's name, address, and ZIP code",
+"box": [
+66,
+219,
+293,
+240
+]
+},
+{
+"text": "Meridian Veterinary Clinic",
+"box": [
+62,
+249,
+225,
+271
+]
+},
+{
+"text": "4030 Quarry Rd",
+"box": [
+62,
+274,
+161,
+296
+]
+},
+{
+"text": "Columbus, OH 43215",
+"box": [
+62,
+296,
+194,
+323
+]
+},
+{
+"text": "3 Social security wages",
+"box": [
+552,
+217,
+681,
+239
+]
+},
+{
+"text": "4 Social security tax withheld",
+"box": [
+751,
+217,
+909,
+241
+]
+},
+{
+"text": "4,269.58",
+"box": [
+883,
+187,
+937,
+210
+]
+},
+{
+"text": "2,058.07",
+"box": [
+883,
+249,
+936,
+271
+]
+},
+{
+"text": "d Control number",
+"box": [
+66,
+399,
+164,
+420
+]
+},
+{
+"text": "e Employee's first name and initial",
+"box": [
+66,
+460,
+248,
+483
+]
+},
+{
+"text": "Wei E",
+"box": [
+62,
+491,
+100,
+512
+]
+},
+{
+"text": "6429 Quarry Rd",
+"box": [
+62,
+524,
+163,
+549
+]
+},
+{
+"text": "Pittsburgh, PA 15213",
+"box": [
+61,
+552,
+194,
+575
+]
+},
+{
+"text": "f Employee's address and ZIP code",
+"box": [
+66,
+703,
+255,
+723
+]
+},
+{
+"text": "15 State Employer's state ID number",
+"box": [
+62,
+734,
+260,
+752
+]
+},
+{
+"text": "PA",
+"box": [
+71,
+766,
+93,
+784
+]
+},
+{
+"text": "268616-232",
+"box": [
+175,
+766,
+248,
+784
+]
+},
+{
+"text": "OH",
+"box": [
+72,
+826,
+94,
+844
+]
+},
+{
+"text": "540361-571",
+"box": [
+175,
+826,
+247,
+844
+]
+},
+{
+"text": "5 Medicare wages and tips",
+"box": [
+552,
+278,
+699,
+296
+]
+},
+{
+"text": "33,194.67",
+"box": [
+677,
+249,
+738,
+272
+]
+},
+{
+"text": "33,194.67",
+"box": [
+678,
+309,
+738,
+333
+]
+},
+{
+"text": "6 Medicare tax withheld",
+"box": [
+752,
+278,
+883,
+294
+]
+},
+{
+"text": "481.32",
+"box": [
+895,
+310,
+937,
+332
+]
+},
+{
+"text": "7 Social security tips",
+"box": [
+550,
+339,
+667,
+357
+]
+},
+{
+"text": "8 Allocated tips",
+"box": [
+752,
+341,
+840,
+357
+]
+},
+{
+"text": "9",
+"box": [
+552,
+402,
+561,
+417
+]
+},
+{
+"text": "10 Dependent care benefits",
+"box": [
+747,
+401,
+896,
+420
+]
+},
+{
+"text": "12571",
+"box": [
+281,
+430,
+318,
+452
+]
+},
+{
+"text": "Last name",
+"box": [
+286,
+462,
+343,
+481
+]
+},
+{
+"text": "Brennan",
+"box": [
+284,
+492,
+340,
+512
+]
+},
+{
+"text": "11 Nonqualified plans",
+"box": [
+546,
+431,
+667,
+449
+]
+},
+{
+"text": "Suff.",
+"box": [
+510,
+460,
+536,
+480
+]
+},
+{
+"text": "13 Statutory",
+"box": [
+547,
+489,
+604,
+507
+]
+},
+{
+"text": "employee",
+"box": [
+568,
+503,
+607,
+514
+]
+},
+{
+"text": "Retirement",
+"box": [
+627,
+487,
+671,
+501
+]
+},
+{
+"text": "plan",
+"box": [
+627,
+503,
+645,
+514
+]
+},
+{
+"text": "Third-party",
+"box": [
+686,
+489,
+729,
+503
+]
+},
+{
+"text": "sick pay",
+"box": [
+686,
+503,
+719,
+517
+]
+},
+{
+"text": "12a See instructions for box 12",
+"box": [
+745,
+460,
+909,
+480
+]
+},
+{
+"text": "D",
+"box": [
+770,
+492,
+781,
+512
+]
+},
+{
+"text": "1,361.93",
+"box": [
+883,
+492,
+937,
+514
+]
+},
+{
+"text": "12b",
+"box": [
+747,
+523,
+768,
+537
+]
+},
+{
+"text": "14a Other",
+"box": [
+545,
+552,
+601,
+570
+]
+},
+{
+"text": "DD",
+"box": [
+765,
+552,
+787,
+573
+]
+},
+{
+"text": "19,247.57",
+"box": [
+876,
+552,
+937,
+575
+]
+},
+{
+"text": "12c",
+"box": [
+745,
+582,
+768,
+602
+]
+},
+{
+"text": "12d",
+"box": [
+745,
+642,
+768,
+660
+]
+},
+{
+"text": "14b Treasury Tipped Occupation Code(s)",
+"box": [
+545,
+674,
+738,
+694
+]
+},
+{
+"text": "16 State wages, tips, etc.",
+"box": [
+321,
+731,
+455,
+756
+]
+},
+{
+"text": "17 State income tax",
+"box": [
+460,
+734,
+571,
+750
+]
+},
+{
+"text": "31,832.74",
+"box": [
+396,
+763,
+456,
+786
+]
+},
+{
+"text": "1,256.39",
+"box": [
+533,
+764,
+585,
+787
+]
+},
+{
+"text": "18 Local wages, tips, etc.",
+"box": [
+591,
+734,
+731,
+752
+]
+},
+{
+"text": "19 Local income tax",
+"box": [
+731,
+734,
+841,
+750
+]
+},
+{
+"text": "31,832.74",
+"box": [
+666,
+763,
+726,
+786
+]
+},
+{
+"text": "1,027.61",
+"box": [
+803,
+765,
+856,
+786
+]
+},
+{
+"text": "20 Locality name",
+"box": [
+863,
+734,
+940,
+750
+]
+},
+{
+"text": "PITTSBURG",
+"box": [
+860,
+764,
+937,
+784
+]
+},
+{
+"text": "6,366.55",
+"box": [
+402,
+826,
+456,
+850
+]
+},
+{
+"text": "Form",
+"box": [
+58,
+892,
+94,
+910
+]
+},
+{
+"text": "W-2",
+"box": [
+91,
+860,
+161,
+910
+]
+},
+{
+"text": "Wage and Tax Statement",
+"box": [
+170,
+876,
+379,
+903
+]
+},
+{
+"text": "Copy B-To Be Filed With Employee's FEDERAL Tax Return.",
+"box": [
+58,
+920,
+436,
+943
+]
+},
+{
+"text": "This information is being furnished to the Internal Revenue Service.",
+"box": [
+58,
+946,
+450,
+966
+]
+},
+{
+"text": "254.66",
+"box": [
+543,
+826,
+585,
+848
+]
+},
+{
+"text": "2026",
+"box": [
+475,
+858,
+584,
+907
+]
+},
+{
+"text": "6,366.55",
+"box": [
+672,
+826,
+726,
+849
+]
+},
+{
+"text": "159.16",
+"box": [
+813,
+825,
+859,
+847
+]
+},
+{
+"text": "COLUMBUS",
+"box": [
+857,
+826,
+937,
+844
+]
+},
+{
+"text": "Department of the Treasury-Internal Revenue Service",
+"box": [
+662,
+862,
+941,
+880
+]
+}
+]

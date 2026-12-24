@@ -49,6 +49,21 @@ def weekly(vault: Vault, now: float | None = None) -> dict:
     }
 
 
+def bars(counts: dict) -> list[dict]:
+    """Rows for a bar chart: name, count and the bar's length in percent of the longest."""
+    top = max(counts.values(), default=0)
+    return [{"name": k, "n": n, "pct": round(100 * n / top) if top else 0} for k, n in counts.items()]
+
+
+def tiles(rep: dict) -> list[dict]:
+    docs = sum(rep["documents_by_form"].values())
+    return [{"label": "Files received", "n": rep["files_received"]}, {"label": "Pages received", "n": rep["pages_received"]},
+            {"label": "Documents read", "n": docs}, {"label": "Values read", "n": rep["fields_read"]},
+            {"label": "Values flagged", "n": rep["fields_flagged"], "tone": "warn" if rep["fields_flagged"] else ""},
+            {"label": "Values corrected", "n": rep["fields_corrected"]}, {"label": "Documents approved", "n": rep["documents_approved"], "tone": "good" if rep["documents_approved"] else ""},
+            {"label": "Entry sheets exported", "n": rep["exports"]}]
+
+
 def render(rep: dict) -> str:
     lines = [f"Tax intake weekly counts, week ending {rep['week_ending']}", ""]
     for k, v in rep.items():

@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:00.426 --> 00:00:04.101
+Lesson 7. Checks across a client's documents.
+
+2
+00:00:04.950 --> 00:00:11.200
+Beyond each form, the app looks at a client's whole set of documents. Open Rosa Delgado.
+
+3
+00:00:11.918 --> 00:00:22.743
+Under Forms expected from this client, type what the client told you to expect. Rosa mentioned two W-2s and one 1099-NEC. Press Save.
+
+4
+00:00:23.455 --> 00:00:34.055
+Checks across documents now says a W-2 is missing. The app compares what you expected with what arrived. It is a prompt to ask the client, not a decision.
+
+5
+00:00:34.768 --> 00:00:49.943
+A check on one form names it. On Rosa's W-2, box 4, Social Security tax, should be six point two percent of boxes 3 and 7, and it is not. Show the boxes opens the page with those boxes outlined.
+
+6
+00:00:50.647 --> 00:01:00.222
+The link at the top goes back to the client. Read Checks across documents before you hand a client off. Next lesson: a reviewer approves a form.

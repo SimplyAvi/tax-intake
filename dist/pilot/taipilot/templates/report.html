@@ -1,7 +1,0 @@
-{% extends "base.html" %}{% block title %}Weekly counts{% endblock %}{% block main %}
-<h1>Weekly counts</h1>
-<p>Counts only: no client names, numbers or amounts. Nothing is sent anywhere; save the report and send it yourself if the pilot asks for it.</p>
-<pre class="report">{{ text }}</pre>
-{% if saved %}<p>Saved to <code>{{ saved }}</code></p>{% endif %}
-<form method="post" action="/report/weekly"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary">Save this week's report</button></form>
-{% endblock %}

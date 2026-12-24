@@ -1,0 +1,686 @@
+[
+{
+"text": "a Employee's social security number",
+"box": [
+265,
+160,
+432,
+184
+]
+},
+{
+"text": "987-65-4329",
+"box": [
+316,
+186,
+383,
+205
+]
+},
+{
+"text": "OMB No. 1545-0029",
+"box": [
+450,
+191,
+542,
+211
+]
+},
+{
+"text": "b Employer identification number (EIN)",
+"box": [
+105,
+195,
+280,
+222
+]
+},
+{
+"text": "55-419898źźę",
+"box": [
+274,
+230,
+338,
+247
+]
+},
+{
+"text": "c Employer's name, address, and ZIP code",
+"box": [
+107,
+240,
+302,
+269
+]
+},
+{
+"text": "Meridian Veterinary Clinic",
+"box": [
+102,
+264,
+244,
+290
+]
+},
+{
+"text": "250 Mill Pond Dr",
+"box": [
+104,
+282,
+195,
+302
+]
+},
+{
+"text": "Newark, NJ 07102",
+"box": [
+104,
+301,
+202,
+322
+]
+},
+{
+"text": "d Control number",
+"box": [
+108,
+379,
+195,
+399
+]
+},
+{
+"text": "e Employee's first name and initial",
+"box": [
+111,
+425,
+270,
+451
+]
+},
+{
+"text": "Tomas",
+"box": [
+109,
+451,
+146,
+465
+]
+},
+{
+"text": "1205 Sunset Blvd",
+"box": [
+108,
+476,
+205,
+497
+]
+},
+{
+"text": "Raleigh, NC 27601",
+"box": [
+110,
+496,
+209,
+518
+]
+},
+{
+"text": "54977",
+"box": [
+296,
+414,
+329,
+430
+]
+},
+{
+"text": "Last name",
+"box": [
+301,
+437,
+352,
+453
+]
+},
+{
+"text": "Chowdhury",
+"box": [
+300,
+460,
+366,
+480
+]
+},
+{
+"text": "Safe, accurate,",
+"box": [
+550,
+181,
+622,
+197
+]
+},
+{
+"text": "FAST! Use",
+"box": [
+550,
+195,
+600,
+210
+]
+},
+{
+"text": "nse+ file",
+"box": [
+631,
+189,
+724,
+218
+]
+},
+{
+"text": "1 Wages, tips, other compensation",
+"box": [
+518,
+220,
+666,
+245
+]
+},
+{
+"text": "94,864.40",
+"box": [
+626,
+251,
+677,
+265
+]
+},
+{
+"text": "3 Social security wages",
+"box": [
+521,
+264,
+632,
+288
+]
+},
+{
+"text": "106,032.15",
+"box": [
+621,
+295,
+680,
+315
+]
+},
+{
+"text": "5 Medicare wages and tips",
+"box": [
+522,
+309,
+648,
+334
+]
+},
+{
+"text": "106,032.15ł",
+"box": [
+626,
+340,
+683,
+356
+]
+},
+{
+"text": "Visit the IRS website at",
+"box": [
+737,
+189,
+839,
+212
+]
+},
+{
+"text": "www.irs.gov/efile.",
+"box": [
+739,
+207,
+822,
+225
+]
+},
+{
+"text": "2 Federal income tax withheld",
+"box": [
+685,
+229,
+823,
+251
+]
+},
+{
+"text": "16,078.16",
+"box": [
+791,
+260,
+843,
+278
+]
+},
+{
+"text": "4 Social security tax withheld",
+"box": [
+690,
+274,
+821,
+297
+]
+},
+{
+"text": "6,573.99",
+"box": [
+802,
+306,
+845,
+320
+]
+},
+{
+"text": "6 Medicare tax withheld",
+"box": [
+691,
+319,
+802,
+341
+]
+},
+{
+"text": "1,537.47",
+"box": [
+803,
+349,
+848,
+368
+]
+},
+{
+"text": "7 Social security tips",
+"box": [
+525,
+354,
+624,
+378
+]
+},
+{
+"text": "8 Allocated tips",
+"box": [
+694,
+365,
+770,
+385
+]
+},
+{
+"text": "9",
+"box": [
+527,
+403,
+536,
+416
+]
+},
+{
+"text": "10 Dependent care benefits",
+"box": [
+692,
+410,
+820,
+434
+]
+},
+{
+"text": "11 Nonqualified plans",
+"box": [
+524,
+423,
+626,
+445
+]
+},
+{
+"text": "Suff.",
+"box": [
+495,
+447,
+517,
+459
+]
+},
+{
+"text": "13",
+"box": [
+526,
+472,
+540,
+486
+]
+},
+{
+"text": "Statutory",
+"box": [
+545,
+469,
+575,
+482
+]
+},
+{
+"text": "employee",
+"box": [
+546,
+482,
+578,
+492
+]
+},
+{
+"text": "Retirement",
+"box": [
+594,
+474,
+632,
+484
+]
+},
+{
+"text": "Third-party",
+"box": [
+644,
+474,
+682,
+489
+]
+},
+{
+"text": "sick pay",
+"box": [
+646,
+486,
+674,
+499
+]
+},
+{
+"text": "12a See instructions for box 12",
+"box": [
+695,
+456,
+833,
+478
+]
+},
+{
+"text": "TT",
+"box": [
+712,
+482,
+739,
+494
+]
+},
+{
+"text": "6,577.01",
+"box": [
+810,
+486,
+857,
+504
+]
+},
+{
+"text": "12b",
+"box": [
+699,
+503,
+716,
+517
+]
+},
+{
+"text": "14a Other",
+"box": [
+528,
+517,
+575,
+532
+]
+},
+{
+"text": "11,788.72",
+"box": [
+808,
+534,
+860,
+552
+]
+},
+{
+"text": "12c",
+"box": [
+700,
+550,
+719,
+563
+]
+},
+{
+"text": "D",
+"box": [
+720,
+575,
+732,
+590
+]
+},
+{
+"text": "11,167.75",
+"box": [
+811,
+579,
+863,
+598
+]
+},
+{
+"text": "12d",
+"box": [
+702,
+596,
+722,
+610
+]
+},
+{
+"text": "14b Treasury Tipped Occupation Code(s)",
+"box": [
+531,
+610,
+698,
+635
+]
+},
+{
+"text": "W",
+"box": [
+720,
+621,
+736,
+635
+]
+},
+{
+"text": "790.12",
+"box": [
+828,
+624,
+866,
+645
+]
+},
+{
+"text": "f Employee's address and ZIP code",
+"box": [
+114,
+614,
+282,
+639
+]
+},
+{
+"text": "15 State",
+"box": [
+110,
+638,
+151,
+656
+]
+},
+{
+"text": "Employer's state ID number",
+"box": [
+149,
+640,
+286,
+663
+]
+},
+{
+"text": "NC",
+"box": [
+119,
+664,
+139,
+681
+]
+},
+{
+"text": "267684-55źšę",
+"box": [
+212,
+669,
+276,
+687
+]
+},
+{
+"text": "16 State wages, tips, etc.",
+"box": [
+338,
+648,
+458,
+673
+]
+},
+{
+"text": "17 State income tax",
+"box": [
+457,
+653,
+557,
+674
+]
+},
+{
+"text": "94,864.40",
+"box": [
+404,
+677,
+457,
+695
+]
+},
+{
+"text": "3,671.09",
+"box": [
+523,
+683,
+569,
+699
+]
+},
+{
+"text": "18 Local wages, tips, etc.",
+"box": [
+572,
+659,
+689,
+682
+]
+},
+{
+"text": "19 Local income tax",
+"box": [
+694,
+665,
+789,
+684
+]
+},
+{
+"text": "20 Locality name",
+"box": [
+804,
+672,
+870,
+687
+]
+},
+{
+"text": "For W-2 Wage and Tax Statement",
+"box": [
+107,
+743,
+396,
+784
+]
+},
+{
+"text": "Copy B-To Be Filed With Employee's FEDERAL Tax Return.",
+"box": [
+111,
+788,
+446,
+819
+]
+},
+{
+"text": "This information is being furnished to the Internal Revenue Service.",
+"box": [
+111,
+808,
+459,
+840
+]
+},
+{
+"text": "2026",
+"box": [
+476,
+755,
+573,
+797
+]
+},
+{
+"text": "Department of the Treasury-Internal Revenue Service",
+"box": [
+639,
+763,
+879,
+789
+]
+}
+]

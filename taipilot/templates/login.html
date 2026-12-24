@@ -1,8 +1,14 @@
-{% extends "base.html" %}{% block main %}
-<section class="card narrow"><h1>Sign in</h1>
+{% extends "auth_base.html" %}{% block title %}Sign in{% endblock %}
+{% block steps %}<li class="done">Database unlocked</li><li class="cur">Sign in</li><li>Your clients</li>{% endblock %}
+{% block main %}
+<section class="card gate-card"><h1>Sign in</h1>
+<p class="muted">Use your own account. You do not have one yet? The office administrator adds you and shows you a QR code to scan, so ask them.</p>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <form method="post" action="/login" autocomplete="off">
-<label>User name<input name="username" required autofocus></label>
-<label>Password<input type="password" name="password" required></label>
-<label>Six-digit code from the authenticator app<input name="code" inputmode="numeric" pattern="[0-9 ]*" required></label>
-<button class="primary">Sign in</button></form></section>{% endblock %}
+<label>User name<input name="username" required autofocus autocomplete="username"></label>
+<label>Password<span class="pw"><input type="password" name="password" required autocomplete="current-password"><button type="button" class="link" data-show="password">Show</button></span></label>
+<label>Six-digit code from your authenticator app<input name="code" class="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" required placeholder="000000" aria-describedby="codehelp"></label>
+<p id="codehelp" class="muted">Open the authenticator app on your phone. The code changes every 30 seconds and works once.</p>
+<button class="primary wide">Sign in</button></form></section>
+<details class="gate-help"><summary>Lost your phone, or locked out?</summary><p>Ask the office administrator for a new one-time-code key. After five wrong tries the account waits 15 minutes.</p></details>
+{% endblock %}

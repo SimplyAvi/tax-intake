@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:00.404 --> 00:00:03.904
+Lesson 10. Weekly counts and the audit log.
+
+2
+00:00:04.746 --> 00:00:12.246
+This lesson is for the administrator. After a lock or a restart, the app asks for the database passphrase first.
+
+3
+00:00:12.955 --> 00:00:15.980
+Then sign in with your own password and code.
+
+4
+00:00:17.848 --> 00:00:29.223
+Open Weekly counts. During the pilot, one small report leaves the firm each week. It holds counts only. There are no names, no identification numbers and no amounts.
+
+5
+00:00:29.938 --> 00:00:38.963
+Press Save this week's report. It is written to the reports folder on this Mac. The app sends nothing; you read the file and send it yourself.
+
+6
+00:00:39.675 --> 00:00:50.650
+Open Audit log. Every sign-in, every opened document, correction, approval and download is here, with the person and the time. Typed values are withheld.
+
+7
+00:00:51.364 --> 00:01:01.139
+Each entry is chained to the one before, and the page says whether the chain is intact. Filter by person or action. Here are the accounts you added.
+
+8
+00:01:01.854 --> 00:01:10.429
+An auditor sees this page and nothing else, and reviews these account and assignment entries. That is the check on the administrator.
+
+9
+00:01:11.135 --> 00:01:24.435
+Settings, linked from the People page, opens on this Mac only: the office address, the watched folder, the model and the port. That is the end of the training. Keep the install-day checklist beside the desk.

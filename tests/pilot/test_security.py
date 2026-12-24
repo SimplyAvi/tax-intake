@@ -56,7 +56,7 @@ def test_sign_in_needs_the_password_and_a_fresh_one_time_code_and_does_not_say_w
     assert wrong_pw.text == wrong_code.text and "sign-in failed" in wrong_pw.text
     assert client.get("/").headers["location"] == "/login"
     token = sign_in(client, secret)
-    assert client.get("/").status_code == 200 and token
+    assert client.get("/admin").status_code == 200 and token  # the first account is the office administrator; its home page is /admin
     other = local(client.app)  # the same code is refused a second time
     r = other.post("/login", data={"username": "avery", "password": PASSWORD, "code": pyotp.TOTP(secret).now()})
     assert r.status_code == 401
@@ -79,9 +79,9 @@ def test_a_session_ends_after_the_idle_limit(signed_in):
     token = signed_in.cookies.get("sid")
     sessions._s[token].last_seen = clock["t"]
     clock["t"] += sessions.idle - 1
-    assert signed_in.get("/").status_code == 200
+    assert signed_in.get("/admin").status_code == 200
     clock["t"] += sessions.idle + 1
-    assert signed_in.get("/").headers["location"] == "/login"
+    assert signed_in.get("/admin").headers["location"] == "/login"
 
 
 def test_the_database_key_is_dropped_after_the_key_idle_limit(settings):
@@ -149,7 +149,7 @@ def test_without_filevault_setup_and_unlock_are_refused(settings):
 def test_changes_need_the_per_session_token_and_pages_forbid_framing_and_outside_scripts(signed_in):
     assert signed_in.post("/doc/1/approve").status_code == 403
     assert signed_in.post("/upload", files=[("files", ("a.png", b"x", "image/png"))]).status_code == 403
-    r = signed_in.get("/")
+    r = signed_in.get("/admin")
     assert "frame-ancestors 'none'" in r.headers["content-security-policy"] and "script-src 'self'" in r.headers["content-security-policy"]
     assert r.headers["cache-control"] == "no-store" and csrf_of(signed_in) in r.text
 

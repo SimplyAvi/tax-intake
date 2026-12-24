@@ -1,0 +1,578 @@
+[
+{
+"text": "a Employee's social security number",
+"box": [
+304,
+154,
+469,
+183
+]
+},
+{
+"text": "987-65-4322",
+"box": [
+356,
+180,
+421,
+198
+]
+},
+{
+"text": "b Employer identification number (EIN)",
+"box": [
+153,
+193,
+323,
+218
+]
+},
+{
+"text": "OMB No. 1545-0029 FAST! Use",
+"box": [
+485,
+183,
+636,
+206
+]
+},
+{
+"text": "Safo, accurate, unse + file",
+"box": [
+584,
+164,
+762,
+215
+]
+},
+{
+"text": "1 Wages, tips, other compensation",
+"box": [
+551,
+212,
+700,
+239
+]
+},
+{
+"text": "61-6655736\u0142",
+"box": [
+315,
+225,
+376,
+243
+]
+},
+{
+"text": "e Employer's name, address, and ZIP code",
+"box": [
+153,
+239,
+341,
+267
+]
+},
+{
+"text": "Copperline Builders LLC",
+"box": [
+150,
+262,
+279,
+289
+]
+},
+{
+"text": "5258 Lakeview Dr",
+"box": [
+150,
+278,
+243,
+303
+]
+},
+{
+"text": "Hartford, CT 06103",
+"box": [
+149,
+298,
+248,
+324
+]
+},
+{
+"text": "d Control number",
+"box": [
+153,
+377,
+234,
+399
+]
+},
+{
+"text": "\u2022 Employee's first name and initial",
+"box": [
+152,
+423,
+304,
+451
+]
+},
+{
+"text": "Sofia",
+"box": [
+149,
+447,
+178,
+465
+]
+},
+{
+"text": "5690 Oak Street",
+"box": [
+147,
+473,
+234,
+496
+]
+},
+{
+"text": "Albany, NY 12203",
+"box": [
+149,
+494,
+243,
+517
+]
+},
+{
+"text": "30195",
+"box": [
+328,
+411,
+363,
+428
+]
+},
+{
+"text": "Last name",
+"box": [
+333,
+434,
+382,
+453
+]
+},
+{
+"text": "Ibarra",
+"box": [
+331,
+459,
+366,
+476
+]
+},
+{
+"text": "3 Social security wages",
+"box": [
+553,
+257,
+666,
+284
+]
+},
+{
+"text": "Visit the IRS website at",
+"box": [
+777,
+179,
+881,
+201
+]
+},
+{
+"text": "www.irs.gov/efile.",
+"box": [
+778,
+195,
+865,
+215
+]
+},
+{
+"text": "2 Federal income tax withheld",
+"box": [
+722,
+221,
+862,
+243
+]
+},
+{
+"text": "1.992.44",
+"box": [
+835,
+252,
+882,
+269
+]
+},
+{
+"text": "4 Social security tax withheld",
+"box": [
+721,
+267,
+859,
+296
+]
+},
+{
+"text": "1,563.66",
+"box": [
+835,
+299,
+883,
+317
+]
+},
+{
+"text": "5 Medicare wages and tips",
+"box": [
+553,
+304,
+680,
+333
+]
+},
+{
+"text": "22,176.75",
+"box": [
+658,
+289,
+713,
+309
+]
+},
+{
+"text": "25,220.29",
+"box": [
+659,
+337,
+713,
+354
+]
+},
+{
+"text": "6 Medicare tax withheld",
+"box": [
+723,
+314,
+837,
+339
+]
+},
+{
+"text": "365.69",
+"box": [
+845,
+347,
+885,
+364
+]
+},
+{
+"text": "7 Social security tips",
+"box": [
+553,
+351,
+654,
+376
+]
+},
+{
+"text": "8 Allocated tips",
+"box": [
+723,
+361,
+802,
+384
+]
+},
+{
+"text": "3,043.5\u00ee\u0219\u0161\u00ee\u0161",
+"box": [
+667,
+382,
+715,
+403
+]
+},
+{
+"text": "10 Dependent care benefits",
+"box": [
+720,
+410,
+850,
+434
+]
+},
+{
+"text": "Suff. 11 Nonqualified plans",
+"box": [
+519,
+443,
+654,
+470
+]
+},
+{
+"text": "\u00a1Ra see instructions for box \u0142\u0105\u0142",
+"box": [
+720,
+456,
+862,
+501
+]
+},
+{
+"text": "2,492.62",
+"box": [
+838,
+488,
+886,
+507
+]
+},
+{
+"text": "13",
+"box": [
+553,
+494,
+571,
+507
+]
+},
+{
+"text": "ick pa",
+"box": [
+675,
+511,
+696,
+524
+]
+},
+{
+"text": "14 Other",
+"box": [
+551,
+541,
+596,
+562
+]
+},
+{
+"text": "12b",
+"box": [
+720,
+505,
+742,
+523
+]
+},
+{
+"text": "saer",
+"box": [
+722,
+521,
+729,
+544
+]
+},
+{
+"text": "DD",
+"box": [
+735,
+530,
+758,
+546
+]
+},
+{
+"text": "12c",
+"box": [
+722,
+552,
+742,
+575
+]
+},
+{
+"text": "7,480.7\u0142\u0142",
+"box": [
+840,
+536,
+888,
+556
+]
+},
+{
+"text": "D",
+"box": [
+742,
+577,
+755,
+596
+]
+},
+{
+"text": "2,926.1o\u0142",
+"box": [
+841,
+583,
+888,
+604
+]
+},
+{
+"text": "12d",
+"box": [
+722,
+600,
+744,
+625
+]
+},
+{
+"text": "f Employee's address and ZIP code",
+"box": [
+152,
+611,
+309,
+636
+]
+},
+{
+"text": "15 State Employer's state ID number",
+"box": [
+147,
+633,
+312,
+663
+]
+},
+{
+"text": "NY",
+"box": [
+154,
+660,
+174,
+677
+]
+},
+{
+"text": "394396-351",
+"box": [
+240,
+664,
+304,
+686
+]
+},
+{
+"text": "16 State wages, tips, etc.",
+"box": [
+361,
+647,
+478,
+675
+]
+},
+{
+"text": "17 State income tax",
+"box": [
+477,
+654,
+574,
+678
+]
+},
+{
+"text": "22,294.19",
+"box": [
+425,
+678,
+478,
+696
+]
+},
+{
+"text": "961.34",
+"box": [
+550,
+684,
+587,
+707
+]
+},
+{
+"text": "18 Local wages, tips, etc. 19 Local income tax",
+"box": [
+591,
+662,
+808,
+695
+]
+},
+{
+"text": "20 Locality name",
+"box": [
+823,
+678,
+891,
+702
+]
+},
+{
+"text": "Fom W-2 Wage and Tax Statement",
+"box": [
+145,
+732,
+417,
+784
+]
+},
+{
+"text": "Copy B-To Be Filed With Employee's FEDERAL Tax Return.",
+"box": [
+143,
+780,
+461,
+823
+]
+},
+{
+"text": "This information is being furnished to the Internal Revenue Service.",
+"box": [
+141,
+800,
+474,
+845
+]
+},
+{
+"text": "2025",
+"box": [
+490,
+756,
+588,
+804
+]
+},
+{
+"text": "Department of the Treasury -Interal Revenue Service",
+"box": [
+647,
+773,
+897,
+810
+]
+}
+]

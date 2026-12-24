@@ -1,0 +1,33 @@
+WEBVTT
+
+1
+00:00:00.419 --> 00:00:03.819
+Lesson 6. A page the app cannot read.
+
+2
+00:00:04.673 --> 00:00:13.098
+Not every page is a form the app recognises. Open James Brennan. His second document says needs manual entry.
+
+3
+00:00:13.813 --> 00:00:24.788
+The app could not tell what this page is. A crumpled page or a poor photo can do that, and the app never invents values for a page it does not understand. Open it.
+
+4
+00:00:25.502 --> 00:00:33.252
+The page is on the left. On the right, the app asks which form this is. Type part of the form's name to shorten the list.
+
+5
+00:00:33.969 --> 00:00:47.969
+This one is a 1099-INT. Pick it, and two buttons light up. Read it as that form sends the page to the local model again. Type the boxes by hand opens an empty form beside the page.
+
+6
+00:00:48.677 --> 00:00:51.102
+Press Type the boxes by hand.
+
+7
+00:00:51.816 --> 00:01:00.941
+Select a box, press Correct, type what the page shows, and press Enter. The interest income here is one thousand two hundred forty dollars.
+
+8
+00:01:01.657 --> 00:01:15.857
+What you type is checked by the same rules and approved the same way. A page that is not a form, such as a cover letter, you enter in your tax software as always. Next lesson: checks across a client's documents.
