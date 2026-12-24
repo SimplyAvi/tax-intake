@@ -32,20 +32,27 @@ def listen_addresses(s: config.Settings, resolve=lan_address_toward) -> list[str
     return ["127.0.0.1", lan]
 
 
+def listen_sockets_for(s: config.Settings, resolve=lan_address_toward) -> list[tuple[str, int]]:
+    """Server mode listens on 127.0.0.1 only, one port for staff and one for administrators; the proxy in front is the only thing that reaches them."""
+    if s.network_mode == "server":
+        return [("127.0.0.1", s.staff_port), ("127.0.0.1", s.admin_port)]
+    return [(addr, s.port) for addr in listen_addresses(s, resolve)]
+
+
 def serve(s: config.Settings) -> None:
     import uvicorn
 
     from .web import create_app, filevault_on
-    if s.require_filevault and not filevault_on():
+    if s.network_mode == "office" and s.require_filevault and not filevault_on():
         sys.exit("FileVault is off. Turn it on in System Settings, Privacy & Security, FileVault, then start again.")
     s.watch_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     if not ollama.alive(s.ollama_host):
         print(f"Warning: no model server answers at {s.ollama_host}; start Ollama before reading documents.", file=sys.stderr)
     socks = []
-    for addr in listen_addresses(s):
+    for addr, port in listen_sockets_for(s):
         sk = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         sk.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        sk.bind((addr, s.port))
+        sk.bind((addr, port))
         socks.append(sk)
     uvicorn.Server(uvicorn.Config(create_app(s), log_level="warning", server_header=False, access_log=False)).run(sockets=socks)
 
@@ -60,6 +67,11 @@ def main(argv=None) -> None:
     st.add_argument("--office-address"); st.add_argument("--clear-office-address", action="store_true")
     st.add_argument("--watch-dir", type=Path); st.add_argument("--confirm-existing-files", action="store_true", help="the watched folder already holds files; read and then delete them")
     st.add_argument("--model"); st.add_argument("--port", type=int)
+    st.add_argument("--network-mode", choices=config.NETWORK_MODES, help="office (a Mac and one office address) or server (a Linux server reached over the VPN)")
+    st.add_argument("--server-name", action="append", help="a name staff type in the browser; repeat for more (server mode)")
+    st.add_argument("--admin-login", action="append", help="a VPN login allowed on the admin port; repeat for more (server mode)")
+    st.add_argument("--staff-port", type=int); st.add_argument("--admin-port", type=int)
+    st.add_argument("--disk-check", choices=config.DISK_CHECKS); st.add_argument("--kms-key", help="the firm's KMS key ARN, for the aws-ebs disk check")
     a = ap.parse_args(argv)
     s = config.load(a.home)
     if a.cmd == "serve":
@@ -83,10 +95,23 @@ def main(argv=None) -> None:
                 a.watch_dir = config.check_watch_dir(a.watch_dir, s.home, a.confirm_existing_files)
             except config.ConfigError as e:
                 sys.exit(str(e))
-        for k in ("watch_dir", "model", "port"):
+        for k in ("watch_dir", "model", "port", "network_mode", "staff_port", "admin_port", "disk_check"):
             if getattr(a, k) is not None:
                 setattr(s, k, getattr(a, k))
-        s.validate().save()
+        if a.server_name is not None:
+            s.server_names = a.server_name
+        if a.admin_login is not None:
+            s.admin_logins = a.admin_login
+        if a.kms_key is not None:
+            s.kms_key_arn = a.kms_key
+        try:
+            s.validate().save()
+        except config.ConfigError as e:
+            sys.exit(str(e))
+        if s.network_mode == "server":
+            print(f"server mode\nnames {', '.join(s.server_names)}\nadministrators {', '.join(s.admin_logins)}\nports staff {s.staff_port}, admin {s.admin_port}\n"
+                  f"disk check {s.disk_check}\nmodel {s.model}\nwatched folder {s.watch_dir}")
+            return
         print(f"model {s.model}\nmodel server {s.ollama_host}\nport {s.port}\noffice address {s.office_address or 'none (this computer only)'}\nwatched folder {s.watch_dir}")
 
 
