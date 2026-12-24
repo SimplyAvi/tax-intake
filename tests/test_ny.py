@@ -133,7 +133,31 @@ def test_filled_new_york_pdf_carries_the_ground_truth_in_its_boxes(part):
         assert filled["Box_a"] == first["employee_ssn"].replace("-", ""), "nine digits fit the box; dashes would be cut off"
     else:
         first = d["truth"]["records"][0]
-        assert filled["LN1_AMT.0"] == first["box1_gross_distribution"] and filled["LN14_AMT.0"] == first["box14_state_tax"]
+        assert filled["Box 1 Dollar"] == first["box1_gross_distribution"]
+        assert filled["Box 12a Dollar"] == first["box14_state_tax"], "the widget named 12a sits under the printed box 14"
+
+
+def test_second_records_and_check_boxes_land_in_their_own_boxes():
+    """The 2026 IT-2 and IT-1099-R renamed every widget. fill refuses a text widget the blank lacks but skips a check box it lacks
+    without a word, and the second record of each form is named differently from the first."""
+    docs = [d for k in SEEDS for d in ny.household_docs(ny.make_household(random.Random(f"2026/hh{k}")))]
+    it2 = next((d for d in docs if d["part"] == "it2" and len(d["truth"]["w2s"]) == 2 and d["truth"]["w2s"][1]["box13_retirement_plan"]), None)
+    assert it2, "the fixed seeds must include an IT-2 whose second W-2 has box 13 retirement plan checked"
+    first, second = it2["truth"]["w2s"]
+    filled = PdfReader(io.BytesIO(render_pdf.fill(it2["layout"], it2["truth"], it2["meta"]))).get_fields()
+    assert filled["2_Box_1"].get("/V") == second["box1_wages"] and filled["2_Box_c1"].get("/V") == second["employer_name"]
+    assert filled["2 Box_13b"].get("/V") not in (None, "/Off")
+    assert (filled["Box_13b"].get("/V") not in (None, "/Off")) == first["box13_retirement_plan"]
+
+    r = next((d for d in docs if d["part"] == "it1099r" and len(d["truth"]["records"]) == 2
+              and d["truth"]["records"][1]["box2b_total_distribution"] and d["truth"]["records"][1]["box14_state_tax"]), None)
+    assert r, "the fixed seeds must include an IT-1099-R whose second record is a total distribution with NY tax withheld"
+    first, second = r["truth"]["records"]
+    filled = PdfReader(io.BytesIO(render_pdf.fill(r["layout"], r["truth"], r["meta"]))).get_fields()
+    assert filled["Box 1 Dollar2"].get("/V") == second["box1_gross_distribution"] and filled["Box 12a Dollar2"].get("/V") == second["box14_state_tax"]
+    assert filled["Payer's Name & Addr-12"].get("/V") == second["payer_name"]
+    assert filled["Box 2b -TD2"].get("/V") not in (None, "/Off")
+    assert (filled["Box 2b -TD"].get("/V") not in (None, "/Off")) == first["box2b_total_distribution"]
 
 
 def test_scorer_reads_the_records_of_a_new_york_summary_form():

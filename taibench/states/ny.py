@@ -19,7 +19,7 @@ OTHER = [("Yonkers", "NY", "10701"), ("Albany", "NY", "12203"), ("Buffalo", "NY"
 CITIES = NYC_BOROUGHS * 3 + OTHER  # about two thirds of the fake residents live in the five boroughs
 NYC_CITY_NAMES = {c[0] for c in NYC_BOROUGHS}
 # Year paths, not current_forms/: the department points current_forms/ at each new year's form and has republished it there.
-URLS = {"it2": "https://www.tax.ny.gov/pdf/2026/inc/it2_2026_fill_in.pdf", "it1099r": "https://www.tax.ny.gov/pdf/current_forms/it/it1099r_fill_in.pdf",
+URLS = {"it2": "https://www.tax.ny.gov/pdf/2026/inc/it2_2026_fill_in.pdf", "it1099r": "https://www.tax.ny.gov/pdf/2026/inc/it1099r_2026_fill_in.pdf",
         "it201": "https://www.tax.ny.gov/pdf/2025/inc/it201_2025_fill_in.pdf"}  # the 2026 IT-201 is not published yet
 
 
@@ -373,25 +373,34 @@ def _it2_values(t, meta, layout):
     return d, checks
 
 
+# Widgets of 1099-R Record 1 on the 2026 IT-1099-R; Record 2 appends "2" to each name. The right column prints the federal 1099-R's
+# box numbers (14, 16, 17, 18, 19) but its widgets keep the numbers of an older layout (Box 12a Dollar sits in box 14).
+IT1099R_WIDGETS = {"recipient_ssn": "Recipient's ID", "payer_ein": "Payer's FIN", "account_number": "Box C_account_number",
+                   "box1_gross_distribution": "Box 1 Dollar", "box2a_taxable_amount": "Box 2a Dollar", "box3_capital_gain": "Box 3 Dollar",
+                   "box7_distribution_codes": "Dist-Code", "box9b_total_employee_contributions": "Box 9b Dollar", "box10_irr_amount": "Box 10 Dollar",
+                   "box11_first_year_roth": "Box 11a", "box14_state_tax": "Box 12a Dollar", "box16_state_distribution": "Box 14 Dollar",
+                   "box17a_local_tax": "Box 15a Dollar", "box17b_local_tax": "Box 15b Dollar", "box18a_locality": "Locality Name A",
+                   "box18b_locality": "Locality Name B", "box19a_local_distribution": "Box 17a Dollar", "box19b_local_distribution": "Box 17b Dollar"}
+IT1099R_CHECKS = {"box2b_taxable_amount_not_determined": "Box 2b", "box2b_total_distribution": "Box 2b -TD"}
+
+
 def _it1099r_values(t, meta, layout):
-    d, checks = {"TP_NAME": t["taxpayer_name"], "TP_SSN": t["taxpayer_ssn"]}, set()
+    d, checks = {"Recipent's Name": t["taxpayer_name"], "Recipient's SSN": t["taxpayer_ssn"]}, set()  # "Recipent" is the form's own spelling
     for i, it in enumerate(t["records"]):
-        top_first = i == 0  # the two records on the page label their two payer lines in opposite order
-        line1, line2 = ("1099R_ADDRESS1", "1099R_ADDRESS") if top_first else ("1099R_ADDRESS", "1099R_ADDRESS1")
-        names = {"recipient_ssn": "1099R_SSN", "payer_ein": "LNB_SSN", "account_number": "LNC_SSN", "box1_gross_distribution": "LN1_AMT", "box2a_taxable_amount": "LN2a_AMT",
-                 "box3_capital_gain": "LN3_AMT", "box7_distribution_codes": "LN7_CODE", "box9a_percentage_of_total": "LN9a_PCT4", "box9b_total_employee_contributions": "LN9b_AMT",
-                 "box10_irr_amount": "LN10_AMT", "box11_first_year_roth": "LN11_DATECCYY", "box14_state_tax": "LN14_AMT", "box16_state_distribution": "LN16_AMT",
-                 "box17a_local_tax": "LN17a_AMT", "box17b_local_tax": "LN17b_AMT", "box18a_locality": "LN18a_DESC", "box18b_locality": "LN18b_DESC",
-                 "box19a_local_distribution": "LN19a_AMT", "box19b_local_distribution": "LN19b_AMT"}
-        for key, name in names.items():
+        n = "2" if i else ""
+        for key, name in IT1099R_WIDGETS.items():
             if it[key]:
-                d[f"{name}.{i}"] = it[key]
-        d[f"{line1}.{i}"] = it["payer_name"]
-        d[f"{line2}.{i}"] = f"{it['payer_street']}, {it['payer_city']}, {it['payer_state']} {it['payer_zip']}"
-        if it["box2b_taxable_amount_not_determined"]:
-            checks.add(f"LN2b_1_CBX.{i}")
-        if it["box2b_total_distribution"]:
-            checks.add(f"LN2b_2_CBX.{i}")
+                d[name + n] = it[key]
+        if it["box9a_percentage_of_total"]:  # box 9a is two widgets either side of a printed decimal point
+            whole, _, frac = it["box9a_percentage_of_total"].partition(".")
+            d["Percentage Box 1" + n] = whole
+            if frac:
+                d["Percentage Box 2" + n] = frac
+        d["Payer's Name & Addr-1" + n] = it["payer_name"]
+        d["Payer's Name & Addr-1B" + n] = f"{it['payer_street']}, {it['payer_city']}, {it['payer_state']} {it['payer_zip']}"
+        for key, name in IT1099R_CHECKS.items():
+            if it[key]:
+                checks.add(name + n)
     return d, checks
 
 
