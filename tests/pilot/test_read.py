@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -86,21 +87,20 @@ def test_each_value_is_stored_with_the_page_box_and_match_found_by_its_printed_t
 @needs_text_reader
 def test_reads_that_start_together_while_the_readers_model_cache_is_cold_each_get_the_pages_text(settings, synthetic, monkeypatch, tmp_path):
     """Intent: TAI-36. In full test runs the review page sometimes had no outlines: runs of the helper that started together while Vision's model
-    cache for the helper's name was cold exited with e5rt errors. A comment added to the helper's source gives it a name no run has used."""
+    cache was cold exited with e5rt errors. Vision keeps that cache per helper file name, so the built helper copied under a name no run has used
+    starts with it cold, while it stays the same signed program as the other reads, so no run builds a Neural Engine model of its own."""
     w2 = synthetic("w2")
-    source = tmp_path / "ocr.swift"
-    source.write_text(ocr.SOURCE.read_text() + f"\n// {tmp_path} {time.time_ns()}\n")
-    monkeypatch.setattr(ocr, "SOURCE", source)
-    bin_dir = settings.home / "bin"
-    exe = ocr.helper(bin_dir)
+    cold = tmp_path / f"ocr-cold-{uuid.uuid4().hex[:12]}"
+    shutil.copy2(ocr.helper(settings.home / "bin"), cold)
+    monkeypatch.setattr(ocr, "helper", lambda bin_dir: cold)
     # Vision puts the cache under the account's home directory, whatever HOME says.
-    cache = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library" / "Caches" / exe.name
+    cache = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library" / "Caches" / cold.name
     image = w2["path"].read_bytes()
     together = threading.Barrier(4)
 
     def read(_):
         together.wait()
-        return ocr.read_lines(bin_dir, image)
+        return ocr.read_lines(tmp_path, image)
 
     try:
         with ThreadPoolExecutor(4) as pool:
