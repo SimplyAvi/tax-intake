@@ -34,8 +34,8 @@ def server_settings(tmp_path):
     return s.validate()
 
 
-def make_app(settings, disk_ok=lambda: True, restart=lambda: None):
-    return create_app(settings, filevault_check=disk_ok, start_worker=False, restart=restart, whois=lambda addr: LOGINS.get(addr))
+def make_app(settings, disk_ok=lambda: True, restart=lambda: None, disk_result_for=lambda s: disk.DiskResult(True)):
+    return create_app(settings, filevault_check=disk_ok, start_worker=False, restart=restart, whois=lambda addr: LOGINS.get(addr), disk_result_for=disk_result_for)
 
 
 @pytest.fixture
@@ -143,12 +143,6 @@ def test_the_admin_pages_answer_only_on_the_admin_port_to_a_configured_administr
     assert call(srv, 9999, ALICE, path=path).status_code == 403, "a port the app does not serve"
 
 
-def test_the_login_is_matched_without_regard_to_case(server_settings):
-    server_settings.admin_logins = ["alice"]
-    app = create_app(server_settings, filevault_check=lambda: True, start_worker=False, whois=lambda addr: "Alice".lower())
-    assert call(app, ADMIN, ALICE, path="/setup").status_code != 403
-
-
 def test_a_post_to_the_admin_port_from_another_site_is_refused_even_for_an_administrator(srv):
     a = admin_client(srv)
     r = a.post("/unlock", data={"passphrase": PASSPHRASE}, headers={"origin": "https://evil.example", "sec-fetch-site": "cross-site"})
@@ -178,6 +172,7 @@ def test_whois_names_the_login_in_lower_case():
     fake_run("", code=1),                                           # the VPN client does not know the address
     fake_run("not json"),
     fake_run(json.dumps({"Node": {"ID": 9}})),                      # a machine with no person behind it
+    fake_run(WHOIS_TAGGED),                                         # a tagged machine, which tailscale gives the shared login tagged-devices
     fake_run("", raises=FileNotFoundError()),                       # no tailscale on the server
     fake_run("", raises=subprocess.TimeoutExpired("tailscale", 5)),
 ])
@@ -203,6 +198,28 @@ def test_the_settings_page_in_server_mode_shows_the_server_fields_and_saves_them
     assert (new.server_names, new.admin_logins, new.staff_port, new.admin_port) == ([NAME, "second.firm.example"], ["alice", "bob"], 8450, 8451)
     left_out = a.post("/admin/settings", data={**form, "admin_logins": "bob"})
     assert left_out.status_code == 400 and "keep your own VPN login" in left_out.text and saved == ["restart"]
+    renamed = a.post("/admin/settings", data={**form, "server_names": "second.firm.example"})
+    assert renamed.status_code == 400 and "keep the name you are using now" in renamed.text and saved == ["restart"]
+
+
+def test_a_settings_save_that_this_server_cannot_pass_is_refused_before_it_locks_everyone_out(server_settings):
+    saved, asked = [], []
+
+    def disk_for(new):
+        asked.append((new.disk_check, new.kms_key_arn))
+        return disk.DiskResult(False, "Volume vol-0abc is not encrypted under the firm's key.") if new.kms_key_arn == "arn:aws:kms:us-east-1:1:key/typo" else disk.DiskResult(True)
+    app = make_app(server_settings, restart=lambda: saved.append("restart"), disk_result_for=disk_for)
+    secret = set_up(app)
+    admin_client(app).post("/unlock", data={"passphrase": PASSPHRASE})
+    a = admin_client(app)
+    a.post("/login", data={"username": "avery", "password": PASSWORD, "code": pyotp.TOTP(secret).now()})
+    form = {"csrf": app.state.sessions._s[a.cookies.get("sid")].csrf, "server_names": NAME, "admin_logins": "alice", "staff_port": str(STAFF), "admin_port": str(ADMIN),
+            "disk_check": "aws-ebs", "kms_key_arn": "arn:aws:kms:us-east-1:1:key/typo", "watch_dir": str(server_settings.watch_dir), "model": "qwen3.8:27b"}
+    r = a.post("/admin/settings", data=form)
+    assert r.status_code == 400 and "fails that disk check" in r.text and "vol-0abc" in r.text and saved == []
+    assert not server_settings.config_path.exists(), "a refused save writes nothing"
+    ok = a.post("/admin/settings", data={**form, "kms_key_arn": "arn:aws:kms:us-east-1:1:key/good"})
+    assert ok.status_code == 200 and saved == ["restart"] and asked[-1] == ("aws-ebs", "arn:aws:kms:us-east-1:1:key/good")
 
 
 # ----------------------------------------------------------------------------------------------- 5. the staff notice
@@ -219,6 +236,16 @@ def test_staff_see_a_notice_naming_who_unlocks_it_while_the_database_is_locked(s
 def test_staff_see_a_different_notice_before_the_database_exists(srv):
     r = staff_client(srv).get("/")
     assert r.status_code == 503 and "not set up yet" in r.text and "alice" in r.text
+
+
+def test_locking_from_the_staff_port_lands_on_the_notice_not_a_refusal(srv):
+    secret = set_up(srv)
+    admin_client(srv).post("/unlock", data={"passphrase": PASSPHRASE})
+    c = staff_client(srv)
+    assert c.post("/login", data={"username": "avery", "password": PASSWORD, "code": pyotp.TOTP(secret).now()}).status_code == 303
+    r = c.post("/lock", data={"csrf": srv.state.sessions._s[c.cookies.get("sid")].csrf})
+    assert r.status_code == 303 and r.headers["location"] == "/"
+    assert "The client database is locked" in c.get("/").text
 
 
 def test_the_admin_port_still_asks_for_the_passphrase_and_staff_then_sign_in(srv):
@@ -282,6 +309,50 @@ def test_the_key_may_be_configured_as_an_arn_or_a_key_id():
 
 
 # ----------------------------------------------------------------------------------------------- settings and listening
+def test_serve_leaves_the_forwarded_address_to_the_guard_in_server_mode_only(server_settings, monkeypatch):
+    seen = []
+
+    class Server:
+        def __init__(self, cfg):
+            seen.append(cfg.proxy_headers)
+
+        def run(self, sockets):
+            for s in sockets:
+                s.close()
+    monkeypatch.setattr("uvicorn.Server", Server)
+    monkeypatch.setattr(cli.ollama, "alive", lambda host: True)
+    server_settings.staff_port, server_settings.admin_port = free_ports()
+    cli.serve(server_settings)
+    office = config.Settings(home=server_settings.home, port=free_ports()[0], require_filevault=False)
+    office.watch_dir = server_settings.watch_dir
+    cli.serve(office)
+    assert seen == [False, True], "uvicorn rewrites the caller from X-Forwarded-For unless told not to; in server mode the guard's own rule must decide"
+
+
+def free_ports():
+    import socket
+    socks = [socket.socket() for _ in range(2)]
+    for s in socks:
+        s.bind(("127.0.0.1", 0))
+    ports = [s.getsockname()[1] for s in socks]
+    for s in socks:
+        s.close()
+    return ports
+
+
+def test_the_office_edition_pages_keep_their_filevault_wording_when_filevault_is_off(settings):
+    app = create_app(settings, filevault_check=lambda: False, start_worker=False)
+    c = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 5), follow_redirects=False)
+    assert c.get("/setup").text.count("FileVault is off") == 1
+    refused = c.post("/setup", data={"passphrase": PASSPHRASE, "passphrase2": PASSPHRASE, "username": "avery", "password": PASSWORD})
+    assert refused.status_code == 400 and "FileVault is off" not in refused.text and "Turn on FileVault first" in refused.text
+    app.state.vault.create(PASSPHRASE)
+    app.state.vault.lock()
+    page = c.get("/unlock")
+    assert 'role="alert"' not in page.text
+    assert "FileVault is off. Turn it on before opening client data." in c.post("/unlock", data={"passphrase": PASSPHRASE}).text
+
+
 def test_server_mode_listens_on_127_0_0_1_only_one_port_per_audience(server_settings):
     assert cli.listen_sockets_for(server_settings) == [("127.0.0.1", STAFF), ("127.0.0.1", ADMIN)]
 

@@ -5,7 +5,7 @@
 <p class="muted">This creates the encrypted client database and the office administrator's account. Two minutes, once.</p>
 {% if vpn_login %}<div class="whoami"><span class="av">{{ vpn_login[:2]|upper }}</span><div><strong>You are connected as {{ vpn_login }}</strong><small>The firm's VPN named you as a server administrator. Staff cannot open this page.</small></div></div>{% endif %}
 {% if server %}<h2>Before you start: the server's disk</h2>
-<div class="checkrow {{ 'ok' if filevault else 'bad' }}"><b>{{ '✓' if filevault else '✗' }}</b><div>{{ disk_label }}<small>{{ 'Checked just now.' if filevault else disk_why }}</small></div></div>
+<div class="checkrow {{ 'ok' if filevault else 'bad' }}"><b>{{ '✓' if filevault else '✗' }}</b><div>{{ disk_label }}<small>{{ (disk_detail or 'Checked just now.') if filevault else disk_why }}</small></div></div>
 {% elif not filevault %}<p class="error" role="alert">FileVault is off. Turn it on in System Settings, Privacy &amp; Security, then reload this page.</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <form method="post" action="/setup" autocomplete="off">
@@ -17,4 +17,5 @@
 <p class="muted">The administrator adds the preparers, reviewers and auditor, and chooses which clients each may open. This account cannot open client documents.</p>
 <label>User name<input name="username" required></label>
 <label>Password (12 characters or more)<input type="password" name="password" required minlength="12"></label>
-<button class="primary wide">Create database</button></form></section>{% endblock %}
+<button class="primary wide">Create database</button></form></section>
+{% if server %}<details class="gate-help"><summary>What if the disk check fails?</summary><p>This page refuses to create the database and says which volume is not encrypted, so client data never lands on an unprotected disk.</p></details>{% endif %}{% endblock %}

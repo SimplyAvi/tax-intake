@@ -1,4 +1,5 @@
-"""The local web page. Served to this computer and at most one allowlisted office address; nothing here calls out to the internet."""
+"""The local web page. Served to this computer and at most one allowlisted office address, or in server mode to VPN callers behind the proxy on 127.0.0.1
+and, for setup, unlock and settings, to administrators on the admin port; nothing here calls out to the internet."""
 from __future__ import annotations
 
 import asyncio
@@ -79,7 +80,7 @@ def tailscale_login(addr: str, run=subprocess.run) -> str | None:
         who = json.loads(out.stdout)
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
-    if out.returncode != 0 or not isinstance(who, dict):
+    if out.returncode != 0 or not isinstance(who, dict) or (who.get("Node") or {}).get("Tags"):
         return None
     login = ((who.get("UserProfile") or {}).get("LoginName") or "").strip().lower()
     return login or None
@@ -114,8 +115,6 @@ class Guard:
         client = forwarded_client(headers, peer) if server else peer
         if server:
             allowed = client is not None and config.in_vpn(client)
-            if not allowed and peer in LOOPBACK and client is None and path == "/health":
-                allowed = True
         else:
             allowed = peer in LOOPBACK or (s.office_address is not None and peer == s.office_address)
         if not allowed or not host_ok(headers.get("host", ""), s.server_names if server else None):
@@ -146,7 +145,8 @@ class Guard:
         await self.app(scope, receive, send_with)
 
 
-def create_app(settings: Settings, vault: Vault | None = None, filevault_check=None, start_worker=True, restart=restart_process, whois=tailscale_login) -> FastAPI:
+def create_app(settings: Settings, vault: Vault | None = None, filevault_check=None, start_worker=True, restart=restart_process, whois=tailscale_login,
+               disk_result_for=disk.disk_result) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     handoff.use_profiles(settings.home / "profiles.json")
     v = vault or Vault(settings)
@@ -195,16 +195,17 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
             reading = {"client": now["client"] if now["mine"] else None, "pages": now["pages"]}
         return {"name": settings.model, "reading": reading, "waiting": waiting, "where": where}
 
-    def disk_state() -> tuple[bool, str]:
-        """Whether client data may be created or opened, and the sentence that says why not. Mac mode keeps FileVault's own sentences."""
+    def disk_state() -> tuple[bool, str, str]:
+        """Whether client data may be created or opened, the sentence that says why not, and the detail a pass shows. Mac mode keeps FileVault's own sentences."""
         r = disk_check()
         if r or not settings.require_filevault:
-            return True, ""
-        return False, getattr(r, "reason", "") or "FileVault is off. Turn it on in System Settings, Privacy & Security, FileVault, then reload this page."
+            return True, "", getattr(r, "detail", "")
+        return False, getattr(r, "reason", "") or "FileVault is off. Turn it on in System Settings, Privacy & Security, FileVault, then reload this page.", ""
 
     def page(request, name, status=200, **ctx):
         ctx["server"] = server
         ctx["where"] = where
+        ctx["idle"] = int(settings.key_idle_minutes)
         ctx["vpn_login"] = getattr(request.state, "vpn_login", None)
         ctx["admins"] = settings.admin_logins
         ctx["disk_label"] = disk.what_is_checked(settings)
@@ -283,15 +284,15 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
     def setup_form(request: Request):
         if v.exists:
             return RedirectResponse("/", 303)
-        ok, why = disk_state()
-        return page(request, "setup.html", filevault=ok, disk_why=why, error=None)
+        ok, why, detail = disk_state()
+        return page(request, "setup.html", filevault=ok, disk_why=why, disk_detail=detail, error=None)
 
     @app.post("/setup")
     def setup_post(request: Request, passphrase: str = Form(...), passphrase2: str = Form(...), username: str = Form(...), password: str = Form(...)):
         if v.exists:
             return RedirectResponse("/", 303)
         err = None
-        ok, why = disk_state()
+        ok, why, detail = disk_state()
         if not ok:
             err = why if server else "Turn on FileVault first (System Settings, Privacy & Security, FileVault), then reload this page."
         elif len(passphrase) < 12 or passphrase != passphrase2:
@@ -307,7 +308,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
                     p.unlink(missing_ok=True)
                 err = str(e)
         if err:
-            return page(request, "setup.html", status=400, filevault=ok, disk_why=why, error=err)
+            return page(request, "setup.html", status=400, filevault=ok if server else True, disk_why=why, disk_detail=detail, error=err)
         uri = auth.provisioning_uri(username, secret)
         return page(request, "enroll.html", username=username, secret=secret, qr=auth.qr_svg(uri))
 
@@ -317,14 +318,14 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
             return RedirectResponse("/setup", 303)
         if v.unlocked:
             return RedirectResponse("/login", 303)
-        ok, why = disk_state()
-        return page(request, "unlock.html", error=None if ok else why, disk_ok=ok)
+        ok, why, detail = disk_state()
+        return page(request, "unlock.html", error=None if ok or not server else why, disk_ok=ok, disk_detail=detail)
 
     @app.post("/unlock")
     def unlock_post(request: Request, passphrase: str = Form(...)):
-        ok, why = disk_state()
+        ok, why, detail = disk_state()
         if not ok:
-            return page(request, "unlock.html", status=400, disk_ok=False, error=why if server else "FileVault is off. Turn it on before opening client data.")
+            return page(request, "unlock.html", status=400, disk_ok=False, disk_detail=detail, error=why if server else "FileVault is off. Turn it on before opening client data.")
         try:
             v.unlock(passphrase)
         except WrongPassphrase:
@@ -369,7 +370,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
             return bad("bad token", 403)
         v.audit(request.state.session.username, "lock")
         lock_all()
-        return RedirectResponse("/unlock", 303)
+        return RedirectResponse("/" if server else "/unlock", 303)  # on the staff port "/" is the notice; /unlock is the admin port's alone
 
     # ------------------------------------------------------------- clients and uploads
     def list_page(request: Request, name: str, path: str):
@@ -839,7 +840,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
         actions = [r["action"] for r in v.q("SELECT DISTINCT action FROM audit ORDER BY action")]
         return page(request, "audit.html", audit=shown, intact=v.audit_intact(), users=users, actions=actions, user_f=user, action_f=action, client_f=client, q=q, nav="audit")
 
-    # ------------------------------------------------------------- settings (this Mac only, like setup)
+    # ------------------------------------------------------------- settings (this Mac only like setup; in server mode the admin port only)
     @app.get("/admin/settings")
     def settings_form(request: Request):
         if (r := gate(request)) or (r := only(request, roles.CAN_ADMIN)):
@@ -865,6 +866,12 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
                     if not raw.isdigit():
                         raise config.ConfigError("the staff and admin ports are numbers from 1024 to 65535")
                     setattr(new, key, int(raw))
+                if request.url.hostname.lower() not in config.check_names(new.server_names):
+                    raise config.ConfigError("keep the name you are using now in the server names, or this page would refuse you after the restart")
+                if (new.disk_check, new.kms_key_arn) != (settings.disk_check, settings.kms_key_arn):
+                    proven = await asyncio.to_thread(disk_result_for, new)
+                    if not proven:
+                        raise config.ConfigError(f"this server fails that disk check, so the app would be locked after the restart. {proven.reason}")
                 if request.state.vpn_login not in config.check_logins(new.admin_logins):
                     raise config.ConfigError("keep your own VPN login in the administrator list, or no one could open this page after the restart")
             port = "" if server else str(form.get("port", "")).strip()

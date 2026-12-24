@@ -17,6 +17,7 @@ IMDS = "http://169.254.169.254"
 class DiskResult:
     ok: bool
     reason: str = ""
+    detail: str = ""  # what a pass shows on the setup and unlock pages
 
     def __bool__(self) -> bool:
         return self.ok
@@ -67,7 +68,8 @@ def aws_ebs_result(settings: Settings, imds_url: str = IMDS, ec2_endpoint: str |
     bad = [v["VolumeId"] for v in volumes if not (v.get("Encrypted") and same_key(v.get("KmsKeyId"), settings.kms_key_arn or ""))]
     if bad:
         return DiskResult(False, f"Volume {', '.join(sorted(bad))} is not encrypted under the firm's key. Client data stays closed until every volume is.")
-    return DiskResult(True)
+    keys = {v.get("KmsKeyId", "").rsplit("key/", 1)[-1] for v in volumes}
+    return DiskResult(True, detail=f"Checked just now with AWS: {len(volumes)} of {len(volumes)} volumes encrypted with key ...{sorted(keys)[0][-4:]} (the firm's own).")
 
 
 def luks_result(settings: Settings, run=subprocess.run) -> DiskResult:

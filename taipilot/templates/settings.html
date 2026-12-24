@@ -24,4 +24,5 @@
 <label>Model<input name="model" value="{{ t.get('model', st.model) }}"></label>
 {% if not server %}<label>Port<input name="port" value="{{ t.get('port', st.port) }}" inputmode="numeric"></label>{% endif %}
 <p class="muted">Saving restarts the app. The database passphrase is asked for again, and everyone signs in again. {% if server %}This page opens on the administrators' address only.{% else %}This page opens on this Mac only.{% endif %}</p>
-<button class="primary">Save and restart</button></form></section>{% endblock %}
+<button class="primary">Save and restart</button></form></section>
+{% if server %}<p class="muted">Fixed in server mode and not editable here: the app listens on 127.0.0.1 only, and only callers on the VPN ranges 100.64.0.0/10 and fd7a:115c:a1e0::/48 are served.</p>{% endif %}{% endblock %}

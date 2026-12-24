@@ -11,9 +11,10 @@ import threading
 import time
 import urllib.request
 
-import boto3
 import pytest
 from fastapi.testclient import TestClient
+
+boto3 = pytest.importorskip("boto3")
 
 from conftest import PASSPHRASE, PASSWORD
 from taipilot import config, disk
@@ -119,7 +120,8 @@ def check(localstack, imds_pair, instance, settings):
 
 def test_every_attached_volume_encrypted_under_the_firms_key_passes(localstack, keys, imds, tmp_path):
     inst, _ = launch(localstack, keys[0])
-    assert check(localstack, imds, inst, settings_for(tmp_path, keys[0])).ok
+    r = check(localstack, imds, inst, settings_for(tmp_path, keys[0]))
+    assert r.ok and "2 of 2 volumes encrypted with key ..." + keys[0][-4:] in r.detail
 
 
 def test_the_key_may_be_given_as_its_id_alone(localstack, keys, imds, tmp_path):

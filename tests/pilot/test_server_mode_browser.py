@@ -89,7 +89,7 @@ def firm(settings, synthetic):
         sk = socket.socket()
         sk.bind((addr, port))
         socks.append(sk)
-    server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
+    server = uvicorn.Server(uvicorn.Config(app, log_level="error", proxy_headers=False))
     thread = threading.Thread(target=lambda: server.run(sockets=socks), daemon=True)
     thread.start()
     while not server.started:

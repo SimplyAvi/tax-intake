@@ -54,7 +54,9 @@ def serve(s: config.Settings) -> None:
         sk.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sk.bind((addr, port))
         socks.append(sk)
-    uvicorn.Server(uvicorn.Config(create_app(s), log_level="warning", server_header=False, access_log=False)).run(sockets=socks)
+    # In server mode the guard alone decides the caller from X-Forwarded-For; uvicorn's own forwarded-header handling would rewrite it first.
+    cfg = uvicorn.Config(create_app(s), log_level="warning", server_header=False, access_log=False, proxy_headers=s.network_mode != "server")
+    uvicorn.Server(cfg).run(sockets=socks)
 
 
 def main(argv=None) -> None:
