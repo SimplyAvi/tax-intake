@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import io
 import subprocess
-import tempfile
 import threading
-from pathlib import Path
 
 from PIL import Image
 
@@ -35,11 +33,12 @@ def rapidocr_lines(image: bytes) -> list[dict]:
     try:
         import numpy as np
         from rapidocr import RapidOCR
+        with _engine_lock:  # the engine builds its three models once, and an ONNX session is not shared between threads here
+            if _engine is None:
+                _engine = RapidOCR()  # raises ImportError itself when onnxruntime is missing
     except ImportError:
         raise ReaderMissing("RapidOCR is not installed (pip install rapidocr onnxruntime)") from None
-    with _engine_lock:  # the engine builds its three models once, and an ONNX session is not shared between threads here
-        if _engine is None:
-            _engine = RapidOCR()
+    with _engine_lock:
         img = _page(image)
         res = _engine(np.asarray(img)[:, :, ::-1])  # RapidOCR takes BGR, like OpenCV
     if res is None or res.boxes is None or res.txts is None:
@@ -53,17 +52,18 @@ def rapidocr_lines(image: bytes) -> list[dict]:
     return out
 
 
-def tesseract_lines(image: bytes, workdir: Path | None = None) -> list[dict]:
+def tesseract_lines(image: bytes) -> list[dict]:
     """Tesseract's TSV rows are words; the words of one block, paragraph and line are joined into one line with a box around them."""
     img = _page(image)
-    with tempfile.TemporaryDirectory(dir=workdir) as d:
-        p = Path(d) / "page.png"
-        img.save(p)
-        try:
-            # --psm 11 finds text wherever it is on the page; a form is boxes of labels and figures, not paragraphs, and psm 3 drops figures beside labels.
-            tsv = subprocess.run(["tesseract", str(p), "stdout", "--psm", "11", "tsv"], check=True, capture_output=True, timeout=120).stdout.decode("utf-8", "replace")
-        except FileNotFoundError:
-            raise ReaderMissing("Tesseract is not installed") from None
+    png = io.BytesIO()
+    img.save(png, "PNG")
+    try:
+        # The page goes in on stdin, so no copy of a client's page is written outside the encrypted database. --psm 11 finds text wherever it is on
+        # the page; a form is boxes of labels and figures, not paragraphs, and psm 3 drops figures beside labels.
+        tsv = subprocess.run(["tesseract", "stdin", "stdout", "--psm", "11", "tsv"], input=png.getvalue(), check=True, capture_output=True,
+                             timeout=120).stdout.decode("utf-8", "replace")
+    except FileNotFoundError:
+        raise ReaderMissing("Tesseract is not installed") from None
     lines: dict[tuple, list] = {}
     for row in tsv.splitlines()[1:]:
         c = row.split("\t")

@@ -16,19 +16,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from taipilot import forms
-from taipilot import anchor, ocr, ocr_linux
+from taipilot import anchor, ocr
 from taipilot.pipeline import to_text
-
-
-def reader(name: str):
-    if name == "vision":
-        bin_dir = Path(tempfile.gettempdir()) / "bench-ocr-bin"
-        return lambda image, suffix: ocr.read_lines(bin_dir, image, suffix)
-    if name == "rapidocr":
-        return lambda image, suffix: ocr_linux.rapidocr_lines(image)
-    if name == "tesseract":
-        return lambda image, suffix: ocr_linux.tesseract_lines(image)
-    raise SystemExit(f"unknown reader {name}")
 
 
 def main(argv=None):
@@ -39,7 +28,8 @@ def main(argv=None):
     ap.add_argument("--every", type=int, default=1, help="take every Nth held-out document")
     ap.add_argument("--save-lines", type=Path, help="keep each page's lines here, for reading a failure")
     a = ap.parse_args(argv)
-    read = reader(a.reader)
+    bin_dir = Path(tempfile.gettempdir()) / "bench-ocr-bin"
+    read = lambda image, suffix: ocr.read_lines(bin_dir, image, suffix, a.reader)  # the path the app runs, so a reader is never measured under another's name
     rows = [json.loads(line) for line in open(a.data / "manifest.jsonl")]
     held = [r for r in rows if r["split"] == "heldout"][:: a.every]
     tally: dict[str, Counter] = defaultdict(Counter)
