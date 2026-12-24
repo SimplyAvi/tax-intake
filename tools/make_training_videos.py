@@ -640,7 +640,7 @@ def lesson_10(l, env):
           lambda: l.point(l.page.locator(".tile", has_text="Chain check")))
     l.say("Settings, linked from the People page, opens on this Mac only: the office address, the watched folder, the model and the port. That is the end of the training. "
           "Keep the install-day checklist beside the desk.",
-          lambda: (l.click(l.page.locator(".side nav a", has_text="People")), l.point(l.page.get_by_role("link", name="Settings: office address, watched folder, model, port"))))
+          lambda: (l.click(l.page.locator(".side nav a", has_text="People")), l.point(l.page.get_by_role("link", name="Settings: office address, watched folder, model, text reader, port"))))
 
 
 def build_lessons(env: Env, dry: bool) -> list[Lesson]:

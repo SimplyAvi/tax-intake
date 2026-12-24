@@ -1,18 +1,26 @@
-"""Apple Vision's on-device text reader, run through a small compiled helper (ocr.swift). Nothing leaves the Mac: Vision runs locally and the helper
-reads one image file and prints JSON. The helper is compiled once into the data folder with swiftc and rebuilt when its source changes."""
+"""The on-device text reader. On macOS it is Apple Vision, run through a small compiled helper (ocr.swift): the helper reads one image file and
+prints JSON, and is compiled once into the data folder with swiftc and rebuilt when its source changes. On Linux, where Vision does not exist, it is
+RapidOCR or Tesseract (ocr_linux.py). Nothing leaves the computer with any of them."""
 from __future__ import annotations
 
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import ocr_linux
+
 SOURCE = Path(__file__).with_name("ocr.swift")
+READERS = ("vision", "rapidocr", "tesseract")
+# The reader that found the most printed values in tools/bench_ocr.py's held-out run (see README, "Text readers"); the other stays selectable.
+LINUX_DEFAULT = "rapidocr"
 
 
 class OcrUnavailable(Exception):
@@ -22,7 +30,7 @@ class OcrUnavailable(Exception):
 def helper(bin_dir: Path) -> Path:
     """The compiled reader, built if it is missing or older than its source."""
     if sys.platform != "darwin":
-        raise OcrUnavailable("the on-device text reader needs macOS")
+        raise OcrUnavailable("Apple Vision needs macOS")
     digest = hashlib.sha256(SOURCE.read_bytes()).hexdigest()[:12]
     exe = bin_dir / f"ocr-{digest}"
     if exe.exists():
@@ -53,8 +61,34 @@ def taking_turns():
         yield
 
 
-def read_lines(bin_dir: Path, image: bytes, suffix: str = ".png") -> list[dict]:
-    """Every text line Vision finds on the page image: {"text", "box": [x1, y1, x2, y2] in thousandths of the page, origin top left}."""
+def reader_for(choice: str | None) -> str:
+    """The reader a setting names; "auto" or nothing is Vision on macOS and the measured default on Linux."""
+    if choice in (None, "", "auto"):
+        return "vision" if sys.platform == "darwin" else LINUX_DEFAULT
+    if choice not in READERS:
+        raise ValueError(f"unknown text reader {choice!r}")
+    return choice
+
+
+def unusable(name: str) -> str | None:
+    """Why this computer cannot run the reader, or None when it can: what a person would have to install."""
+    if name == "vision":
+        return None if sys.platform == "darwin" and shutil.which("swiftc") else "Apple Vision needs macOS with its command line tools (swiftc)"
+    if name == "rapidocr":
+        return None if all(importlib.util.find_spec(m) for m in ("rapidocr", "onnxruntime")) else "RapidOCR is not installed (pip install rapidocr onnxruntime)"
+    return None if shutil.which("tesseract") else "Tesseract is not installed (apt install tesseract-ocr)"
+
+
+def read_lines(bin_dir: Path, image: bytes, suffix: str = ".png", reader: str | None = None) -> list[dict]:
+    """Every text line the reader finds on the page image: {"text", "box": [x1, y1, x2, y2] in thousandths of the page, origin top left}."""
+    name = reader_for(reader)
+    if name != "vision":
+        try:
+            return ocr_linux.rapidocr_lines(image) if name == "rapidocr" else ocr_linux.tesseract_lines(image)
+        except ocr_linux.ReaderMissing as e:
+            raise OcrUnavailable(str(e)) from None
+        except Exception as e:  # RapidOCR runs in this process and raises its own types (ONNX Runtime's, its own); none may fail the whole file
+            raise OcrUnavailable(f"the text reader failed: {type(e).__name__}") from None
     exe = helper(bin_dir)
     with tempfile.TemporaryDirectory(dir=bin_dir) as d:
         p = Path(d) / f"page{suffix}"

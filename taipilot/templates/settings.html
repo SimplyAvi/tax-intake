@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% from "_macros.html" import head %}{% set nav = "people" %}{% block title %}Settings{% endblock %}{% block main %}
-{{ head("Settings", ("Server names, ports, administrators, disk check, watched folder and model. This page opens on the administrators' address only." if server else "Office address, watched folder, model and port. This page opens on this Mac only."), "change a setting and press Save and restart; everyone signs in again afterwards.") }}
+{{ head("Settings", ("Server names, ports, administrators, disk check, watched folder, model and text reader. This page opens on the administrators' address only." if server else "Office address, watched folder, model, text reader and port. This page opens on this Mac only."), "change a setting and press Save and restart; everyone signs in again afterwards.") }}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% if saved %}<p class="ok" role="status">Saved. The app is restarting with these settings. Wait a few seconds, then open {% if server %}the administrators' address{% else %}<strong>http://127.0.0.1:{{ st.port }}/</strong>{% endif %} and type the database passphrase.</p>{% endif %}
 {% set t = typed or {} %}
@@ -22,6 +22,12 @@
 <label>Watched folder (full path). Files placed here are read and then deleted from it; use a folder meant only for this.<input name="watch_dir" value="{{ t.get('watch_dir', st.watch_dir) }}"></label>
 {% if ask_files %}<label class="row"><input type="checkbox" name="confirm_files" value="1"> This folder holds {{ ask_files }} file(s). Read them and then delete the originals.</label>{% endif %}
 <label>Model<input name="model" value="{{ t.get('model', st.model) }}"></label>
+{% set tr = t.get('text_reader', st.text_reader) %}
+<label>Text reader (finds each value's printed text on the page, so review can outline it)<select name="text_reader">
+<option value="auto"{{ " selected" if tr == "auto" }}>Automatic: Apple Vision on a Mac, RapidOCR on Linux</option>
+<option value="vision"{{ " selected" if tr == "vision" }}>Apple Vision (Mac only)</option>
+<option value="rapidocr"{{ " selected" if tr == "rapidocr" }}>RapidOCR</option>
+<option value="tesseract"{{ " selected" if tr == "tesseract" }}>Tesseract</option></select></label>
 {% if not server %}<label>Port<input name="port" value="{{ t.get('port', st.port) }}" inputmode="numeric"></label>{% endif %}
 <p class="muted">Saving restarts the app. The database passphrase is asked for again, and everyone signs in again. {% if server %}This page opens on the administrators' address only.{% else %}This page opens on this Mac only.{% endif %}</p>
 <button class="primary">Save and restart</button></form></section>

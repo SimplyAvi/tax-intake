@@ -302,7 +302,7 @@ def bench_w2(tmp_path_factory, seed, doc_id, quality, reading):
 
 def read_as_recorded(monkeypatch, w2):
     """The journeys about where a value is placed and which printed figure it is checked against read the page as Vision recorded it."""
-    monkeypatch.setattr(ocr, "read_lines", lambda bin_dir, image, suffix=".png": [dict(x) for x in w2["reading"]])
+    monkeypatch.setattr(ocr, "read_lines", lambda bin_dir, image, suffix=".png", reader=None: [dict(x) for x in w2["reading"]])
 
 
 @pytest.fixture(scope="session")

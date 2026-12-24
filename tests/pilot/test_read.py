@@ -2,10 +2,12 @@
 and the plan's rule that the model server is on this computer only (no telemetry, nothing leaves the machine).
 Fixtures: a synthetic W-2 image and its ground truth; the model is a scripted stand-in whose second read differs on chosen boxes."""
 import base64
+import importlib.util
 import io
 import json
 import os
 import pwd
+import re
 import shutil
 import subprocess
 import sys
@@ -63,7 +65,7 @@ def test_every_field_of_the_form_schema_becomes_a_row_in_printed_order_with_the_
     model.close()
 
 
-needs_text_reader = pytest.mark.skipif(sys.platform != "darwin" or not shutil.which("swiftc"), reason="the on-device text reader is Apple Vision, built with swiftc")
+needs_text_reader = pytest.mark.skipif(sys.platform != "darwin" or not shutil.which("swiftc"), reason="Apple Vision, the Mac's text reader, is built with swiftc")
 
 
 @needs_text_reader
@@ -171,6 +173,30 @@ def test_the_review_page_says_not_found_with_an_open_original_link_and_offers_th
     assert 'data-bbox=""' in ctl and "Not found on the page" in ctl and f'href="/page/{pid}.img"' in ctl and "Open original" in ctl
     box2 = html[html.index('data-path="box2_federal_withheld"'):]
     assert "Use the printed text" in box2.split('<div class="field')[0]
+    model.close()
+
+
+# Each reader's own condition, written here and not asked of ocr.unusable, which is code under test elsewhere in this change.
+HAS_READER = {"vision": sys.platform == "darwin" and bool(shutil.which("swiftc")),
+              "rapidocr": all(importlib.util.find_spec(m) for m in ("rapidocr", "onnxruntime")), "tesseract": bool(shutil.which("tesseract"))}
+
+
+@pytest.mark.parametrize("reader", [pytest.param(r, marks=pytest.mark.skipif(not HAS_READER[r], reason=f"{r} is not installed on this computer")) for r in ocr.READERS])
+def test_the_review_page_outlines_a_value_on_its_printed_text_and_says_not_found_for_one_not_printed_whichever_reader_found_the_text(reader, app, reviewer_in, settings, synthetic):
+    """Intent: TAI-54 text-reader's end-to-end test: a page goes through the reader to the review screen's outline (the row's data-bbox the page draws
+    its outline from) and its Not found row. Apple Vision on a Mac, RapidOCR and Tesseract on Linux, each where this computer has it. The employer's
+    identification number is the value, as Tesseract reads it on this bench page where it misses the wage figures."""
+    settings.text_reader = reader
+    w2 = synthetic("w2")
+    model = ScriptedModel([{"form": "w2", "truth": {**w2["truth"], "control_number": "ZZ-9999-NOT-PRINTED"}}])
+    did = load_document(app.state.vault, settings, model, w2)
+    assign(app, "riley", app.state.vault.one("SELECT client_id FROM docs WHERE id=?", (did,))["client_id"])
+    html = reviewer_in.get(f"/doc/{did}").text
+    ein = html[html.index('data-path="employer_ein"'):].split('<div class="field')[0]
+    x1, y1, x2, y2 = json.loads(re.search(r'data-bbox="([^"]*)"', ein).group(1).replace("&#34;", '"'))
+    assert 0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 1000 and 'data-match="found"' in ein
+    ctl = html[html.index('data-path="control_number"'):].split('<div class="field')[0]
+    assert 'data-bbox=""' in ctl and "Not found on the page" in ctl and "Open original" in ctl
     model.close()
 
 

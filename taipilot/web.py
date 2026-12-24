@@ -21,7 +21,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import auth, disk, handoff, imaging, lists, pipeline, report, review, roles, sources
+from . import auth, disk, handoff, imaging, lists, ocr, pipeline, report, review, roles, sources
 from . import config
 from .config import Settings
 from .forms import FORM_HELP, FORM_TYPES, TITLES, box_of
@@ -857,6 +857,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
         try:
             new = dataclasses.replace(
                 settings, office_address=None if server else str(form.get("office_address", "")).strip() or None, model=str(form.get("model", "")).strip() or settings.model,
+                text_reader=str(form.get("text_reader", "")).strip() or settings.text_reader,
                 watch_dir=Path(str(form.get("watch_dir", "")).strip()).expanduser() if str(form.get("watch_dir", "")).strip() else settings.watch_dir)
             if server:
                 new.server_names = config.split_lines(str(form.get("server_names", "")))
@@ -881,6 +882,8 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
                 new.port = int(port)
             new.watch_dir = config.check_watch_dir(new.watch_dir, settings.home, form.get("confirm_files") == "1")
             new.validate()
+            if new.text_reader != "auto" and (why := ocr.unusable(new.text_reader)):
+                raise config.ConfigError(f"the text reader {new.text_reader} cannot run on this computer: {why}")
             try:
                 new.watch_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
             except OSError as e:
@@ -897,7 +900,7 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
                 shortcut.write_text(f"#!/bin/bash\nopen http://127.0.0.1:{new.port}/\n")
         except config.ConfigError as e:
             return page(request, "settings.html", status=400, st=settings, csrf=request.state.session.csrf, error=str(e), saved=False,
-                        typed={k: str(form.get(k, "")) for k in ("office_address", "watch_dir", "model", "port", "server_names", "admin_logins", "disk_check", "kms_key_arn", "staff_port", "admin_port")}, ask_files=getattr(e, "n", 0))
+                        typed={k: str(form.get(k, "")) for k in ("office_address", "watch_dir", "model", "port", "server_names", "admin_logins", "disk_check", "kms_key_arn", "staff_port", "admin_port", "text_reader")}, ask_files=getattr(e, "n", 0))
         v.audit(request.state.session.username, "change_settings", new=f"{len(new.server_names)} server names, {len(new.admin_logins)} administrators, disk check {new.disk_check}, ports {new.staff_port} and {new.admin_port}" if server
                 else f"office address {'set' if new.office_address else 'off'}, port {new.port}")
         restart()

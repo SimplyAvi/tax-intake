@@ -38,7 +38,7 @@ The data folder is `~/Library/Application Support/TaxIntake` (set `TAI_HOME` to 
 
 The watched folder must be one meant only for this app: files placed in it are read and then deleted, so the app refuses the data folder, any folder that holds it, and asks you to confirm a folder that already holds files. If the saved port or folder cannot be used, Settings refuses it before restarting.
 
-Open **People**, then **Settings** (an administrator, on this Mac itself; the page is not served to the office address). It sets the office computer's address, the watched folder, the model and the port. Saving restarts the app: type the database passphrase again and sign in again.
+Open **People**, then **Settings** (an administrator, on this Mac itself; the page is not served to the office address). It sets the office computer's address, the watched folder, the model, the text reader and the port. Saving restarts the app: type the database passphrase again and sign in again.
 
 - The office address is one private address such as 192.168.1.50. The page is then served to that one computer as well as this Mac; every other address is refused. Empty means this Mac only. The setup, unlock and settings pages work from this Mac only; preparers sign in and work from the office computer too, which is how Copy reaches the tax software.
 - Terminal still works: `~/Library/Application Support/TaxIntake/app/.venv/bin/python -m taipilot settings --office-address 192.168.1.50` (also `--clear-office-address`, `--watch-dir`, `--model`, `--port`), (a `--confirm-existing-files` flag is needed when the folder already holds files), then `launchctl kickstart -k gui/$(id -u)/com.taxintake.pilot`.
