@@ -28,12 +28,16 @@ def helper(bin_dir: Path) -> Path:
     if exe.exists():
         return exe
     bin_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-    tmp = bin_dir / f".build-{os.getpid()}"
-    try:
-        subprocess.run(["swiftc", "-O", str(SOURCE), "-o", str(tmp)], check=True, capture_output=True, timeout=300)
-    except (OSError, subprocess.SubprocessError) as e:
-        raise OcrUnavailable(f"the text reader could not be built: {type(e).__name__}") from None
-    os.replace(tmp, exe)
+    # The linker signs the helper with the file name it writes, and Vision builds its model once per signed program. Written under its final
+    # name, every build of one source is the same program everywhere; written as .build-<pid>, each build process made a new one, which took
+    # about 27 s to build its model and made reads take about 4 s while two such programs took turns.
+    with tempfile.TemporaryDirectory(dir=bin_dir, prefix=".build-") as d:
+        tmp = Path(d) / exe.name
+        try:
+            subprocess.run(["swiftc", "-O", str(SOURCE), "-o", str(tmp)], check=True, capture_output=True, timeout=300)
+        except (OSError, subprocess.SubprocessError) as e:
+            raise OcrUnavailable(f"the text reader could not be built: {type(e).__name__}") from None
+        os.replace(tmp, exe)
     return exe
 
 
