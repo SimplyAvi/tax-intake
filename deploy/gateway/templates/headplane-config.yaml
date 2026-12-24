@@ -1,0 +1,31 @@
+# Headplane (MIT licence): the page administrators use to see devices and edit the VPN's policy. It is reached only over the VPN, on port 3000 of the gateway.
+# The VPN's tunnel already encrypts that traffic, so the page is plain HTTP and its cookie is not marked Secure.
+server:
+  host: 0.0.0.0
+  port: 3000
+  base_url: http://gateway.@TAILNET_DOMAIN@:3000
+  cookie_secret_path: /run/secrets/headplane_cookie_secret
+  cookie_secure: false
+  cookie_max_age: 28800
+  data_path: /var/lib/headplane
+
+headscale:
+  url: http://headscale:8080
+  config_path: /etc/headscale/config.yaml
+  api_key_path: /run/secrets/headscale_api_key
+
+integration:
+  proc:
+    enabled: false
+  docker:
+    enabled: true
+    container_label: "me.tale.headplane.target=headscale"
+    socket: "unix:///var/run/docker.sock"
+
+# Administrators sign in with the same firm account; the Headscale API key is the fallback for the person who set the gateway up.
+oidc:
+  issuer: "@OIDC_ISSUER@"
+  client_id: "@OIDC_CLIENT_ID@"
+  client_secret_path: /run/secrets/oidc_client_secret
+  use_pkce: true
+  disable_api_key_login: false

@@ -1,0 +1,54 @@
+# The gateway's three programs. Only Caddy (80, 443) and the relay's STUN port (3478/udp) are published; Headplane is reached through the VPN.
+services:
+  headscale:
+    image: headscale/headscale:v0.29.9
+    command: serve
+    restart: unless-stopped
+    volumes:
+      - ./headscale-config.yaml:/etc/headscale/config.yaml:ro
+      - ./policy.hujson:/etc/headscale/policy.hujson:ro
+      - headscale-data:/var/lib/headscale
+      - ./data/extra-records.json:/var/lib/headscale/extra-records.json
+      - headscale-run:/var/run/headscale
+    secrets: [oidc_client_secret]
+    labels:
+      me.tale.headplane.target: headscale
+    ports:
+      - "3478:3478/udp"
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+  headplane:
+    image: ghcr.io/tale/headplane:0.8.3
+    restart: unless-stopped
+    # Published on the gateway's own VPN address only (see README step "Headplane"), never on a public address.
+    network_mode: "service:tailscale"
+    volumes:
+      - ./headplane-config.yaml:/etc/headplane/config.yaml:ro
+      - headplane-data:/var/lib/headplane
+      - ./headscale-config.yaml:/etc/headscale/config.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    secrets: [oidc_client_secret, headplane_cookie_secret, headscale_api_key]
+    depends_on: [tailscale]
+  tailscale:
+    image: tailscale/tailscale:v1.106.6
+    restart: unless-stopped
+    hostname: gateway
+    environment:
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_EXTRA_ARGS: --login-server=https://@VPN_NAME@ --advertise-tags=tag:gateway --accept-dns=false --auth-key=file:/run/secrets/gateway_authkey
+    volumes: [tailscale-data:/var/lib/tailscale, /dev/net/tun:/dev/net/tun]
+    cap_add: [NET_ADMIN]
+    secrets: [gateway_authkey]
+
+secrets:
+  oidc_client_secret: {file: ./secrets/oidc-client-secret}
+  headplane_cookie_secret: {file: ./secrets/headplane-cookie-secret}
+  headscale_api_key: {file: ./secrets/headscale-api-key}
+  gateway_authkey: {file: ./secrets/gateway-authkey}
+
+volumes: {headscale-data: {}, headscale-run: {}, caddy-data: {}, headplane-data: {}, tailscale-data: {}}

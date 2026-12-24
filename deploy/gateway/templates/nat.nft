@@ -1,0 +1,17 @@
+#!/usr/sbin/nft -f
+# The gateway is also the private subnet's way out to the internet (a NAT instance in place of a NAT gateway, which costs about $32 a month more).
+# The AI server uses it to reach Let's Encrypt's DNS, package downloads and the VPN control server; nothing from the internet can start a connection inward.
+table inet gateway_nat
+delete table inet gateway_nat
+
+table inet gateway_nat {
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip saddr @PRIVATE_SUBNET@ oifname != "lo" masquerade
+	}
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		ip saddr @PRIVATE_SUBNET@ accept
+	}
+}

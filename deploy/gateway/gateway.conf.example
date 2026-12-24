@@ -1,0 +1,26 @@
+# The firm's settings for the VPN gateway. Copy to gateway.conf, fill in, then run render.sh. Nothing secret goes here: the sign-in secret, the
+# Headplane session key and the Headscale API key are separate files (see README.md).
+# One KEY=value per line; render.sh reads this file as data and never runs it.
+
+# --- Names -----------------------------------------------------------------------------------------------------
+VPN_NAME=vpn.firm.example               # the public name of this gateway; staff's VPN clients sign in here (needs a public DNS record and port 443)
+TAILNET_DOMAIN=ts.firm.example          # names given to devices inside the VPN; must differ from VPN_NAME's domain
+GATEWAY_PUBLIC_IP=203.0.113.10          # the gateway's Elastic IP, announced to VPN clients for the relay
+INTAKE_NAME=intake.firm.example         # the AI server's names inside the VPN, answered by the VPN's own DNS (MagicDNS)
+CHAT_NAME=chat.firm.example
+AISERVER_VPN_IP=                        # the AI server's VPN address; leave empty until the server has joined, then fill in and render again
+
+# --- Who may sign in ---------------------------------------------------------------------------------------------
+OIDC_ISSUER=https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0   # Google: https://accounts.google.com
+OIDC_CLIENT_ID=00000000-0000-0000-0000-000000000000
+OIDC_ALLOWED_DOMAINS=firm.example       # only addresses at this domain
+OIDC_ALLOWED_GROUPS=                    # Microsoft Entra groups by object ID, space-separated; empty means the domain alone decides
+EMAIL_VERIFIED_REQUIRED=true            # see README: Microsoft Entra does not send this claim
+
+# --- Who gets which access in the VPN policy ------------------------------------------------------------------------------
+STAFF_LOGINS=ben@firm.example cara@firm.example      # reach the AI server on 443
+ADMIN_LOGINS=amara@firm.example                      # also reach 8443 (setup, unlock, settings) and Headplane
+
+# --- Keys and the private network -------------------------------------------------------------------------------------------
+NODE_EXPIRY=90d                         # a person signs in again to the firm account this often
+PRIVATE_SUBNET=10.20.10.0/24            # the private subnet the AI server lives in; the gateway shares its internet connection with it
