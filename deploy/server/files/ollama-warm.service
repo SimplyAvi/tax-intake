@@ -1,0 +1,20 @@
+# Loads the model into memory as soon as the server is up, so the first person of the day does not wait for it.
+[Unit]
+Description=Load the model into Ollama
+After=ollama.service
+Requires=ollama.service
+ConditionPathExists=/var/lib/firm-ai/model-ready
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=ollama
+Group=ollama
+ExecStart=/usr/local/libexec/firm-ai/warm-model
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

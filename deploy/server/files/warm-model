@@ -1,0 +1,6 @@
+#!/bin/bash
+# An empty generate request loads the model; keep_alive holds it for the workday.
+set -euo pipefail
+model=$(cat /var/lib/firm-ai/model-ready)
+for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version >/dev/null && break; sleep 2; done
+curl -fsS --max-time 600 http://127.0.0.1:11434/api/generate -d "{\"model\":\"$model\",\"keep_alive\":\"12h\"}" >/dev/null

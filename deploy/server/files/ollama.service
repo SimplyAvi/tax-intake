@@ -1,0 +1,32 @@
+# The model server. It listens on this machine only (127.0.0.1); the intake app and the chat page are the only things that talk to it.
+[Unit]
+Description=Ollama model server (this machine only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ollama
+Group=ollama
+ExecStart=/usr/local/bin/ollama serve
+Environment=OLLAMA_HOST=127.0.0.1:11434
+# Four people can wait on the model at once; more queue.
+Environment=OLLAMA_NUM_PARALLEL=4
+# The server is off at night, so 12 hours keeps the model in memory for the whole workday instead of reloading it for the first person each morning.
+Environment=OLLAMA_KEEP_ALIVE=12h
+Environment=OLLAMA_MAX_LOADED_MODELS=1
+Environment=HOME=/var/lib/ollama
+Environment=OLLAMA_MODELS=/var/lib/ollama/models
+StateDirectory=ollama
+StateDirectoryMode=0750
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

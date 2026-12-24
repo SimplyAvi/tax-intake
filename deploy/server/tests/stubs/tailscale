@@ -1,0 +1,11 @@
+#!/bin/bash
+# Stands in for the VPN client's "tailscale whois" on a test machine that has no Headscale: it names each test address the way Headscale would.
+if [ "$1" = whois ]; then
+  case "${@: -1}" in
+    100.64.0.2) echo '{"Node":{"Name":"amara-laptop"},"UserProfile":{"LoginName":"amara@firm.test"}}' ;;
+    100.64.0.3) echo '{"Node":{"Name":"ben-laptop"},"UserProfile":{"LoginName":"ben@firm.test"}}' ;;
+    *) exit 1 ;;
+  esac
+  exit 0
+fi
+exec /usr/bin/tailscale "$@"
