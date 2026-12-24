@@ -42,12 +42,13 @@ def helper(bin_dir: Path) -> Path:
 
 
 @contextmanager
-def taking_turns(exe: Path):
-    """Vision keeps one model cache per helper name for the whole macOS account (~/Library/Caches/<name>), shared by every data folder. While it
-    is cold (the first read after the helper or macOS changes), two runs that start together both build it and both exit with an e5rt error, and
-    a failed run keeps failing if it tries again. So runs of one helper wait for each other across the account, through a lock in the account's
-    own temporary folder: a run with a warm cache takes about 0.2 s, the one that builds the cache 4 to 30 s."""
-    with open(Path(tempfile.gettempdir()) / f"taipilot-{exe.name}.lock", "a") as f:
+def taking_turns():
+    """Vision's caches belong to the whole macOS account, not to a data folder: a model cache per helper file name (~/Library/Caches/<name>) and
+    a Neural Engine model per signed program. While one is cold (the first read after the helper or macOS changes), two runs that start together
+    both build it and both exit with an e5rt error, even runs of two different helpers, and a failed run keeps failing if it tries again. So every
+    run of the reader on the account waits its turn, through a lock in the account's own temporary folder: a run with warm caches takes about
+    0.2 s, one that builds a cache 4 to 30 s."""
+    with open(Path(tempfile.gettempdir()) / "taipilot-ocr.lock", "a") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         yield
 
@@ -59,7 +60,7 @@ def read_lines(bin_dir: Path, image: bytes, suffix: str = ".png") -> list[dict]:
         p = Path(d) / f"page{suffix}"
         p.write_bytes(image)
         try:
-            with taking_turns(exe):
+            with taking_turns():
                 out = subprocess.run([str(exe), str(p)], check=True, capture_output=True, timeout=120).stdout
         except (OSError, subprocess.SubprocessError) as e:
             raise OcrUnavailable(f"the text reader failed: {type(e).__name__}") from None
