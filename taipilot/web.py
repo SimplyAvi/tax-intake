@@ -365,6 +365,8 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
     async def lock_now(request: Request):
         if (r := gate(request)):
             return r
+        if server and (r := only(request, roles.CAN_ADMIN)):  # one press would lock the whole firm out; staff ask an administrator, and the idle lock still runs
+            return r
         form = await request.form()
         if not await csrf_ok(request, form):
             return bad("bad token", 403)
@@ -861,11 +863,9 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
                 new.admin_logins = config.split_lines(str(form.get("admin_logins", "")))
                 new.disk_check = str(form.get("disk_check", settings.disk_check))
                 new.kms_key_arn = str(form.get("kms_key_arn", "")).strip() or None
-                for key in ("staff_port", "admin_port"):
-                    raw = str(form.get(key, "")).strip()
-                    if not raw.isdigit():
-                        raise config.ConfigError("the staff and admin ports are numbers from 1024 to 65535")
-                    setattr(new, key, int(raw))
+                if (str(form.get("staff_port", "")).strip(), str(form.get("admin_port", "")).strip()) != (str(settings.staff_port), str(settings.admin_port)):
+                    raise config.ConfigError("the ports cannot be changed on this page: the proxy forwards to fixed ports (pilot/server/Caddyfile), so a change here would take "
+                                             "the app offline. Change both together from a server shell: edit the Caddyfile and run taipilot settings --staff-port N --admin-port N")
                 if request.url.hostname.lower() not in config.check_names(new.server_names):
                     raise config.ConfigError("keep the name you are using now in the server names, or this page would refuse you after the restart")
                 if (new.disk_check, new.kms_key_arn) != (settings.disk_check, settings.kms_key_arn):
@@ -885,13 +885,6 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
                 new.watch_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
             except OSError as e:
                 raise config.ConfigError(f"the watched folder cannot be created: {e.strerror or e}") from None
-            for old_p, new_p in ((settings.staff_port, new.staff_port), (settings.admin_port, new.admin_port)) if server else ():
-                if new_p != old_p:
-                    try:
-                        with socket.socket() as probe:
-                            probe.bind(("127.0.0.1", new_p))
-                    except OSError:
-                        raise config.ConfigError(f"port {new_p} is already in use by another program") from None
             if not server and new.port != settings.port:
                 try:
                     with socket.socket() as probe:

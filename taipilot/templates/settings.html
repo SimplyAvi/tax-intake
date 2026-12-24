@@ -8,7 +8,7 @@
 {% if server %}<h2>Where staff reach the app</h2>
 <label>Names staff type in the browser (one per line; any other name is refused)<textarea name="server_names" rows="2">{{ t.get('server_names', st.server_names|join('\n')) }}</textarea></label>
 <div class="row"><label>Staff port<input name="staff_port" value="{{ t.get('staff_port', st.staff_port) }}" inputmode="numeric"></label><label>Admin port<input name="admin_port" value="{{ t.get('admin_port', st.admin_port) }}" inputmode="numeric"></label></div>
-<p class="muted">These are the local ports the proxy forwards to (public ports 443 and 8443). The app listens on 127.0.0.1 only.</p>
+<p class="muted">These are the local ports the proxy forwards to (public ports 443 and 8443). They change only from a server shell, together with the proxy's file. The app listens on 127.0.0.1 only.</p>
 <label>Server administrators (VPN logins, one per line)<textarea name="admin_logins" rows="3">{{ t.get('admin_logins', st.admin_logins|join('\n')) }}</textarea></label>
 <h2>Disk protection</h2>
 {% set dk = t.get('disk_check', st.disk_check) %}

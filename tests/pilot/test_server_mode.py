@@ -15,7 +15,7 @@ import pyotp
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import PASSPHRASE, PASSWORD
+from conftest import PASSPHRASE, PASSWORD, add_account
 from taipilot import __main__ as cli, config, disk
 from taipilot.web import create_app, tailscale_login
 
@@ -190,14 +190,17 @@ def test_the_settings_page_in_server_mode_shows_the_server_fields_and_saves_them
     page = a.get("/admin/settings")
     assert page.status_code == 200 and "Names staff type in the browser" in page.text and "Office computer address" not in page.text
     csrf = app.state.sessions._s[a.cookies.get("sid")].csrf
-    form = {"csrf": csrf, "server_names": f"{NAME}\nsecond.firm.example", "admin_logins": "alice\nbob", "staff_port": "8450", "admin_port": "8451", "disk_check": "luks",
+    form = {"csrf": csrf, "server_names": f"{NAME}\nsecond.firm.example", "admin_logins": "alice\nbob", "staff_port": str(STAFF), "admin_port": str(ADMIN), "disk_check": "luks",
             "kms_key_arn": "", "watch_dir": str(server_settings.watch_dir), "model": "qwen3.8:27b"}
     r = a.post("/admin/settings", data=form)
     assert r.status_code == 200 and "Saved" in r.text and saved == ["restart"]
     new = config.load(server_settings.home)
-    assert (new.server_names, new.admin_logins, new.staff_port, new.admin_port) == ([NAME, "second.firm.example"], ["alice", "bob"], 8450, 8451)
+    assert (new.server_names, new.admin_logins, new.staff_port, new.admin_port) == ([NAME, "second.firm.example"], ["alice", "bob"], STAFF, ADMIN)
     left_out = a.post("/admin/settings", data={**form, "admin_logins": "bob"})
     assert left_out.status_code == 400 and "keep your own VPN login" in left_out.text and saved == ["restart"]
+    moved = a.post("/admin/settings", data={**form, "staff_port": "8450"})
+    assert moved.status_code == 400 and "ports cannot be changed on this page" in moved.text and "Caddyfile" in moved.text and "taipilot settings --staff-port" in moved.text
+    assert saved == ["restart"] and config.load(server_settings.home).staff_port == STAFF
     renamed = a.post("/admin/settings", data={**form, "server_names": "second.firm.example"})
     assert renamed.status_code == 400 and "keep the name you are using now" in renamed.text and saved == ["restart"]
 
@@ -246,6 +249,21 @@ def test_locking_from_the_staff_port_lands_on_the_notice_not_a_refusal(srv):
     r = c.post("/lock", data={"csrf": srv.state.sessions._s[c.cookies.get("sid")].csrf})
     assert r.status_code == 303 and r.headers["location"] == "/"
     assert "The client database is locked" in c.get("/").text
+
+
+def test_only_an_office_administrator_can_lock_the_firm_in_server_mode(srv):
+    secret = set_up(srv)
+    admin_client(srv).post("/unlock", data={"passphrase": PASSPHRASE})
+    pat = add_account(srv, "pat", "preparer")
+    c = staff_client(srv)
+    assert c.post("/login", data={"username": "pat", "password": PASSWORD, "code": pyotp.TOTP(pat).now()}).status_code == 303
+    assert 'action="/lock"' not in c.get("/").text
+    csrf = srv.state.sessions._s[c.cookies.get("sid")].csrf
+    assert c.post("/lock", data={"csrf": csrf}).status_code == 403 and srv.state.vault.unlocked
+    a = admin_client(srv)
+    assert a.post("/login", data={"username": "avery", "password": PASSWORD, "code": pyotp.TOTP(secret).now()}).status_code == 303
+    assert 'action="/lock"' in a.get("/admin").text
+    assert a.post("/lock", data={"csrf": srv.state.sessions._s[a.cookies.get("sid")].csrf}).status_code == 303 and not srv.state.vault.unlocked
 
 
 def test_the_admin_port_still_asks_for_the_passphrase_and_staff_then_sign_in(srv):
