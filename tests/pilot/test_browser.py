@@ -322,9 +322,18 @@ def pa_phone_w2(tmp_path_factory):
 
 
 def outline_on_image(page):
-    """The outline's top and its left and right edges, as fractions of the page image."""
-    o, img = page.locator(".pagebox .outline").bounding_box(), page.locator(".pagebox img").bounding_box()
+    """The current value's outline: its top and its left and right edges, as fractions of the page image."""
+    o, img = page.locator(".pagebox .outline.now").bounding_box(), page.locator(".pagebox img").bounding_box()
     return (o["y"] - img["y"]) / img["height"], (o["x"] - img["x"]) / img["width"], (o["x"] + o["width"] - img["x"]) / img["width"]
+
+
+def open_in_review_from_the_sheet(page, label, value):
+    row = page.locator("tr.sheetrow", has_text=label)
+    expect(row.locator("code")).to_have_text(value)
+    row.locator("button.source").click()
+    crop = page.locator("tr.croprow:not([hidden])")
+    expect(crop.locator("img")).to_be_visible()
+    crop.get_by_role("link", name="Open in review").click()
 
 
 @pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
@@ -343,14 +352,14 @@ def test_a_reviewer_checks_a_two_state_w2_whose_line_2_is_outlined_and_checked_o
             drop_and_wait_for_review(page, app, two_state_w2["path"])
             page.goto("/client/1")
             page.get_by_role("link", name="Review").click()
-            page.wait_for_selector("tr.field.current")
+            page.wait_for_selector(".field.current")
 
             # line 2 of box 16 matches its own printed row, so it carries no flag
-            wages2, tax2 = page.locator("tr.field[data-path=box16_state2_wages]"), page.locator("tr.field[data-path=box17_state2_tax]")
+            wages2, tax2 = page.locator(".field[data-path=box16_state2_wages]"), page.locator(".field[data-path=box17_state2_tax]")
             expect(wages2.locator(".flag")).to_have_count(0)
             assert wages2.get_attribute("data-match") == "found"
             # the misread line 2 of box 17 is flagged against line 2's printed figure, and that is the figure Use the printed text saves
-            expect(tax2.locator(".flag")).to_have_text("the printed text reads 304.63, not 304.68 Use the printed text")
+            expect(tax2.locator(".flag")).to_have_text("the printed text reads 304.63, not 304.68")
             tax2.focus()
             shot(page, "09-two-state-line-2-flagged")
             tax2.locator("button.useprinted").click()
@@ -359,15 +368,13 @@ def test_a_reviewer_checks_a_two_state_w2_whose_line_2_is_outlined_and_checked_o
             page.click("#approve")
             page.wait_for_selector(".pill.approved")
 
-            # from the entry sheet, Source opens line 2 of box 16 outlined below line 1's figure, in the same column
+            # from the entry sheet's Source crop, Open in review shows line 2 of box 16 outlined below line 1's figure, in the same column
             page.goto("/client/1/handoff?software=lacerte")
-            sheet = page.locator("table.sheet tr", has_text="Box 16 state wages, line 2")
-            expect(sheet.locator("code")).to_have_text("7,615.72")
-            sheet.locator("a.source").click()
-            page.wait_for_selector("tr.field.current[data-path=box16_state2_wages]")
+            open_in_review_from_the_sheet(page, "Box 16 state wages, line 2", "7,615.72")
+            page.wait_for_selector(".field.current[data-path=box16_state2_wages]")
             shot(page, "10-two-state-line-2-source")
             top2, left2, right2 = outline_on_image(page)
-            page.locator("tr.field[data-path=box16_state1_wages]").focus()
+            page.locator(".field[data-path=box16_state1_wages]").focus()
             top1, left1, right1 = outline_on_image(page)
             assert top2 > top1 + 0.03 and left2 < right1 and left1 < right2, ((top1, left1, right1), (top2, left2, right2))
             browser.close()
@@ -393,10 +400,10 @@ def test_a_reviewer_approves_a_phone_photo_of_a_w2_whose_box_17_is_checked_again
             drop_and_wait_for_review(page, app, nj_phone_w2["path"])
             page.goto("/client/1")
             page.get_by_role("link", name="Review").click()
-            page.wait_for_selector("tr.field.current")
+            page.wait_for_selector(".field.current")
 
             # box 17 matches its own printed figure, not box 16's figure beside its label, so nothing is flagged and approval goes straight through
-            wages, tax = page.locator("tr.field[data-path=box16_state1_wages]"), page.locator("tr.field[data-path=box17_state1_tax]")
+            wages, tax = page.locator(".field[data-path=box16_state1_wages]"), page.locator(".field[data-path=box17_state1_tax]")
             expect(tax.locator(".flag")).to_have_count(0)
             assert (wages.get_attribute("data-match"), tax.get_attribute("data-match")) == ("found", "found")
             tax.focus()
@@ -404,15 +411,13 @@ def test_a_reviewer_approves_a_phone_photo_of_a_w2_whose_box_17_is_checked_again
             page.click("#approve")
             page.wait_for_selector(".pill.approved")
 
-            # from the entry sheet, Source opens box 17 outlined on its own figure: on box 16's row, to the right of box 16's outline
+            # from the entry sheet's Source crop, Open in review shows box 17 outlined on its own figure: on box 16's row, to the right of box 16's outline
             page.goto("/client/1/handoff?software=lacerte")
-            sheet = page.locator("table.sheet tr", has_text="Box 17 state income tax, line 1")
-            expect(sheet.locator("code")).to_have_text("1,951.84")
-            sheet.locator("a.source").click()
-            page.wait_for_selector("tr.field.current[data-path=box17_state1_tax]")
+            open_in_review_from_the_sheet(page, "Box 17 state income tax, line 1", "1,951.84")
+            page.wait_for_selector(".field.current[data-path=box17_state1_tax]")
             shot(page, "12-phone-box-17-source")
             top17, left17, right17 = outline_on_image(page)
-            page.locator("tr.field[data-path=box16_state1_wages]").focus()
+            page.locator(".field[data-path=box16_state1_wages]").focus()
             top16, left16, right16 = outline_on_image(page)
             assert left17 > right16 and abs(top17 - top16) < 0.02, ((top16, left16, right16), (top17, left17, right17))
             browser.close()
@@ -436,14 +441,14 @@ def test_a_reviewer_finds_box_20_outlined_in_box_20_where_it_prints_a_shortened_
             drop_and_wait_for_review(page, app, pa_phone_w2["path"])
             page.goto("/client/1")
             page.get_by_role("link", name="Review").click()
-            page.wait_for_selector("tr.field.current")
+            page.wait_for_selector(".field.current")
 
             # box 20 is too narrow for PITTSBURGH; it sits right of box 19 on the same row, and both address blocks lie left of it
-            box20 = page.locator("tr.field[data-path=box20_locality1]")
-            expect(box20.locator(".flag")).to_have_text("the printed text reads PITTSBURG, not PITTSBURGH Use the printed text")
+            box20 = page.locator(".field[data-path=box20_locality1]")
+            expect(box20.locator(".flag")).to_have_text("the printed text reads PITTSBURG, not PITTSBURGH")
             outlines = {}
             for path in ("employer_city", "employee_city", "box19_local1_tax", "box20_locality1"):
-                page.locator(f"tr.field[data-path={path}]").focus()
+                page.locator(f".field[data-path={path}]").focus()
                 outlines[path] = outline_on_image(page)
             top20, left20, _ = outlines["box20_locality1"]
             top19, left19, _ = outlines["box19_local1_tax"]
@@ -458,10 +463,8 @@ def test_a_reviewer_finds_box_20_outlined_in_box_20_where_it_prints_a_shortened_
             page.wait_for_selector(".pill.approved")
 
             page.goto("/client/1/handoff?software=lacerte")
-            sheet = page.locator("table.sheet tr", has_text="Box 20 locality name, line 1")
-            expect(sheet.locator("code")).to_have_text("PITTSBURG")
-            sheet.locator("a.source").click()
-            page.wait_for_selector("tr.field.current[data-path=box20_locality1]")
+            open_in_review_from_the_sheet(page, "Box 20 locality name, line 1", "PITTSBURG")
+            page.wait_for_selector(".field.current[data-path=box20_locality1]")
             assert outline_on_image(page) == pytest.approx(outlines["box20_locality1"], abs=0.002)
             browser.close()
         assert app.state.vault.one("SELECT value_final FROM fields WHERE path='box20_locality1'")["value_final"] == "PITTSBURG"
