@@ -46,7 +46,7 @@ data "aws_iam_policy_document" "key" {
   }
   statement {
     sid       = "TrailWritesEncrypted"
-    actions   = ["kms:GenerateDataKey*", "kms:DescribeKey"]
+    actions   = ["kms:GenerateDataKey*"]
     resources = ["*"]
     principals {
       type        = "Service"
@@ -56,6 +56,21 @@ data "aws_iam_policy_document" "key" {
       test     = "StringLike"
       variable = "kms:EncryptionContext:aws:cloudtrail:arn"
       values   = ["arn:aws:cloudtrail:*:${data.aws_caller_identity.me.account_id}:trail/*"]
+    }
+  }
+  # DescribeKey requests carry no encryption context, so it cannot sit under the condition above.
+  statement {
+    sid       = "TrailDescribesKey"
+    actions   = ["kms:DescribeKey"]
+    resources = ["*"]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudtrail.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.me.account_id]
     }
   }
   statement {
