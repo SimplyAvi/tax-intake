@@ -116,8 +116,19 @@ def test_tesseract_lines_are_the_words_of_a_line_joined_with_a_box_in_thousandth
     assert any(len(x["text"].split()) > 2 for x in lines)  # words of one printed line arrive as one line
 
 
-@pytest.mark.parametrize("reader,installed", [("vision", sys.platform == "darwin" and bool(shutil.which("swiftc"))),
-                                              ("rapidocr", all(importlib.util.find_spec(m) for m in ("rapidocr", "onnxruntime"))),
-                                              ("tesseract", bool(shutil.which("tesseract")))])
-def test_a_reader_is_usable_exactly_when_this_computer_has_what_it_needs(reader, installed):
-    assert (ocr.unusable(reader) is None) == installed
+@pytest.mark.parametrize("reader,platform,present,expected", [
+    ("vision", "darwin", {"swiftc"}, None),
+    ("vision", "darwin", set(), "Apple Vision needs macOS with its command line tools"),
+    ("vision", "linux", {"swiftc"}, "Apple Vision needs macOS with its command line tools"),
+    ("rapidocr", "linux", {"rapidocr", "onnxruntime"}, None),
+    ("rapidocr", "linux", {"rapidocr"}, "pip install rapidocr onnxruntime"),
+    ("rapidocr", "darwin", set(), "pip install rapidocr onnxruntime"),
+    ("tesseract", "linux", {"tesseract"}, None),
+    ("tesseract", "linux", set(), "apt install tesseract-ocr")])
+def test_a_reader_is_usable_exactly_when_this_computer_has_what_it_needs_and_otherwise_says_what_to_install(monkeypatch, reader, platform, present, expected):
+    """Every branch on every computer: the platform, the programs on the path and the Python packages are stated, not read from this computer."""
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}" if name in present else None)
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: object() if name in present else None)
+    why = ocr.unusable(reader)
+    assert (why is None) if expected is None else (expected in why)
