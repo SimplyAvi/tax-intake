@@ -21,7 +21,7 @@
 <div class="row"><button class="primary" name="read" value="1" id="readbtn" disabled>Read it as that form</button> <button id="handbtn" disabled>Type the boxes by hand</button></div>
 <p class="muted">Reading takes a few minutes and you can work on other forms meanwhile. Typing the boxes by hand opens an empty form to fill in beside the page.</p></form></div></div></div>
 {% elif d.status == "reading" %}
-<section class="card narrow reading"><h2>Reading this page as a {{ TITLES[d.form_type] }}</h2><p>The model reads the page twice, at two image sizes, and then finds each value on the page with the Mac's own text reader. This takes a few minutes. You can work on other forms meanwhile; this page shows the fields as soon as they are read.</p></section>
+<section class="card narrow reading"><h2>Reading this page as a {{ TITLES[d.form_type] }}</h2><p>The model reads the page twice, at two image sizes, and then finds each value on the page with the app's own text reader. This takes a few minutes. You can work on other forms meanwhile; this page shows the fields as soon as they are read.</p></section>
 <div class="pages">{% for pid in pages %}<img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"> {% endfor %}</div>
 {% else %}
 <div class="split">

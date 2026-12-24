@@ -21,7 +21,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import auth, disk, handoff, imaging, lists, pipeline, report, review, roles, sources
+from . import auth, disk, handoff, imaging, lists, ocr, pipeline, report, review, roles, sources
 from . import config
 from .config import Settings
 from .forms import FORM_HELP, FORM_TYPES, TITLES, box_of
@@ -882,6 +882,8 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
                 new.port = int(port)
             new.watch_dir = config.check_watch_dir(new.watch_dir, settings.home, form.get("confirm_files") == "1")
             new.validate()
+            if new.text_reader != "auto" and (why := ocr.unusable(new.text_reader)):
+                raise config.ConfigError(f"the text reader {new.text_reader} cannot run on this computer: {why}")
             try:
                 new.watch_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
             except OSError as e:

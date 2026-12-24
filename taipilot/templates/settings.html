@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% from "_macros.html" import head %}{% set nav = "people" %}{% block title %}Settings{% endblock %}{% block main %}
-{{ head("Settings", ("Server names, ports, administrators, disk check, watched folder and model. This page opens on the administrators' address only." if server else "Office address, watched folder, model and port. This page opens on this Mac only."), "change a setting and press Save and restart; everyone signs in again afterwards.") }}
+{{ head("Settings", ("Server names, ports, administrators, disk check, watched folder, model and text reader. This page opens on the administrators' address only." if server else "Office address, watched folder, model, text reader and port. This page opens on this Mac only."), "change a setting and press Save and restart; everyone signs in again afterwards.") }}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% if saved %}<p class="ok" role="status">Saved. The app is restarting with these settings. Wait a few seconds, then open {% if server %}the administrators' address{% else %}<strong>http://127.0.0.1:{{ st.port }}/</strong>{% endif %} and type the database passphrase.</p>{% endif %}
 {% set t = typed or {} %}

@@ -111,7 +111,7 @@ Server mode (`taipilot settings --network-mode server`, `taipilot/disk.py`, `pil
 Development:
 
 ```
-uv venv --python 3.12 && uv pip install -e '.[test,pilot]'   # or: python3.12 -m venv .venv && .venv/bin/pip install -e '.[test,pilot]'
+uv venv --python 3.12 && uv pip install -e '.[test,pilot,linux-reader]'   # or: python3.12 -m venv .venv && .venv/bin/pip install -e '.[test,pilot,linux-reader]'
 .venv/bin/python -m pytest tests/pilot          # the app's tests (browser tests need Google Chrome)
 .venv/bin/python tools/build_dist.py            # build dist/pilot from the current source (the folder is not committed; `--relock` re-resolves the lock inside the built folder, which needs the network; copy that `uv.lock` to `pilot/` to keep it)
 .venv/bin/python tools/live_check.py --data data --doc-id 0005-w2_2026 --out /tmp/live   # one document through the real model
