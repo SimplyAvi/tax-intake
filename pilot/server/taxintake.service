@@ -1,0 +1,23 @@
+# The intake app on the firm's Linux server. Caddy (pilot/server/Caddyfile) is the only thing that reaches it, on 127.0.0.1.
+[Unit]
+Description=Tax Intake app on the firm's private server
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+User=taxintake
+Group=taxintake
+Environment=TAI_HOME=/var/lib/taxintake
+ExecStart=/opt/taxintake/.venv/bin/python -m taipilot serve
+# Always, not on-failure: a settings save ends the app with a clean exit so it comes back with the new settings and asks for the passphrase.
+Restart=always
+RestartSec=2
+StateDirectory=taxintake
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

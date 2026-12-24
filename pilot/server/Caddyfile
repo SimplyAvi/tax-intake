@@ -1,0 +1,10 @@
+# Caddy ends HTTPS in front of the app, so a certificate renewal never restarts (and so never locks) the app.
+# Caddy replaces any X-Forwarded-For a caller sent with the address it saw; the app trusts that header only from 127.0.0.1.
+# 443 is for staff and 8443 for administrators; the VPN policy lets only the admins group reach 8443, and the app checks that again.
+intake.firm.example:443 {
+	reverse_proxy 127.0.0.1:8444
+}
+
+intake.firm.example:8443 {
+	reverse_proxy 127.0.0.1:8445
+}
