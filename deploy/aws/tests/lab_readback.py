@@ -54,11 +54,13 @@ rotation = aws("kms", "get-key-rotation-status", "--key-id", outputs["kms_key_id
 check("the firm's key rotates", rotation["KeyRotationEnabled"] is True)
 
 # Security group: no TCP in
-group_ids = [g["GroupId"] for g in gpu["SecurityGroups"]]
-groups = aws("ec2", "describe-security-groups", "--group-ids", *group_ids)["SecurityGroups"]
+group_ids = [g["GroupId"] for g in gpu["NetworkInterfaces"][0]["Groups"]]
+# LocalStack leaves Instance.SecurityGroups empty and ignores the group-id filter,
+# so take the groups from the network interface and select them here.
+groups = [g for g in aws("ec2", "describe-security-groups")["SecurityGroups"] if g["GroupId"] in group_ids]
 rules = [p for g in groups for p in g["IpPermissions"]]
-check("GPU server's group admits no TCP (or any non-UDP protocol)", rules and all(p["IpProtocol"] == "udp" for p in rules),
-      ",".join(sorted({p["IpProtocol"] for p in rules})))
+check("GPU server's group admits no TCP (or any non-UDP protocol)", len(groups) == len(group_ids) and rules and all(p["IpProtocol"] == "udp" for p in rules),
+      ",".join(sorted({p["IpProtocol"] for p in rules})) + " in " + ",".join(g["GroupName"] for g in groups))
 
 # Gateway: source/dest check off, only 443/tcp and 3478/udp from the internet, an Elastic IP
 vpc_id = gpu["VpcId"]
@@ -67,7 +69,8 @@ gateway = next(i for r in aws("ec2", "describe-instances", "--filters", f"Name=v
 check("gateway is a t4g.small", gateway["InstanceType"] == "t4g.small", gateway["InstanceType"])
 check("gateway has source/destination check off", gateway["SourceDestCheck"] is False)
 check("gateway requires IMDSv2", gateway["MetadataOptions"]["HttpTokens"] == "required")
-gateway_groups = aws("ec2", "describe-security-groups", "--group-ids", *[g["GroupId"] for g in gateway["SecurityGroups"]])["SecurityGroups"]
+gateway_group_ids = [g["GroupId"] for g in gateway["NetworkInterfaces"][0]["Groups"]]
+gateway_groups = [g for g in aws("ec2", "describe-security-groups")["SecurityGroups"] if g["GroupId"] in gateway_group_ids]
 open_to_internet = sorted(
     (p["IpProtocol"], p.get("FromPort"), p.get("ToPort"))
     for g in gateway_groups for p in g["IpPermissions"]

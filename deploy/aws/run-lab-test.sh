@@ -73,4 +73,15 @@ grep -E "^Apply complete" "$work/apply.log"
 "$tofu" output -json >"$work/outputs.json"
 
 python3 "$here/tests/lab_readback.py" "$name" "$work/outputs.json"
+
+# Destroy now, and read back that nothing is left; the cleanup trap only covers failures above.
+"$tofu" destroy -auto-approve -input=false -no-color -var "lab_endpoint=$endpoint" >"$work/destroy.log" 2>&1 \
+  || { tail -30 "$work/destroy.log" >&2; exit 1; }
+rm "$work/applied"
+grep -E "^Destroy complete" "$work/destroy.log"
+left="$(docker exec "$name" awslocal ec2 describe-instances --query 'Reservations[].Instances[?State.Name!=`terminated`][]|length(@)' --output text)"
+buckets="$(docker exec "$name" awslocal s3api list-buckets --query 'length(Buckets)' --output text)"
+keys_enabled="$(docker exec "$name" awslocal kms list-keys --query 'length(Keys)' --output text)"
+echo "after destroy: $left instances, $buckets buckets, $keys_enabled keys listed"
+[ "$left" = "0" ] && [ "$buckets" = "0" ] || { echo "FAIL: resources left after destroy" >&2; exit 1; }
 status=0
