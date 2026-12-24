@@ -34,4 +34,4 @@ Headscale 0.29 (BSD licence) is the firm's own VPN control server; Headplane 0.8
 
     deploy/gateway/tests/run.sh [EVIDENCE_DIR]    # needs Docker
 
-Renders the files from `tests/gateway.conf`, starts Headscale 0.29.9 beside a stand-in sign-in provider, and checks that Headscale starts, loads the policy (staff on 443 only, admins also 8443 and the gateway), answers on its health and relay-probe addresses and refuses to start without its sign-in provider. It then starts Headplane 0.8.3 against it. Not covered: real devices joining (TAI-54's lab did, with the same policy shape), Caddy and NAT.
+Renders the files from `tests/gateway.conf`, starts Headscale 0.29.9 beside a stand-in sign-in provider, and checks that Headscale starts, loads the policy (staff on 443 only, admins also 8443 and the gateway), answers on its health and relay-probe addresses and refuses to start without its sign-in provider. It then starts Headplane 0.8.3 against it. `BREAK=staff-8443` gives staff the 8443 rule and the run must fail. Not covered: real devices joining (TAI-54's lab did, with the same policy shape), Caddy and NAT.

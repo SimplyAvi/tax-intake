@@ -14,6 +14,8 @@ fail() { echo "FAIL: $*" >&2; docker logs "$HS" > "$EVID/gateway-headscale.log" 
 HSI=headscale/headscale:v0.29.9; HPI=ghcr.io/tale/headplane:0.8.3
 
 "$GW/render.py" --config "$HERE/gateway.conf" --out "$W/out" >/dev/null
+# BREAK=staff-8443 lets staff reach 8443 in the rendered policy, and the run must fail.
+[ "${BREAK:-}" != staff-8443 ] || sed -i.bak 's/"src": \["group:admins"\], "dst": \["tag:aiserver:8443"/"src": ["group:staff", "group:admins"], "dst": ["tag:aiserver:8443"/' "$W/out/policy.hujson"
 printf 'stand-in-client-secret' > "$W/out/secrets/oidc-client-secret"
 docker network create "$NET" >/dev/null
 docker run -d --name "$OIDC_C" --network "$NET" --network-alias "$OIDC" -v "$ROOT/deploy/server/tests/oidc_standin.py:/s.py:ro" python:3.12-slim \
