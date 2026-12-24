@@ -1,14 +1,27 @@
 {% extends "base.html" %}{% from "_macros.html" import head %}{% set nav = "people" %}{% block title %}Settings{% endblock %}{% block main %}
-{{ head("Settings", "Office address, watched folder, model and port. This page opens on this Mac only.", "change a setting and press Save and restart; everyone signs in again afterwards.") }}
+{{ head("Settings", "{% if server %}Server names, ports, administrators, disk check, watched folder and model. This page opens on the administrators' address only.{% else %}Office address, watched folder, model and port. This page opens on this Mac only.{% endif %}", "change a setting and press Save and restart; everyone signs in again afterwards.") }}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-{% if saved %}<p class="ok" role="status">Saved. The app is restarting with these settings. Wait a few seconds, then open <strong>http://127.0.0.1:{{ st.port }}/</strong> and type the database passphrase.</p>{% endif %}
+{% if saved %}<p class="ok" role="status">Saved. The app is restarting with these settings. Wait a few seconds, then open {% if server %}the administrators' address{% else %}<strong>http://127.0.0.1:{{ st.port }}/</strong>{% endif %} and type the database passphrase.</p>{% endif %}
 {% set t = typed or {} %}
 <section class="card"><form method="post" action="/admin/settings" autocomplete="off">
 <input type="hidden" name="csrf" value="{{ csrf }}">
-<label>Office computer address (one private address such as 192.168.1.50; empty means this Mac only)<input name="office_address" value="{{ t.get('office_address', st.office_address or '') }}"></label>
+{% if server %}<h2>Where staff reach the app</h2>
+<label>Names staff type in the browser (one per line; any other name is refused)<textarea name="server_names" rows="2">{{ t.get('server_names', st.server_names|join('\n')) }}</textarea></label>
+<div class="row"><label>Staff port<input name="staff_port" value="{{ t.get('staff_port', st.staff_port) }}" inputmode="numeric"></label><label>Admin port<input name="admin_port" value="{{ t.get('admin_port', st.admin_port) }}" inputmode="numeric"></label></div>
+<p class="muted">These are the local ports the proxy forwards to (public ports 443 and 8443). The app listens on 127.0.0.1 only.</p>
+<label>Server administrators (VPN logins, one per line)<textarea name="admin_logins" rows="3">{{ t.get('admin_logins', st.admin_logins|join('\n')) }}</textarea></label>
+<h2>Disk protection</h2>
+{% set dk = t.get('disk_check', st.disk_check) %}
+<fieldset class="choices"><legend>How the server proves its disk is encrypted</legend>
+<label class="row"><input type="radio" name="disk_check" value="aws-ebs" {{ 'checked' if dk == 'aws-ebs' }}> AWS volumes: every attached volume is encrypted under this key <input name="kms_key_arn" value="{{ t.get('kms_key_arn', st.kms_key_arn or '') }}" placeholder="arn:aws:kms:..."></label>
+<label class="row"><input type="radio" name="disk_check" value="luks" {{ 'checked' if dk == 'luks' }}> LUKS: the data folder is on an encrypted disk (dm-crypt)</label>
+<label class="row"><input type="radio" name="disk_check" value="filevault" {{ 'checked' if dk == 'filevault' }}> FileVault (the Mac edition)</label></fieldset>
+<h2>Everything else</h2>
+{% else %}<label>Office computer address (one private address such as 192.168.1.50; empty means this Mac only)<input name="office_address" value="{{ t.get('office_address', st.office_address or '') }}"></label>
+{% endif %}
 <label>Watched folder (full path). Files placed here are read and then deleted from it; use a folder meant only for this.<input name="watch_dir" value="{{ t.get('watch_dir', st.watch_dir) }}"></label>
 {% if ask_files %}<label class="row"><input type="checkbox" name="confirm_files" value="1"> This folder holds {{ ask_files }} file(s). Read them and then delete the originals.</label>{% endif %}
 <label>Model<input name="model" value="{{ t.get('model', st.model) }}"></label>
-<label>Port<input name="port" value="{{ t.get('port', st.port) }}" inputmode="numeric"></label>
-<p class="muted">Saving restarts the app. The database passphrase is asked for again, and everyone signs in again. This page opens on this Mac only.</p>
+{% if not server %}<label>Port<input name="port" value="{{ t.get('port', st.port) }}" inputmode="numeric"></label>{% endif %}
+<p class="muted">Saving restarts the app. The database passphrase is asked for again, and everyone signs in again. {% if server %}This page opens on the administrators' address only.{% else %}This page opens on this Mac only.{% endif %}</p>
 <button class="primary">Save and restart</button></form></section>{% endblock %}
