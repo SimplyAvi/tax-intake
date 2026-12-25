@@ -125,7 +125,9 @@
   });
   fieldsBox.addEventListener('dblclick', e => {
     const row = e.target.closest('.field');
-    if (!row || approved || !e.target.closest('.fline') || !row.querySelector('button.correct')) return;
+    if (!row || !e.target.closest('.fline')) return;
+    if (approved) return say(approver ? 'This form is approved. Press Reopen for changes to correct a value.' : 'This form is approved. A reviewer can reopen it to change a value.');
+    if (!row.querySelector('button.correct')) return;
     if (editing) {
       if (row.contains(editing)) return;  // inside the open value a double-click selects a word, as in any text box
       endEdit(false);

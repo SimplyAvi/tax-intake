@@ -87,9 +87,10 @@ def test_a_preparer_double_clicks_a_flagged_value_to_correct_it_in_place_and_the
         page.click("#approve")
         page.wait_for_selector(".pill.approved")
 
-        # on the approved form a double-click opens nothing; the change stays named
+        # on the approved form a double-click opens nothing and says how to change it; the change stays named
         row.locator(".val").dblclick()
         expect(row.locator(".val")).not_to_be_editable()
+        expect(page.locator("#msg")).to_have_text("This form is approved. Press Reopen for changes to correct a value.")
         expect(row.locator(".changed strong")).to_have_text("pat")
         browser.close()
     f = v.one("SELECT value_read, value_alt, value_final FROM fields WHERE path='box2_federal_withheld'")
