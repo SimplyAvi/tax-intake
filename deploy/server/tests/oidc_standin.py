@@ -9,7 +9,9 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 HOST, PORT, ISSUER = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-PEOPLE = {"amara": ("amara@firm.test", "Amara Okafor"), "ben": ("ben@firm.test", "Ben Rivera"), "mallory": ("mallory@elsewhere.test", "Mallory")}
+# The third value is the provider's groups claim: the gateway test's allowed group is 11111111-..., which amara and mallory hold and ben does not.
+IN_GROUP, OTHER_GROUP = "11111111-2222-3333-4444-555555555555", "99999999-8888-7777-6666-555555555555"
+PEOPLE = {"amara": ("amara@firm.test", "Amara Okafor", [IN_GROUP]), "ben": ("ben@firm.test", "Ben Rivera", [OTHER_GROUP]), "mallory": ("mallory@elsewhere.test", "Mallory", [IN_GROUP])}
 CODES = {}
 
 
@@ -47,9 +49,9 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         u = urllib.parse.urlparse(self.path); n = int(self.headers.get("content-length") or 0); body = dict(urllib.parse.parse_qsl(self.rfile.read(n).decode()))
         if u.path == "/authorize":
-            q = dict(urllib.parse.parse_qsl(u.query)); email, name = PEOPLE[body["who"]]
+            q = dict(urllib.parse.parse_qsl(u.query)); email, name, groups = PEOPLE[body["who"]]
             code = secrets.token_urlsafe(16)
-            CODES[code] = {"sub": body["who"], "email": email, "email_verified": True, "name": name, "nonce": q.get("nonce"), "client_id": q.get("client_id")}
+            CODES[code] = {"sub": body["who"], "email": email, "email_verified": True, "name": name, "groups": groups, "nonce": q.get("nonce"), "client_id": q.get("client_id")}
             loc = q["redirect_uri"] + "?" + urllib.parse.urlencode({"code": code, "state": q.get("state", "")})
             self.send_response(302); self.send_header("Location", loc); self.send_header("Content-Length", "0"); self.end_headers()
         elif u.path == "/token":

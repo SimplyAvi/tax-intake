@@ -1,6 +1,6 @@
-# The firm's settings for the VPN gateway. Copy to gateway.conf, fill in, then run render.sh. Nothing secret goes here: the sign-in secret, the
+# The firm's settings for the VPN gateway. Copy to gateway.conf, fill in, then run render.py. Nothing secret goes here: the sign-in secret, the
 # Headplane session key and the Headscale API key are separate files (see README.md).
-# One KEY=value per line; render.sh reads this file as data and never runs it.
+# One KEY=value per line; render.py reads this file as data and never runs it.
 
 # --- Names -----------------------------------------------------------------------------------------------------
 VPN_NAME=vpn.firm.example               # the public name of this gateway; staff's VPN clients sign in here (needs a public DNS record and port 443)
@@ -21,6 +21,5 @@ EMAIL_VERIFIED_REQUIRED=true            # see README: Microsoft Entra does not s
 STAFF_LOGINS=ben@firm.example cara@firm.example      # reach the AI server on 443
 ADMIN_LOGINS=amara@firm.example                      # also reach 8443 (setup, unlock, settings) and Headplane
 
-# --- Keys and the private network -------------------------------------------------------------------------------------------
+# --- Sign-in lifetime ---------------------------------------------------------------------------------------------------------
 NODE_EXPIRY=90d                         # a person signs in again to the firm account this often
-PRIVATE_SUBNET=10.20.10.0/24            # the private subnet the AI server lives in; the gateway shares its internet connection with it

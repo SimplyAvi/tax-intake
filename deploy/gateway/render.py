@@ -5,13 +5,12 @@ The settings file is read as data, never run."""
 import argparse
 import json
 import re
-import shutil
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KEYS = {"VPN_NAME", "TAILNET_DOMAIN", "GATEWAY_PUBLIC_IP", "INTAKE_NAME", "CHAT_NAME", "AISERVER_VPN_IP", "OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_ALLOWED_DOMAINS",
-        "OIDC_ALLOWED_GROUPS", "EMAIL_VERIFIED_REQUIRED", "STAFF_LOGINS", "ADMIN_LOGINS", "NODE_EXPIRY", "PRIVATE_SUBNET"}
+        "OIDC_ALLOWED_GROUPS", "EMAIL_VERIFIED_REQUIRED", "STAFF_LOGINS", "ADMIN_LOGINS", "NODE_EXPIRY"}
 REQUIRED = KEYS - {"AISERVER_VPN_IP", "OIDC_ALLOWED_GROUPS", "EMAIL_VERIFIED_REQUIRED", "NODE_EXPIRY"}
 SAFE = re.compile(r"[A-Za-z0-9._:/@=+, -]*")  # nothing that could end a line or a quote in the files these values go into
 
@@ -62,14 +61,12 @@ def main() -> None:
     a = ap.parse_args()
     v = values(read_settings(a.config))
     out = a.out
-    for d in ("data", "host", "secrets"):
+    for d in ("data", "secrets"):
         (out / d).mkdir(parents=True, exist_ok=True)
     t = HERE / "templates"
     for name in ("headscale-config.yaml", "policy.hujson", "headplane-config.yaml", "Caddyfile", "docker-compose.yml"):
         (out / name).write_text(re.sub(r"\n{3,}", "\n\n", render((t / name).read_text(), v)))
     (out / "data" / "extra-records.json").write_text(render((t / "extra-records.json").read_text(), v))
-    (out / "host" / "nat.nft").write_text(render((t / "nat.nft").read_text(), v))
-    shutil.copy(t / "99-gateway.conf", out / "host" / "99-gateway.conf")
     print(f"wrote {out}")
 
 

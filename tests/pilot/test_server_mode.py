@@ -202,7 +202,7 @@ def test_the_settings_page_in_server_mode_shows_the_server_fields_and_saves_them
     left_out = a.post("/admin/settings", data={**form, "admin_logins": "bob"})
     assert left_out.status_code == 400 and "keep your own VPN login" in left_out.text and saved == ["restart"]
     moved = a.post("/admin/settings", data={**form, "staff_port": "8450"})
-    assert moved.status_code == 400 and "ports cannot be changed on this page" in moved.text and "Caddyfile" in moved.text and "taipilot settings --staff-port" in moved.text
+    assert moved.status_code == 400 and "ports cannot be changed on this page" in moved.text and "Caddyfile" in moved.text and "STAFF_PORT" in moved.text and "install.sh" in moved.text
     assert saved == ["restart"] and config.load(server_settings.home).staff_port == STAFF
     renamed = a.post("/admin/settings", data={**form, "server_names": "second.firm.example"})
     assert renamed.status_code == 400 and "keep the name you are using now" in renamed.text and saved == ["restart"]
@@ -412,7 +412,7 @@ def test_the_settings_command_writes_server_mode_and_refuses_a_half_made_one(tmp
 def test_the_systemd_unit_runs_as_its_own_user_locked_down_and_comes_back_after_a_clean_exit():
     unit = configparser.ConfigParser(strict=False, interpolation=None)
     unit.optionxform = str
-    unit.read(ROOT / "pilot" / "server" / "taxintake.service")
+    unit.read(ROOT / "deploy" / "server" / "files" / "taxintake.service")
     svc = unit["Service"]
     assert svc["User"] == "taxintake" and svc["User"] != "root"
     assert (svc["ProtectSystem"], svc["PrivateTmp"], svc["NoNewPrivileges"]) == ("strict", "true", "true")

@@ -2,13 +2,14 @@
 # The gateway's test. From the repository root:  deploy/gateway/tests/run.sh [EVIDENCE_DIR]
 # Renders the configuration from tests/gateway.conf, starts Headscale 0.29.9 with it next to the sign-in stand-in (deploy/server/tests/oidc_standin.py) and
 # checks that Headscale starts only because the provider answered, loads the policy, serves its built-in relay, then starts Headplane against it.
-# What it does not do: join real devices (TAI-54's lab did, with this policy's shape: staff on 443, administrators on 443 and 8443), or run Caddy or NAT.
+# It also lets three VPN clients try to join through the stand-in: only the person in the allowed group and domain is admitted.
+# What it does not do: run Caddy or the compose project as a whole, the NAT (deploy/aws), or reach a real Microsoft or Google sign-in.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; GW="$HERE/.."; ROOT="$GW/../.."
 EVID="${1:-$(mktemp -d)}"; mkdir -p "$EVID"
 W="$(mktemp -d)"; ID=$$
-NET="gw-test-$ID"; OIDC="oidc"; HS="gw-hs-$ID"; HP="gw-hp-$ID"; OIDC_C="gw-oidc-$ID"
-cleanup() { docker rm -f "$HS" "$HP" "$OIDC_C" >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; rm -rf "$W"; }
+NET="gw-test-$ID"; OIDC="oidc"; HS="gw-hs-$ID"; HP="gw-hp-$ID"; OIDC_C="gw-oidc-$ID"; TS="gw-ts-$ID"
+cleanup() { docker rm -f "$HS" "$HP" "$OIDC_C" "$TS-amara" "$TS-ben" "$TS-mallory" >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; rm -rf "$W"; }
 trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; docker logs "$HS" > "$EVID/gateway-headscale.log" 2>&1 || true; exit 1; }
 HSI=headscale/headscale:v0.29.9; HPI=ghcr.io/tale/headplane:0.8.3
@@ -46,6 +47,7 @@ for r in rules:
         by_dst.setdefault(d, set()).update(r["src"])
 assert by_dst["tag:aiserver:443"] == {"group:staff", "group:admins"}, by_dst
 assert by_dst["tag:aiserver:8443"] == {"group:admins"}, by_dst
+assert by_dst["tag:gateway:3000"] == {"group:admins"}, by_dst
 assert not [d for d in by_dst if d.startswith("tag:aiserver") and d not in ("tag:aiserver:443", "tag:aiserver:8443")], by_dst
 print("policy: staff reach tag:aiserver:443 only; administrators also 8443 and the gateway's Headplane port")
 PY
@@ -60,10 +62,30 @@ printf 'abcdefghijklmnopqrstuvwxyz012345' > "$W/out/secrets/headplane-cookie-sec
 docker run -d --name "$HP" --network "$NET" --network-alias headplane \
   -v "$W/out/headplane-config.yaml:/etc/headplane/config.yaml:ro" -v "$W/out/headscale-config.yaml:/etc/headscale/config.yaml:ro" \
   -v "$W/out/secrets/oidc-client-secret:/run/secrets/oidc_client_secret:ro" -v "$W/out/secrets/headplane-cookie-secret:/run/secrets/headplane_cookie_secret:ro" \
-  -v "$W/out/secrets/headscale-api-key:/run/secrets/headscale_api_key:ro" -v /var/run/docker.sock:/var/run/docker.sock:ro "$HPI" >/dev/null
+  -v "$W/out/secrets/headscale-api-key:/run/secrets/headscale_api_key:ro" "$HPI" >/dev/null
 for _ in $(seq 1 40); do docker run --rm --network "$NET" curlimages/curl -s -o /dev/null http://headplane:3000/admin/ 2>/dev/null && break; sleep 2; done
 docker run --rm --network "$NET" curlimages/curl -s -o /dev/null -w "headplane /admin/: %{http_code}\n" http://headplane:3000/admin/ | tee "$EVID/gateway-headplane.txt"
 grep -q "headplane /admin/: [23]" "$EVID/gateway-headplane.txt" || { docker logs "$HP" | tail -20; fail "Headplane did not answer"; }
+
+echo "### Who may join: the allowed group and domain only (three VPN clients sign in through the stand-in)"
+TSI=tailscale/tailscale:v1.106.6
+: > "$EVID/gateway-joins.txt"
+for who in amara ben mallory; do
+  docker run -d --name "$TS-$who" --network "$NET" -e TS_USERSPACE=true -e TS_HOSTNAME="laptop-$who" -e TS_EXTRA_ARGS="--login-server=http://headscale:8080" "$TSI" >/dev/null
+  url=""
+  for _ in $(seq 1 30); do url="$(docker logs "$TS-$who" 2>&1 | grep -o 'http://[^ ]*/register/[A-Za-z0-9_-]*' | head -1 || true)"; [ -z "$url" ] || break; sleep 1; done
+  [ -n "$url" ] || { docker logs "$TS-$who" | tail -20; fail "the VPN client for $who printed no sign-in address"; }
+  docker run --rm --network "$NET" -v "$HERE/join_via_standin.py:/j.py:ro" python:3.12-slim python /j.py "$url" "$who" | tee -a "$EVID/gateway-joins.txt"
+done
+sleep 3
+docker exec "$HS" headscale nodes list -o json > "$EVID/gateway-nodes.json"
+python3 - "$EVID/gateway-nodes.json" <<'PY' | tee -a "$EVID/gateway-joins.txt"
+import json, sys
+nodes = json.load(open(sys.argv[1])) or []
+names = sorted(n["given_name"] for n in nodes)
+assert names == ["laptop-amara"], f"only amara may join, nodes are {names}"
+print("joined:", names, "(ben is outside the allowed group, mallory outside the domain)")
+PY
 
 echo "### Headscale refuses to start without its sign-in provider (the OIDC check is real)"
 docker stop "$OIDC_C" >/dev/null; docker rm -f "$HS" >/dev/null

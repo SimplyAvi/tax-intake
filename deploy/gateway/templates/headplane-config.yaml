@@ -1,4 +1,4 @@
-# Headplane (MIT licence): the page administrators use to see devices and edit the VPN's policy. It is reached only over the VPN, on port 3000 of the gateway.
+# Headplane (MIT licence): the page administrators use to see and manage the VPN's devices and users. The policy is a file (policy.hujson), so it is not edited here. It is reached only over the VPN, on port 3000 of the gateway.
 # The VPN's tunnel already encrypts that traffic, so the page is plain HTTP and its cookie is not marked Secure.
 server:
   host: 0.0.0.0
@@ -17,10 +17,6 @@ headscale:
 integration:
   proc:
     enabled: false
-  docker:
-    enabled: true
-    container_label: "me.tale.headplane.target=headscale"
-    socket: "unix:///var/run/docker.sock"
 
 # Administrators sign in with the same firm account; the Headscale API key is the fallback for the person who set the gateway up.
 oidc:

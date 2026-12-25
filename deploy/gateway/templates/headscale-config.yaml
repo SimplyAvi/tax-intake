@@ -4,7 +4,7 @@ listen_addr: 0.0.0.0:8080
 metrics_listen_addr: 127.0.0.1:9090
 grpc_listen_addr: 127.0.0.1:50443
 grpc_allow_insecure: false
-# Caddy is the proxy the compose network puts in front of Headscale.
+# Left empty: Headscale ignores forwarded client addresses, so it logs Caddy's address for every request. Name Caddy's address here to log the real one.
 trusted_proxies: []
 
 noise:

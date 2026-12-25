@@ -11,8 +11,6 @@ services:
       - ./data/extra-records.json:/var/lib/headscale/extra-records.json
       - headscale-run:/var/run/headscale
     secrets: [oidc_client_secret]
-    labels:
-      me.tale.headplane.target: headscale
     ports:
       - "3478:3478/udp"
   caddy:
@@ -25,13 +23,12 @@ services:
   headplane:
     image: ghcr.io/tale/headplane:0.8.3
     restart: unless-stopped
-    # Published on the gateway's own VPN address only (see README step "Headplane"), never on a public address.
+    # Shares the gateway's own VPN client's network, so port 3000 is reachable only over the VPN (the policy opens it to administrators), never on a public address.
     network_mode: "service:tailscale"
     volumes:
       - ./headplane-config.yaml:/etc/headplane/config.yaml:ro
       - headplane-data:/var/lib/headplane
       - ./headscale-config.yaml:/etc/headscale/config.yaml:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
     secrets: [oidc_client_secret, headplane_cookie_secret, headscale_api_key]
     depends_on: [tailscale]
   tailscale:
