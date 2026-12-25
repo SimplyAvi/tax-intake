@@ -23,6 +23,8 @@ UV_VERSION="0.9.0"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 FILES="$HERE/files"
 CHANGED=()
+# put runs in a pipeline's subshell (render FILE | put ...), where an array change is lost, so the files it writes are also listed in this file.
+CHANGED_LOG="$(mktemp)"; trap 'rm -f "$CHANGED_LOG"' EXIT
 
 say() { printf '\n== %s\n' "$*"; }
 note() { printf '   %s\n' "$*"; }
@@ -94,9 +96,9 @@ put() { # put MODE OWNER:GROUP DEST, content on stdin; writes only when it diffe
   cat > "$tmp"
   if [ -f "$dest" ] && cmp -s "$tmp" "$dest" && [ "$(stat -c '%a %U:%G' "$dest")" = "$mode $owner" ]; then rm -f "$tmp"; return 0; fi
   install -D -m "$mode" -o "${owner%%:*}" -g "${owner##*:}" "$tmp" "$dest"; rm -f "$tmp"
-  CHANGED+=("$dest"); note "wrote $dest"
+  CHANGED+=("$dest"); printf '%s\n' "$dest" >> "$CHANGED_LOG"; note "wrote $dest"
 }
-changed() { local f; for f in "${CHANGED[@]:-}"; do [ "$f" = "$1" ] && return 0; done; return 1; }
+changed() { local f; for f in "${CHANGED[@]:-}"; do [ "$f" = "$1" ] && return 0; done; grep -qxF -- "$1" "$CHANGED_LOG"; }
 sysuser() { id "$1" >/dev/null 2>&1 || { useradd --system --user-group --home-dir "$2" --shell /usr/sbin/nologin "$1"; note "created user $1"; }; }
 apt_need() { # install only what is missing
   local missing=() p
