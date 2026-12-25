@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from .pipeline import data_of, flags_sig, recheck_doc
+from .pipeline import data_of, flags_sig, norm, recheck_doc
 from .vault import Vault
 
 
@@ -86,6 +86,29 @@ def other_reading(row) -> str | None:
         if v and v != shown and row["value_alt"] != row["value_read"]:
             return v
     return None
+
+
+def corrections(vault: Vault, doc_id: int) -> dict[str, dict]:
+    """Who typed each box's latest correction and when, from the audit log. Reading the form again or typing it by hand makes new fields with
+    corrected=0 and only a correction sets it, so for a field marked corrected the latest entry here is the one that made the value shown."""
+    out: dict[str, dict] = {}
+    for a in vault.q("SELECT path, preparer, ts FROM audit WHERE doc_id=? AND action='correct_field' ORDER BY id", (doc_id,)):
+        out[a["path"]] = {"by": a["preparer"], "at": a["ts"]}
+    return out
+
+
+def typed_by_hand(vault: Vault, doc_id: int) -> bool:
+    """A page the model could not classify, whose form a person picked to type its boxes: the model read none of its values."""
+    last = vault.one("SELECT action FROM audit WHERE doc_id=? AND action IN ('manual_entry_type', 'change_form_type') ORDER BY id DESC LIMIT 1", (doc_id,))
+    return bool(last) and last["action"] == "manual_entry_type"
+
+
+def model_reads(row) -> list[str | None]:
+    """What the model read in this box: its first reading, and its second when that one differs. None is a blank reading."""
+    reads = [row["value_read"]]
+    if norm(row["kind"], row["value_alt"]) != norm(row["kind"], row["value_read"]):
+        reads.append(row["value_alt"])
+    return reads
 
 
 def approve_doc(vault: Vault, preparer: str, doc_id: int) -> int:

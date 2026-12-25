@@ -493,14 +493,19 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
         return RedirectResponse(f"/client/{f['client_id']}", 303)
 
     # ------------------------------------------------------------- review
-    def field_row(f, show: set | None = None) -> dict:
+    def field_row(f, show: set | None = None, changes: dict | None = None, by_hand: bool = False) -> dict:
+        """changes and by_hand are review.corrections and review.typed_by_hand of the field's document."""
         flags = json.loads(f["flags"])
         uses = []
         for fl in flags:
             uses += sources.inputs_of(fl.get("code"), f["path"]) if fl.get("kind") == "check" else []
+        changed = (changes or {}).get(f["path"]) if f["corrected"] else None
+        if changed:
+            changed = {**changed, "iso": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(changed["at"])),
+                       "text": time.strftime("%b %-d, %-I:%M %p", time.localtime(changed["at"])), "reads": None if by_hand else review.model_reads(f)}
         return {**dict(f), "flag_list": flags, "needs": review.needs_confirm(f), "value": review.effective(f), "bbox_json": f["bbox"] or "",
                 "other": review.other_reading(f) if any(fl["kind"] == "differ" for fl in flags) else None, "uses": list(dict.fromkeys(uses)),
-                "show": bool(show and f["path"] in show), "box": box_of(f["path"])}
+                "show": bool(show and f["path"] in show), "box": box_of(f["path"]), "changed": changed}
 
     @app.get("/doc/{did}")
     def doc_page(request: Request, did: int):
@@ -509,7 +514,8 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
         d = v.one("SELECT * FROM docs WHERE id=?", (did,))
         v.audit(request.state.session.username, "read_fields", d["client_id"], did)
         show = {p for p in request.query_params.get("show", "").split(",") if p}
-        rows = [field_row(f, show) for f in v.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (did,))]
+        changes, by_hand = review.corrections(v, did), review.typed_by_hand(v, did)
+        rows = [field_row(f, show, changes, by_hand) for f in v.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (did,))]
         pages = json.loads(d["page_ids"])
         sibs = v.q("SELECT id, form_type, status FROM docs WHERE client_id=? ORDER BY id", (d["client_id"],))
         client_row = v.one("SELECT * FROM clients WHERE id=?", (d["client_id"],))
@@ -576,8 +582,10 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
         rows = v.q("SELECT * FROM fields WHERE doc_id=? ORDER BY ord", (did,))
         d = v.one("SELECT * FROM docs WHERE id=?", (did,))
         row_tpl = tpl.get_template("_field.html")
+        changes, by_hand = review.corrections(v, did), review.typed_by_hand(v, did)
         return {"fields": {r["path"]: {"value": review.effective(r), "flags": json.loads(r["flags"]), "needs": review.needs_confirm(r),
-                                       "html": row_tpl.render(r=field_row(r), d=d, user=request.state.session, pages=json.loads(d["page_ids"]))} for r in rows}}
+                                       "html": row_tpl.render(r=field_row(r, None, changes, by_hand), d=d, user=request.state.session,
+                                                              pages=json.loads(d["page_ids"]))} for r in rows}}
 
     @app.post("/doc/{did}/approve")
     async def approve(request: Request, did: int):

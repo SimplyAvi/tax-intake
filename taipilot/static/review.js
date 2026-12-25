@@ -7,7 +7,11 @@
   const ZOOMS = [2, 3, 4];
   let rows = [], cur = 0, editing = null, zoom = 1;
 
-  const collect = () => { rows = [...fieldsBox.querySelectorAll('.field')]; };
+  const collect = () => {
+    rows = [...fieldsBox.querySelectorAll('.field')];
+    // The server may run on another time zone than the person reading, so a change's time is shown in the browser's own.
+    fieldsBox.querySelectorAll('time[data-ts]').forEach(t => { t.textContent = new Date(t.dataset.ts * 1000).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); });
+  };
   const say = (t, err) => { msg.textContent = t; msg.className = err ? 'err' : ''; };
   const needs = r => r.dataset.needs === '1';
   const remaining = () => rows.filter(needs).length;
@@ -91,6 +95,7 @@
   function edit(row) {
     cur = rows.indexOf(row); rows.forEach(r => r.classList.remove('current')); row.classList.add('current'); outline(row);
     const inp = row.querySelector('.val'); inp.dataset.stored = inp.value; inp.dataset.path = row.dataset.path; editing = inp; inp.readOnly = false; inp.focus(); inp.select();
+    say('Type the value the page shows. Enter saves it; Esc leaves it as it was.');
   }
   async function endEdit(save) {
     // The edited row is named by its path: the current row may have moved since the edit opened, and a save reply rebuilds rows.
@@ -117,6 +122,17 @@
     else if (b.classList.contains('useother')) settled('other', row, 'Used the other reading.');
     else if (b.classList.contains('useprinted')) settled('printed', row, 'Used the printed text.');
     else if (b.classList.contains('correct')) edit(row);
+  });
+  fieldsBox.addEventListener('dblclick', e => {
+    const row = e.target.closest('.field');
+    if (!row || !e.target.closest('.fline')) return;
+    if (approved) return say(approver ? 'This form is approved. Press Reopen for changes to correct a value.' : 'This form is approved. A reviewer can reopen it to change a value.');
+    if (!row.querySelector('button.correct')) return;
+    if (editing) {
+      if (row.contains(editing)) return;  // inside the open value a double-click selects a word, as in any text box
+      endEdit(false);
+    }
+    edit(row);
   });
   document.addEventListener('keydown', e => {
     if (editing) {
