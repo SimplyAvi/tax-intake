@@ -9,3 +9,5 @@ assets/
 *.egg-info/
 build/
 dist/
+deploy/e2e/.cache/
+e2e-evidence/
