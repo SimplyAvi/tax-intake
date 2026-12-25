@@ -1,0 +1,9 @@
+# Headplane's HTTPS, on the gateway's VPN address only (this Caddy shares the VPN client's network and nothing publishes it). Certificates come by DNS-01 in the firm's zone.
+{
+	auto_https disable_redirects
+}
+
+@HEADPLANE_NAME@ {
+@TLS_BLOCK@
+	reverse_proxy 127.0.0.1:3000
+}

@@ -1,11 +1,10 @@
-# Headplane (MIT licence): the page administrators use to see and manage the VPN's devices and users. The policy is a file (policy.hujson), so it is not edited here. It is reached only over the VPN, on port 3000 of the gateway.
-# The VPN's tunnel already encrypts that traffic, so the page is plain HTTP and its cookie is not marked Secure.
+# Headplane (MIT licence): the page administrators use to see and manage the VPN's devices and users. The policy is a file (policy.hujson), so it is not edited here. It is reached only over the VPN, through the gateway's second Caddy (Caddyfile.vpn), which gives it HTTPS on its own name; Headplane itself speaks HTTP on port 3000 inside the gateway's VPN client's network.
 server:
   host: 0.0.0.0
   port: 3000
-  base_url: http://gateway.@TAILNET_DOMAIN@:3000
+  base_url: https://@HEADPLANE_NAME@
   cookie_secret_path: /run/secrets/headplane_cookie_secret
-  cookie_secure: false
+  cookie_secure: true
   cookie_max_age: 28800
   data_path: /var/lib/headplane
 

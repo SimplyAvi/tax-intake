@@ -100,21 +100,21 @@
 <section id="people">
   <span class="who">Administrator and the firm's provider</span>
   <h2>When people come and go</h2>
-  <p class="lead">Each person has four things: a firm account, a place on the VPN list, an intake account and a chat approval. Do them in this order.</p>
+  <p class="lead">Each person has three things: a firm account (on Microsoft Entra, also a place in the allowed group), an intake account and a chat approval. The VPN needs no list for staff: anyone who signs in with a firm account reaches both pages. Do them in this order.</p>
   <div class="cols">
     <div class="card"><h3>Someone joins</h3>
       <ul>
         <li>Create their firm Microsoft or Google account (outside this system).</li>
-        <li>Give the provider their address to add to the staff list in the VPN policy; administrators are added to the admins list as well.</li>
+        <li>Administrators only: give the provider their address to add to <code>ADMIN_LOGINS</code> in the gateway settings (it opens port 8443 and Headplane to them).</li>
         <li>Intake app, <b>People</b>: add an account, choose the role, and show them the QR code once so they can scan it.</li>
-        <li>Tell them to sign in to the VPN, then the chat page. Approve them there.</li>
+        <li>Tell them to sign in to the VPN with their firm account, then the chat page. Approve them there.</li>
       </ul></div>
     <div class="card"><h3>Someone leaves</h3>
       <ul>
-        <li><b>Same day:</b> ask the provider to remove their address from the VPN policy and expire their devices in Headplane. This cuts them off from both pages.</li>
+        <li><b>Same day:</b> in Headplane, sign in with your own firm account and delete their devices. A device already signed in keeps working until its key runs out (90 days) unless you delete it, so this is what cuts them off. Administrators: also ask the provider to remove them from <code>ADMIN_LOGINS</code>.</li>
         <li>Intake app, <b>People</b>: disable their account.</li>
         <li>Chat page, Admin Panel, Users: delete the user.</li>
-        <li>Disable their firm account last, outside this system.</li>
+        <li>Disable their firm account last, outside this system; that stops any new VPN sign-in.</li>
       </ul></div>
     <div class="card"><h3>Someone loses their phone</h3>
       <ul>
@@ -198,9 +198,9 @@
     <tbody>
       <tr><td>Intake app</td><td><code>https://intake.firm.example</code> (port 443)</td><td>Staff and administrators</td></tr>
       <tr><td>Unlock, setup and intake settings</td><td><code>https://intake.firm.example:8443</code></td><td>Administrators only (the VPN policy and the app both check)</td></tr>
-      <tr><td>Private chat page</td><td><code>https://chat.firm.example</code> (port 443)</td><td>Staff and administrators, approved by the administrator</td></tr>
+      <tr><td>Private chat page</td><td><code>https://chat.firm.example</code> (port 443)</td><td>Everyone signed in to the VPN, once the administrator approves them</td></tr>
       <tr><td>VPN sign-in</td><td><code>https://vpn.firm.example</code></td><td>The VPN app uses it; nobody types it</td></tr>
-      <tr><td>VPN administration (Headplane)</td><td><code>http://gateway.ts.firm.example:3000/admin/</code> over the VPN</td><td>Administrators and the provider</td></tr>
+      <tr><td>VPN administration (Headplane)</td><td><code>https://vpnadmin.firm.example/admin/</code> over the VPN</td><td>Administrators and the provider, each signing in with their own firm account</td></tr>
     </tbody>
   </table>
 </section>

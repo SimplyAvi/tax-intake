@@ -3,13 +3,13 @@
 # Renders the configuration from tests/gateway.conf, starts Headscale 0.29.9 with it next to the sign-in stand-in (deploy/server/tests/oidc_standin.py) and
 # checks that Headscale starts only because the provider answered, loads the policy, serves its built-in relay, then starts Headplane against it.
 # It also lets three VPN clients try to join through the stand-in: only the person in the allowed group and domain is admitted.
-# What it does not do: run Caddy or the compose project as a whole, the NAT (deploy/aws), or reach a real Microsoft or Google sign-in.
+# What it does not do: run the public Caddy or the compose project as a whole (the second Caddy is run in Headplane's network), the NAT (deploy/aws), or reach a real Microsoft or Google sign-in.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; GW="$HERE/.."; ROOT="$GW/../.."
 EVID="${1:-$(mktemp -d)}"; mkdir -p "$EVID"
 W="$(mktemp -d)"; ID=$$
-NET="gw-test-$ID"; OIDC="oidc"; HS="gw-hs-$ID"; HP="gw-hp-$ID"; OIDC_C="gw-oidc-$ID"; TS="gw-ts-$ID"
-cleanup() { docker rm -f "$HS" "$HP" "$OIDC_C" "$TS-amara" "$TS-ben" "$TS-mallory" >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; rm -rf "$W"; }
+NET="gw-test-$ID"; OIDC="oidc"; HS="gw-hs-$ID"; HP="gw-hp-$ID"; OIDC_C="gw-oidc-$ID"; TS="gw-ts-$ID"; CV="gw-caddyvpn-$ID"; CIMG="gw-caddy-test-$ID"
+cleanup() { docker rm -f "$CV" "$HS" "$HP" "$OIDC_C" "$TS-amara" "$TS-ben" "$TS-mallory" >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; docker rmi -f "$CIMG" >/dev/null 2>&1 || true; rm -rf "$W"; }
 trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; docker logs "$HS" > "$EVID/gateway-headscale.log" 2>&1 || true; exit 1; }
 HSI=headscale/headscale:v0.29.9; HPI=ghcr.io/tale/headplane:0.8.3
@@ -20,7 +20,7 @@ echo "### The compose project parses, publishes only 443 and 3478/udp, and mount
 python3 - "$EVID/gateway-compose.json" <<'PY'
 import json, sys
 c = json.load(open(sys.argv[1]))
-assert sorted(c["services"]) == ["caddy", "headplane", "headscale", "tailscale"], sorted(c["services"])
+assert sorted(c["services"]) == ["caddy", "caddy-vpn", "headplane", "headscale", "tailscale"], sorted(c["services"])
 published = sorted(f'{p["published"]}/{p["protocol"]}' for svc in c["services"].values() for p in svc.get("ports", []))
 assert published == ["3478/udp", "443/tcp"], published
 mounts = [v["source"] for svc in c["services"].values() for v in svc.get("volumes", []) if "docker.sock" in v.get("source", "")]
@@ -28,8 +28,8 @@ assert not mounts, mounts
 print("compose: services", sorted(c["services"]), "published", published, "no Docker socket")
 PY
 
-# BREAK=staff-8443 lets staff reach 8443 in the rendered policy, and the run must fail.
-[ "${BREAK:-}" != staff-8443 ] || sed -i.bak 's/"src": \["group:admins"\], "dst": \["tag:aiserver:8443"/"src": ["group:staff", "group:admins"], "dst": ["tag:aiserver:8443"/' "$W/out/policy.hujson"
+# BREAK=staff-8443 lets every signed-in person reach 8443 in the rendered policy, and the run must fail.
+[ "${BREAK:-}" != staff-8443 ] || sed -i.bak 's/"src": \["group:admins"\], "dst": \["tag:aiserver:8443"/"src": ["autogroup:member"], "dst": ["tag:aiserver:8443"/' "$W/out/policy.hujson"
 # BREAK=any-group takes the group limit out of the rendered configuration, and the run must fail because ben joins.
 [ "${BREAK:-}" != any-group ] || sed -i.bak '/allowed_groups:/,/^    - /d' "$W/out/headscale-config.yaml"
 printf 'stand-in-client-secret' > "$W/out/secrets/oidc-client-secret"
@@ -60,11 +60,12 @@ by_dst = {}
 for r in rules:
     for d in r["dst"]:
         by_dst.setdefault(d, set()).update(r["src"])
-assert by_dst["tag:aiserver:443"] == {"group:staff", "group:admins"}, by_dst
+assert by_dst["tag:aiserver:443"] == {"autogroup:member"}, by_dst
 assert by_dst["tag:aiserver:8443"] == {"group:admins"}, by_dst
-assert by_dst["tag:gateway:3000"] == {"group:admins"}, by_dst
+assert by_dst["tag:gateway:443"] == {"group:admins"}, by_dst
+assert "tag:gateway:3000" not in by_dst, by_dst
 assert not [d for d in by_dst if d.startswith("tag:aiserver") and d not in ("tag:aiserver:443", "tag:aiserver:8443")], by_dst
-print("policy: staff reach tag:aiserver:443 only; administrators also 8443 and the gateway's Headplane port")
+print("policy: everyone signed in reaches tag:aiserver:443 only; administrators also 8443 and the gateway's Headplane HTTPS port")
 PY
 
 echo "### The relay and the control server answer inside the gateway's network"
@@ -81,6 +82,17 @@ docker run -d --name "$HP" --network "$NET" --network-alias headplane \
 for _ in $(seq 1 40); do docker run --rm --network "$NET" curlimages/curl -s -o /dev/null http://headplane:3000/admin/ 2>/dev/null && break; sleep 2; done
 docker run --rm --network "$NET" curlimages/curl -s -o /dev/null -w "headplane /admin/: %{http_code}\n" http://headplane:3000/admin/ | tee "$EVID/gateway-headplane.txt"
 grep -q "headplane /admin/: [23]" "$EVID/gateway-headplane.txt" || { docker logs "$HP" | tail -20; fail "Headplane did not answer"; }
+
+echo "### Headplane over HTTPS: the second Caddy (built with the Route 53 module) in Headplane's network answers on 443; its sign-in return address is https"
+docker build -q -t "$CIMG" -f "$W/out/Dockerfile.caddy" "$W/out" >/dev/null
+docker run -d --name "$CV" --network "container:$HP" -v "$W/out/Caddyfile.vpn:/etc/caddy/Caddyfile:ro" "$CIMG" >/dev/null
+HPIP="$(docker inspect -f "{{(index .NetworkSettings.Networks \"$NET\").IPAddress}}" "$HP")"
+for _ in $(seq 1 30); do docker run --rm --network "$NET" curlimages/curl -sk --resolve "vpnadmin.firm.test:443:$HPIP" -o /dev/null https://vpnadmin.firm.test/admin/ 2>/dev/null && break; sleep 2; done
+docker run --rm --network "$NET" curlimages/curl -sk --resolve "vpnadmin.firm.test:443:$HPIP" -o /dev/null -w "headplane over https /admin/: %{http_code}\n" https://vpnadmin.firm.test/admin/ | tee "$EVID/gateway-headplane-https.txt"
+grep -q "https /admin/: [23]" "$EVID/gateway-headplane-https.txt" || { docker logs "$CV" | tail; fail "Headplane did not answer over HTTPS"; }
+docker run --rm --network "$NET" curlimages/curl -sk --resolve "vpnadmin.firm.test:443:$HPIP" -o /dev/null -w "%{redirect_url}\n" https://vpnadmin.firm.test/admin/oidc/start | tee -a "$EVID/gateway-headplane-https.txt"
+grep -q "redirect_uri=https%3A%2F%2Fvpnadmin.firm.test%2Fadmin%2Foidc%2Fcallback" "$EVID/gateway-headplane-https.txt" || fail "Headplane's sign-in return address is not the HTTPS name"
+docker rm -f "$CV" >/dev/null
 
 echo "### Who may join: the allowed group and domain only (three VPN clients sign in through the stand-in)"
 TSI=tailscale/tailscale:v1.106.6

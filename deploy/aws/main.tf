@@ -288,6 +288,21 @@ resource "aws_iam_role_policy_attachment" "gateway_ssm" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+# Headplane's HTTPS name lives in the firm's zone too, so the gateway's Caddy answers
+# the same DNS challenge, with the same narrow permission as the server's.
+resource "aws_iam_role_policy" "gateway_certificates" {
+  name = "certificate-dns-challenge"
+  role = aws_iam_role.gateway.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = ["route53:ChangeResourceRecordSets", "route53:ListResourceRecordSets"], Resource = aws_route53_zone.ai.arn },
+      { Effect = "Allow", Action = ["route53:GetChange"], Resource = "arn:aws:route53:::change/*" },
+      { Effect = "Allow", Action = ["route53:ListHostedZonesByName"], Resource = "*" },
+    ]
+  })
+}
+
 resource "aws_iam_instance_profile" "gateway" {
   name = "${var.name}-gateway"
   role = aws_iam_role.gateway.name
@@ -324,6 +339,8 @@ resource "aws_instance" "gateway" {
   metadata_options {
     http_tokens   = "required"
     http_endpoint = "enabled"
+    # Two hops: the gateway's Caddy runs in a container and asks for the instance role through the Docker bridge (tokens stay required).
+    http_put_response_hop_limit = 2
   }
   root_block_device {
     volume_type = "gp3"

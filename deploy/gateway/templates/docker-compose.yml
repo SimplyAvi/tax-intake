@@ -1,4 +1,4 @@
-# The gateway's programs. Only Caddy (443) and the relay's STUN port (3478/udp) are published; Headplane is reached through the VPN.
+# The gateway's programs. Only Caddy (443) and the relay's STUN port (3478/udp) are published; Headplane and its own Caddy (HTTPS) are reached through the VPN.
 services:
   headscale:
     image: headscale/headscale:v0.29.9
@@ -20,10 +20,22 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
+  # HTTPS for Headplane: a Caddy with the Route 53 module that shares the VPN client's network, so its 443 exists on the gateway's VPN address only and nothing publishes it.
+  # Its certificate comes by DNS-01 in the firm's zone, answered with the gateway's instance role (the instance allows containers to reach it).
+  caddy-vpn:
+    build: {context: ., dockerfile: Dockerfile.caddy}
+    restart: unless-stopped
+    network_mode: "service:tailscale"
+    environment:
+      AWS_REGION: @AWS_REGION@
+    volumes:
+      - ./Caddyfile.vpn:/etc/caddy/Caddyfile:ro
+      - caddy-vpn-data:/data
+    depends_on: [tailscale, headplane]
   headplane:
     image: ghcr.io/tale/headplane:0.8.3
     restart: unless-stopped
-    # Shares the gateway's own VPN client's network, so port 3000 is reachable only over the VPN (the policy opens it to administrators), never on a public address.
+    # Shares the gateway's own VPN client's network, so it is reachable only over the VPN, through caddy-vpn (the policy opens that to administrators), never on a public address.
     network_mode: "service:tailscale"
     volumes:
       - ./headplane-config.yaml:/etc/headplane/config.yaml:ro
@@ -48,4 +60,4 @@ secrets:
   headscale_api_key: {file: ./secrets/headscale-api-key}
   gateway_authkey: {file: ./secrets/gateway-authkey}
 
-volumes: {headscale-data: {}, headscale-run: {}, caddy-data: {}, headplane-data: {}, tailscale-data: {}}
+volumes: {headscale-data: {}, headscale-run: {}, caddy-data: {}, headplane-data: {}, tailscale-data: {}, caddy-vpn-data: {}}

@@ -8,6 +8,8 @@ TAILNET_DOMAIN=ts.firm.example          # names given to devices inside the VPN;
 GATEWAY_PUBLIC_IP=203.0.113.10          # the gateway's Elastic IP, announced to VPN clients for the relay
 INTAKE_NAME=intake.firm.example         # the AI server's names inside the VPN, answered by the VPN's own DNS (MagicDNS)
 CHAT_NAME=chat.firm.example
+HEADPLANE_NAME=vpnadmin.firm.example      # Headplane's own name, in the firm's Route 53 zone; answered inside the VPN only (MagicDNS)
+GATEWAY_VPN_IP=                         # this gateway's VPN address; leave empty until it has joined, then fill in and render again
 AISERVER_VPN_IP=                        # the AI server's VPN address; leave empty until the server has joined, then fill in and render again
 
 # --- Who may sign in ---------------------------------------------------------------------------------------------
@@ -18,8 +20,10 @@ OIDC_ALLOWED_GROUPS=                    # Microsoft Entra groups by object ID, s
 EMAIL_VERIFIED_REQUIRED=true            # see README: Microsoft Entra does not send this claim
 
 # --- Who gets which access in the VPN policy ------------------------------------------------------------------------------
-STAFF_LOGINS=ben@firm.example cara@firm.example      # reach the AI server on 443
-ADMIN_LOGINS=amara@firm.example                      # also reach 8443 (setup, unlock, settings) and Headplane
+# Everyone who passes the sign-in above reaches the AI server on 443; only these logins also reach 8443 (setup, unlock, settings) and Headplane.
+ADMIN_LOGINS=amara@firm.example
 
 # --- Sign-in lifetime ---------------------------------------------------------------------------------------------------------
+TLS_MODE=dns                            # certificates for Headplane's name: dns (Route 53, the real setting) or local-ca (a test machine)
+AWS_REGION=us-east-1                    # where the firm's Route 53 zone is asked
 NODE_EXPIRY=90d                         # a person signs in again to the firm account this often

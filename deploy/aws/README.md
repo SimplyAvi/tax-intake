@@ -6,7 +6,7 @@ OpenTofu code (MPL 2.0, proven on 1.13.13; the module needs 1.5.7 and the mocked
 |---|---|
 | Firm's KMS key (rotation on), default disk encryption | `main.tf` |
 | One VPC, a public and a private subnet, NAT through the gateway | `main.tf` |
-| `t4g.small` gateway: Elastic IP, source/destination check off, only 443/tcp and 3478/udp open to the internet | `main.tf` |
+| `t4g.small` gateway: Elastic IP, source/destination check off, only 443/tcp and 3478/udp open to the internet; a role that may change records in the firm's zone only (certificates for Headplane's name) and instance metadata reachable from containers (two hops, tokens required) | `main.tf` |
 | `g6e.xlarge` GPU server: private subnet, no public address, IMDSv2 required, 250 GB gp3 disk under the firm's key, a security group with no TCP rule | `main.tf` |
 | Instance roles: Session Manager (both), `ec2:DescribeVolumes` for the app's disk check (GPU) | `main.tf` |
 | Private S3 log bucket under the key, VPC flow logs, CloudTrail with log file validation, GuardDuty | `main.tf` |
