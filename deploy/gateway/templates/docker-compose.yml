@@ -49,7 +49,8 @@ services:
     hostname: gateway
     environment:
       TS_STATE_DIR: /var/lib/tailscale
-      TS_EXTRA_ARGS: --login-server=https://@VPN_NAME@ --advertise-tags=tag:gateway --accept-dns=false --auth-key=file:/run/secrets/gateway_authkey
+      TS_USERSPACE: "false"   # a real network interface, so connections that arrive over the VPN reach Headplane's Caddy in this network
+      TS_EXTRA_ARGS: --login-server=https://@VPN_NAME@ --accept-dns=false --auth-key=file:/run/secrets/gateway_authkey
     volumes: [tailscale-data:/var/lib/tailscale, /dev/net/tun:/dev/net/tun]
     cap_add: [NET_ADMIN]
     secrets: [gateway_authkey]
