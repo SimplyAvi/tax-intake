@@ -85,7 +85,6 @@ def main():
         mallory.wait_for_timeout(2500)
         mallory.wait_for_timeout(1500)
         shot(mallory, "chat-mallory-refused")
-        assert mallory.url.rstrip("/").endswith(("/auth", "/error")) or "error" in mallory.url.lower() or mallory.locator("body").inner_text(), mallory.url
         who = mallory.evaluate("fetch('/api/v1/auths/').then(r => r.status)")
         assert who == 401, f"a person from another domain got in (status {who})"
         print("chat: a sign-in from another domain is refused")

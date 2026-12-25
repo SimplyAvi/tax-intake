@@ -1,7 +1,7 @@
 #!/bin/bash
 # The server install's test, in an Ubuntu 24.04 container that runs systemd. From the repository root:
 #   deploy/server/tests/run.sh [EVIDENCE_DIR]        (BREAK=idempotent or BREAK=firewall damages one guarded thing first, and the run must fail)
-# It installs twice, checks the second run changed nothing, verifies every unit, checks the firewall from three network positions, and then signs
+# It installs twice, checks the second run left every file and every service as it was, verifies every unit, checks the firewall from three network positions, and then signs
 # in to the chat page and the intake app through Caddy in a real browser. The pass line is the last line printed.
 # Stand-ins, named so nobody reads more into a pass than it shows: the sign-in provider (oidc_standin.py), the VPN client's "whois" (stubs/tailscale),
 # the encrypted-disk answer (stubs/findmnt, stubs/lsblk), a bridge called tailscale0 for the VPN interface, Caddy's own CA instead of Let's Encrypt,
@@ -59,10 +59,21 @@ wait_active() { for _ in $(seq 1 150); do dx systemctl is-active --quiet "$1" &&
 for u in ollama taxintake firm-chat caddy nftables; do wait_active "$u"; done
 # BREAK=idempotent and BREAK=firewall each damage one thing the test guards, to show the test fails; see README.
 [ "${BREAK:-}" != idempotent ] || dx bash -c 'echo "# edited by hand" >> /etc/caddy/Caddyfile'
+# What the second run must leave alone: the content, owner, mode and modification time of every file install.sh puts in place (the intake app's own config.json by
+# content only, because the app writes it), and each service's InvocationID, which changes whenever a service is restarted.
+snapshot() {
+  dx bash -c 'cd /; for f in etc/systemd/system/{ollama,ollama-warm,taxintake,firm-chat,caddy}.service etc/caddy/Caddyfile etc/nftables.conf etc/firm-ai/firm-chat.env \
+      etc/firm-ai/secrets/* usr/local/libexec/firm-ai/* usr/local/bin/ollama usr/local/bin/caddy opt/taxintake/app.sum; do
+      stat -c "%n %Y %U:%G %a" "$f"; sha256sum "$f"; done; sha256sum var/lib/taxintake/config.json
+      for u in ollama taxintake firm-chat caddy nftables; do echo "$u InvocationID=$(systemctl show -p InvocationID --value $u)"; done'
+}
+snapshot > "$EVID/state-before-run2.txt"
 step "Install, second run"
 dx bash -c "$INSTALL" 2>&1 | tee "$EVID/install-run2.log" | tail -25
-grep -qE "^   (wrote|installed|restarted|started|reloaded|saved|pulled|joined|made)" "$EVID/install-run2.log" && fail "the second run changed something (see install-run2.log)"
-echo "second run changed nothing"
+snapshot > "$EVID/state-after-run2.txt"
+diff "$EVID/state-before-run2.txt" "$EVID/state-after-run2.txt" > "$EVID/state-diff-run2.txt" || { cat "$EVID/state-diff-run2.txt"; fail "the second run changed a file or restarted a service"; }
+[ "$(grep -c InvocationID "$EVID/state-after-run2.txt")" = 5 ] && [ "$(wc -l < "$EVID/state-after-run2.txt")" -gt 30 ] || fail "the state snapshot is incomplete"
+echo "second run: every file and every service unchanged ($(grep -c . "$EVID/state-after-run2.txt") lines compared)"
 
 step "Every service is active"
 dx systemctl is-active ollama taxintake firm-chat caddy nftables | tee "$EVID/services-active.txt"
@@ -73,10 +84,23 @@ dx bash -c 'cd /etc/systemd/system && systemd-analyze verify ollama.service olla
 echo "verify: clean"
 
 step "Ollama listens on 127.0.0.1 only, with the settings the plan names"
+for _ in $(seq 1 60); do ports="$(dx bash -c 'ss -ltnH')"; [[ "$ports" == *"127.0.0.1:8080 "* ]] && break; sleep 2; done   # the chat page binds a while after its unit is active
 dx bash -c 'ss -ltnH' | tee "$EVID/listening.txt"
 dx systemctl show ollama -p Environment | tee "$EVID/ollama-env.txt"
 grep -q "OLLAMA_NUM_PARALLEL=4" "$EVID/ollama-env.txt" && grep -q "OLLAMA_HOST=127.0.0.1:11434" "$EVID/ollama-env.txt" && grep -q "OLLAMA_KEEP_ALIVE=12h" "$EVID/ollama-env.txt" || fail "ollama settings"
-grep -E ':(11434|8444|8445|8080) ' "$EVID/listening.txt" | grep -v '127.0.0.1:' && fail "an app port listens beyond 127.0.0.1" || true
+for port in 11434 8444 8445 8080; do
+  grep -qE "^LISTEN +[0-9]+ +[0-9]+ +127\.0\.0\.1:$port " "$EVID/listening.txt" || fail "nothing listens on 127.0.0.1:$port"
+  [ -z "$(grep -E "[ :]$port " "$EVID/listening.txt" | grep -v "127\.0\.0\.1:$port ")" ] || fail "port $port also listens beyond 127.0.0.1"
+done
+echo "11434, 8444, 8445 and 8080 listen on 127.0.0.1 only"
+
+step "The chat page's offline mode and audit level, read from the running page"
+pid="$(dx systemctl show -p MainPID --value firm-chat)"
+dx bash -c "tr '\\0' '\\n' < /proc/$pid/environ" > "$EVID/firm-chat-process-env.txt"
+grep -qx "OFFLINE_MODE=True" "$EVID/firm-chat-process-env.txt" && grep -qx "HF_HUB_OFFLINE=1" "$EVID/firm-chat-process-env.txt" && grep -qx "AUDIT_LOG_LEVEL=METADATA" "$EVID/firm-chat-process-env.txt" \
+  || fail "the chat page is not running in offline mode at metadata audit level"
+grep -q "OAUTH_CLIENT_SECRET\|WEBUI_SECRET_KEY" "$EVID/firm-chat-process-env.txt" && sed -i 's/^\(OAUTH_CLIENT_SECRET\|WEBUI_SECRET_KEY\)=.*/\1=(hidden)/' "$EVID/firm-chat-process-env.txt"
+echo "firm-chat process: OFFLINE_MODE=True, HF_HUB_OFFLINE=1, AUDIT_LOG_LEVEL=METADATA"
 
 step "Firewall: 443 and 8443 only from tailscale0"
 [ "${BREAK:-}" != firewall ] || dx bash -c "sed -i 's/iifname \"tailscale0\" tcp dport/tcp dport/' /etc/nftables.conf && nft -f /etc/nftables.conf"
@@ -101,4 +125,9 @@ grep -q "verify=0" "$EVID/tls-check.txt" || fail "the certificate does not verif
 step "Browser: both apps through Caddy"
 dx bash -c 'python3.12 -m venv /opt/test-venv && /opt/test-venv/bin/pip install -q playwright pyotp && /opt/test-venv/bin/playwright install --with-deps chromium >/dev/null 2>&1' || fail "could not install the test browser"
 dx bash -c 'cd /tmp && EVIDENCE=/evidence /opt/test-venv/bin/python /src/deploy/server/tests/browser_test.py' 2>&1 | tee "$EVID/browser-test.log"
+step "The chat page's audit log (checked after the browser walk-through): sign-ins recorded, nothing said recorded"
+dx cat /var/lib/firm-chat/audit.log > "$EVID/chat-audit.log"
+grep -q "ben@firm.test" "$EVID/chat-audit.log" || fail "the audit log has no entry for ben's sign-in"
+! grep -q "request_object\|response_object" "$EVID/chat-audit.log" || fail "the audit log holds request or response bodies"
+echo "audit log: $(wc -l < "$EVID/chat-audit.log") entries, with people and requests, with no request or response bodies"
 echo "PASS: install twice, units verified, firewall and both apps through Caddy"

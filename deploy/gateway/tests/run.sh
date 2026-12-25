@@ -73,7 +73,7 @@ TSI=tailscale/tailscale:v1.106.6
 for who in amara ben mallory; do
   docker run -d --name "$TS-$who" --network "$NET" -e TS_USERSPACE=true -e TS_HOSTNAME="laptop-$who" -e TS_EXTRA_ARGS="--login-server=http://headscale:8080" "$TSI" >/dev/null
   url=""
-  for _ in $(seq 1 30); do url="$(docker logs "$TS-$who" 2>&1 | grep -o 'http://[^ ]*/register/[A-Za-z0-9_-]*' | head -1 || true)"; [ -z "$url" ] || break; sleep 1; done
+  for _ in $(seq 1 30); do url="$(docker logs "$TS-$who" 2>&1 | grep -o 'https*://[^ ]*/register/[A-Za-z0-9_-]*' | head -1 || true)"; [ -z "$url" ] || break; sleep 1; done
   [ -n "$url" ] || { docker logs "$TS-$who" | tail -20; fail "the VPN client for $who printed no sign-in address"; }
   docker run --rm --network "$NET" -v "$HERE/join_via_standin.py:/j.py:ro" python:3.12-slim python /j.py "$url" "$who" | tee -a "$EVID/gateway-joins.txt"
 done
