@@ -1,0 +1,72 @@
+# The lab of the VPN end-to-end test (run.sh starts it). Everything is a container on one Docker network; nothing is published except each browser's control port on 127.0.0.1.
+# Stand-ins are named in README.md. Variables come from run.sh: P (project name), OUT (the gateway's rendered files), CA (the test CA folder), EVID, ROOT (repository root).
+name: ${P}
+networks:
+  lab:
+    ipam: {config: [{subnet: 172.29.77.0/24}]}
+x-person: &ts
+  image: tailscale/tailscale:v1.106.6
+  environment: &tsenv
+    TS_USERSPACE: "false"
+    TS_STATE_DIR: /var/lib/tailscale
+    TS_EXTRA_ARGS: --login-server=https://vpn.firm.test --accept-dns=false
+    SSL_CERT_FILE: /ca/root.crt
+  volumes: ["${CA}:/ca:ro"]
+  devices: ["/dev/net/tun:/dev/net/tun"]
+  cap_add: [NET_ADMIN]
+  networks: [lab]
+x-browser: &pw
+  image: mcr.microsoft.com/playwright:v1.66.1-noble
+  command: npx -y playwright@1.66.1 run-server --port 3000 --host 0.0.0.0
+  ipc: host
+  init: true
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    command: start-dev --import-realm --http-enabled=true
+    environment: {KC_BOOTSTRAP_ADMIN_USERNAME: admin, KC_BOOTSTRAP_ADMIN_PASSWORD: admin, JAVA_OPTS_KC_HEAP: "-Xms128m -Xmx640m"}
+    volumes: ["./keycloak/firm-realm.json:/opt/keycloak/data/import/firm-realm.json:ro"]
+    networks: [lab]
+  headscale:
+    image: headscale/headscale:v0.29.9
+    command: serve
+    restart: on-failure
+    volumes:
+      - ${OUT}/headscale-config.yaml:/etc/headscale/config.yaml:ro
+      - ${OUT}/policy.hujson:/etc/headscale/policy.hujson:ro
+      - headscale-data:/var/lib/headscale
+      - ${OUT}/data/extra-records.json:/var/lib/headscale/extra-records.json
+      - headscale-run:/var/run/headscale
+    secrets: [oidc_client_secret]
+    networks: [lab]
+  gateway-caddy:
+    image: caddy:2.11.9
+    volumes: ["./Caddyfile.vpn:/etc/caddy/Caddyfile:ro", "caddy-data:/data"]
+    networks: {lab: {aliases: [vpn.firm.test]}}
+  localstack:
+    image: localstack/localstack:4.14.0
+    environment: {LOCALSTACK_AUTH_TOKEN: "", SERVICES: "ec2,iam,kms,s3,scheduler,route53,sts"}
+    networks: [lab]
+  server:
+    build: {context: ../server/tests, dockerfile: Dockerfile}
+    image: ${P}-server
+    privileged: true
+    cgroup: host
+    tmpfs: [/run, /run/lock]
+    stop_signal: SIGRTMIN+3
+    stop_grace_period: 60s
+    volumes: ["${ROOT}:/src:ro", "${EVID}:/evidence"]
+    networks: {lab: {ipv4_address: 172.29.77.10}}
+  ts-amara: {<<: *ts, hostname: laptop-amara, ports: ["127.0.0.1:3101:3000"], environment: {<<: *tsenv, TS_HOSTNAME: laptop-amara}}
+  ts-pat: {<<: *ts, hostname: laptop-pat, ports: ["127.0.0.1:3102:3000"], environment: {<<: *tsenv, TS_HOSTNAME: laptop-pat}}
+  ts-riley: {<<: *ts, hostname: laptop-riley, ports: ["127.0.0.1:3103:3000"], environment: {<<: *tsenv, TS_HOSTNAME: laptop-riley}}
+  ts-morgan: {<<: *ts, hostname: laptop-morgan, ports: ["127.0.0.1:3104:3000"], environment: {<<: *tsenv, TS_HOSTNAME: laptop-morgan}}
+  pw-amara: {<<: *pw, network_mode: "service:ts-amara", depends_on: [ts-amara]}
+  pw-pat: {<<: *pw, network_mode: "service:ts-pat", depends_on: [ts-pat]}
+  pw-riley: {<<: *pw, network_mode: "service:ts-riley", depends_on: [ts-riley]}
+  pw-morgan: {<<: *pw, network_mode: "service:ts-morgan", depends_on: [ts-morgan]}
+  # The outsider: a browser on the same network with no VPN client at all.
+  pw-outsider: {<<: *pw, ports: ["127.0.0.1:3105:3000"], networks: [lab], hostname: laptop-mallory}
+secrets:
+  oidc_client_secret: {file: "${OUT}/secrets/oidc-client-secret"}
+volumes: {headscale-data: {}, headscale-run: {}, caddy-data: {}}
