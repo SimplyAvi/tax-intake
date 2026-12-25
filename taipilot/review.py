@@ -98,7 +98,7 @@ def corrections(vault: Vault, doc_id: int) -> dict[str, dict]:
 
 
 def typed_by_hand(vault: Vault, doc_id: int) -> bool:
-    """A page the model could not place, whose form a person picked to type its boxes: the model read none of its values."""
+    """A page the model could not classify, whose form a person picked to type its boxes: the model read none of its values."""
     last = vault.one("SELECT action FROM audit WHERE doc_id=? AND action IN ('manual_entry_type', 'change_form_type') ORDER BY id DESC LIMIT 1", (doc_id,))
     return bool(last) and last["action"] == "manual_entry_type"
 
