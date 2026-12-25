@@ -157,5 +157,5 @@ BID="$(nodes | python3 -c "import json,sys; print(next(n['id'] for n in json.loa
 # Three empty answers in a row, so one dropped request cannot pass for a refusal.
 r="still"; n=0; for _ in $(seq 1 30); do r="$(page ben 443)"; if [ -z "$r" ]; then n=$((n+1)); [ "$n" -ge 3 ] && break; else n=0; fi; sleep 2; done
 echo "ben -> AI server 443 after deletion: ${r:-none}" | tee -a "$EVID/compose-reach.txt"
-[ -z "$r" ] || fail "a deleted device still reached the AI server"
+[ "$n" -ge 3 ] || fail "a deleted device still reached the AI server"
 echo "gateway-compose: ok"
