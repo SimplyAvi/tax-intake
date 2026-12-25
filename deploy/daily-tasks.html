@@ -174,13 +174,13 @@
       <ul>
         <li>Apply Ubuntu's security updates: <code>apt-get update && apt-get upgrade</code>, reboot in the evening if asked.</li>
         <li>Read <code>journalctl -u taxintake -u firm-chat --since "7 days ago" -p warning</code>.</li>
-        <li>Gateway: <code>docker compose ps</code> shows Headscale, Caddy, Headplane and the VPN client up.</li>
+        <li>Gateway: <code>docker compose ps</code> shows Headscale, Caddy, <code>caddy-vpn</code> (Headplane's HTTPS; without it administrators lose Headplane), Headplane and the VPN client up.</li>
       </ul></div>
     <div class="card"><h3>Every month</h3>
       <ul>
         <li>Restore the latest backup into a scratch volume and confirm the intake data folder is there. Delete the scratch volume.</li>
         <li>Check the firewall still reads as designed: <code>nft list table inet firm_ai</code> shows 443 and 8443 from <code>tailscale0</code> only.</li>
-        <li>Upgrade one component at a time: change the version in <code>install.sh</code> or the gateway's compose file, run it again outside working hours, check the daily list above. <code>firm.conf</code> wins: every run sets the intake app's settings back to it, so a change made on the app's settings page is undone, and a changed setting restarts the app and locks its database until an administrator unlocks it.</li>
+        <li>Upgrade one component at a time: change the version in <code>install.sh</code> or the gateway's compose file (Headplane's Caddy version is in <code>Dockerfile.caddy</code>, twice: the <code>FROM</code> line and the download's version; rebuild with <code>docker compose up -d --build</code>), run it again outside working hours, check the daily list above. <code>firm.conf</code> wins: every run sets the intake app's settings back to it, so a change made on the app's settings page is undone, and a changed setting restarts the app and locks its database until an administrator unlocks it.</li>
       </ul></div>
     <div class="card"><h3>Every year</h3>
       <ul>

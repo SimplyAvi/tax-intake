@@ -17,7 +17,7 @@ trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; dc logs --no-color > "$EVID/compose-e2e-logs.txt" 2>&1 || true; exit 1; }
 
 CONF="$W/gateway.conf"; cp "$HERE/gateway-e2e.conf" "$CONF"
-# BREAK=staff-8443 lets everyone signed in reach 8443; BREAK=staff-headplane lets everyone signed in reach Headplane's HTTPS port. The run must refuse both.
+# BREAK=keep-device skips the leaver's device deletion and BREAK=no-render-again skips the second render; each must fail its own check. BREAK=staff-8443 lets everyone signed in reach 8443; BREAK=staff-headplane lets everyone signed in reach Headplane's HTTPS port. The run must refuse both.
 render() {
   "$GW/render.py" --config "$CONF" --out "$OUT" >/dev/null
   BREAK="${BREAK:-}" python3 - "$OUT/policy.hujson" <<'PY'
@@ -78,7 +78,7 @@ PY
 echo "gateway joined as tag:gateway at $GWIP"
 
 echo "### README step 5: the AI server's key, and the join command install.sh runs, with two plain listeners standing in for its pages"
-# The flags after the login server, key and hostname are read from install.sh, so this join cannot drift from the one a real server runs.
+# Reads install.sh's --accept-dns/--ssh/--reset flags and fails if install.sh passes --advertise-tags; the login server, key file and hostname are this test's own.
 JOIN_FLAGS="$(grep -o -e '--accept-dns=[a-z]* --ssh=false --reset' "$ROOT/deploy/server/install.sh" | head -1)"
 [ -n "$JOIN_FLAGS" ] || fail "install.sh's join flags were not found"
 grep -q -e '--advertise-tags' "$ROOT/deploy/server/install.sh" && fail "install.sh asks for a tag its key already gives" || true
@@ -101,7 +101,7 @@ echo "AI server joined as tag:aiserver at $AIIP"
 
 echo "### README steps 4 and 5: set both addresses from the node list, render again into the same folder, then docker compose up -d and restart headscale"
 sed -i.bak "s/^GATEWAY_VPN_IP=.*/GATEWAY_VPN_IP=$GWIP/; s/^AISERVER_VPN_IP=.*/AISERVER_VPN_IP=$AIIP/" "$CONF"
-render
+[ "${BREAK:-}" = no-render-again ] || render
 dc up -d >/dev/null 2>&1 || fail "docker compose up -d failed after rendering again"
 dc restart headscale >/dev/null 2>&1
 for _ in $(seq 1 40); do dc exec -T headscale headscale users list >/dev/null 2>&1 && break; sleep 1; done
@@ -153,8 +153,9 @@ echo "amara -> AI server 8443: ${a8:-none}" | tee -a "$EVID/compose-reach.txt"; 
 
 echo "### Someone leaves: an administrator deletes ben's device (Headplane's delete is this Headscale call) and his access to 443 stops"
 BID="$(nodes | python3 -c "import json,sys; print(next(n['id'] for n in json.load(sys.stdin) if n['given_name']=='laptop-ben'))")"
-dc exec -T headscale headscale nodes delete --identifier "$BID" --force >/dev/null 2>&1 || fail "ben's device was not deleted"
-r="still"; for _ in $(seq 1 20); do r="$(page ben 443)"; [ -z "$r" ] && break; sleep 2; done
+[ "${BREAK:-}" = keep-device ] || dc exec -T headscale headscale nodes delete --identifier "$BID" --force >/dev/null 2>&1 || fail "ben's device was not deleted"
+# Three empty answers in a row, so one dropped request cannot pass for a refusal.
+r="still"; n=0; for _ in $(seq 1 30); do r="$(page ben 443)"; if [ -z "$r" ]; then n=$((n+1)); [ "$n" -ge 3 ] && break; else n=0; fi; sleep 2; done
 echo "ben -> AI server 443 after deletion: ${r:-none}" | tee -a "$EVID/compose-reach.txt"
 [ -z "$r" ] || fail "a deleted device still reached the AI server"
 echo "gateway-compose: ok"
