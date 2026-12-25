@@ -25,6 +25,7 @@ All in `files/firm-chat.env`. `ENABLE_PERSISTENT_CONFIG=False` makes the file wi
 - Sign-in only through the firm's Microsoft or Google account; the login form, password sign-up and API keys are off; only addresses at `OIDC_ALLOWED_DOMAINS` may sign in; accounts are never merged by email.
 - A new person is `pending` until the chat page's administrator approves them. The administrator is the first person to sign in, so that person should do it before announcing the page.
 - Administrator chat reading and export, community sharing, OpenAI-style services, direct connections, web search, image generation and code execution are off. Ollama on this machine is the only model source.
+- Every signed-in person sees the model Ollama serves (`BYPASS_MODEL_ACCESS_CONTROL=True`); without it Open WebUI 0.14.3 shows an approved person an empty model list. Who may sign in is still decided by approval.
 - Attachments are off (`USER_PERMISSIONS_CHAT_FILE_UPLOAD=False`): client documents stay in the intake app's encrypted, logged database.
 - The audit log is at metadata level (`/var/lib/firm-chat/audit.log`): who did what, not what was said.
 - Offline mode starts after install has done the chat page's first downloads (its token table and embedding model). Until then it needs the internet once.
@@ -64,3 +65,5 @@ An Ubuntu 24.04 container runs systemd. The test installs twice and fails if the
 `BREAK=idempotent` (edit a file between the two installs) or `BREAK=firewall` (open 443 and 8443 on every interface) makes the run fail, which shows those checks can fail.
 
 Stand-ins, so a pass is not read as more: a small sign-in provider (`oidc_standin.py`) for Microsoft or Google; a bridge named `tailscale0` and two network namespaces for the VPN, with a stand-in for the VPN client's `whois` answer; stand-in `findmnt`/`lsblk` for the encrypted disk; Caddy's own CA instead of Let's Encrypt; `--skip-model` and `--skip-vpn-join`. The VPN itself was proved with real Headscale and Tailscale in TAI-54's lab; the NVIDIA driver step needs a machine with a GPU and has not run.
+
+The whole thing, with five people over the VPN and a narrated video, is `deploy/e2e/` ([README](../e2e/README.md)).
