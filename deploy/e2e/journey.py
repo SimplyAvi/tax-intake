@@ -33,6 +33,7 @@ EVID = Path(os.environ["E2E_EVIDENCE"])
 REAL_MODEL = bool(os.environ.get("E2E_REAL_MODEL"))
 INTAKE, CHAT = "https://intake.firm.test", "https://chat.firm.test"
 PORTS = {"amara": 3101, "pat": 3102, "riley": 3103, "morgan": 3104, "mallory": 3105}
+ROLE = {"amara": "administrator", "pat": "preparer", "riley": "reviewer", "morgan": "auditor", "mallory": "outsider, no VPN"}
 KC_PASSWORD = "firm-test-sign-in-pw"  # the stand-in sign-in's made-up password, the same for everyone (keycloak/firm-realm.json)
 PASSPHRASE, PASSWORD = "correct horse battery staple", "a long preparer password"  # the intake app's database passphrase and the staff's made-up passwords
 VIEW = {"width": 1280, "height": 720}
@@ -94,7 +95,7 @@ class Person:
         self.ctx = await self.browser.new_context(viewport=VIEW, ignore_https_errors=True, record_video_dir=f"/tmp/video-{self.name}", record_video_size=VIEW)
         self.page = await self.ctx.new_page()
         self.started = time.time()
-        await self.page.goto("about:blank")
+        await show(self.page, f"{self.name}: {ROLE[self.name]}", "Waiting for their turn.")
 
     async def close(self, dest: Path):
         video = self.page.video

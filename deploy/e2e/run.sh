@@ -3,6 +3,7 @@
 #   deploy/e2e/run.sh [EVIDENCE_DIR]
 # One command: it builds the lab, installs the server with deploy/server/install.sh, walks the journey (journey.py), makes the narrated video (video.py) and cleans up.
 #   REAL_MODEL=1   the server's Ollama calls go to this Mac's own Ollama (qwen3.8:27b must be pulled) instead of the test's model stand-in
+#   REUSE_SERVER=1 keep the installed server as a local Docker image between runs (install.sh runs again for the VPN join), for repeated runs; without it nothing outlives the run
 #   KEEP=1         leave the containers and the cache of generated files up, to look around
 #   NO_VIDEO=1     skip the video; TTS_PYTHON=PATH the Python with mlx-audio that tools/narrate_kokoro.py needs
 #   BREAK=staff-8443|open-firewall|public-disk   damage one guarded thing first; the run must fail
@@ -26,6 +27,7 @@ cleanup() {
   local rc=$?
   if [ -n "${KEEP:-}" ]; then echo "KEEP=1: project $P is still up (docker compose -p $P down -v --rmi local removes it); files in $WORK"; exit $rc; fi
   dc down -v --remove-orphans --rmi local >/dev/null 2>&1 || true
+  [ -n "${REUSE_SERVER:-}" ] || docker rmi -f "$P-server" >/dev/null 2>&1 || true
   docker network rm "${P}_lab" >/dev/null 2>&1 || true
   rm -rf "$WORK"
   left="$(docker ps -a --filter "label=com.docker.compose.project=$P" -q | wc -l | tr -d ' ')"
@@ -93,7 +95,17 @@ if [ "$BREAK" = public-disk ]; then  # the server's disk is not encrypted: the d
 fi
 
 step "The server: Ubuntu 24.04 with systemd, then deploy/server/install.sh as the README runs it (with the VPN join)"
-dc up -d --build server > "$EVID/server-build.txt" 2>&1 || { tail -10 "$EVID/server-build.txt"; fail "the server container did not start"; }
+SERVER_IMAGE="${P}-server"
+if [ -n "${REUSE_SERVER:-}" ]; then
+  # Everything install.sh downloads (several GB) is kept in an image named after the files that decide what it installs.
+  SUM="$(cd "$ROOT" && git ls-files deploy/server taipilot pilot tools/build_dist.py pyproject.toml | sort | xargs shasum | shasum | cut -c1-12)"
+  SERVER_IMAGE="firm-ai-e2e-installed:$SUM"
+fi
+export SERVER_IMAGE
+CACHED=""
+if [ -n "${REUSE_SERVER:-}" ] && docker image inspect "$SERVER_IMAGE" >/dev/null 2>&1; then CACHED=1; fi
+if [ -n "$CACHED" ]; then dc up -d --no-build server > "$EVID/server-build.txt" 2>&1 || fail "the cached server did not start"
+else dc up -d --build server > "$EVID/server-build.txt" 2>&1 || { tail -10 "$EVID/server-build.txt"; fail "the server container did not start"; }; fi
 for _ in $(seq 1 60); do s="$(dx systemctl is-system-running 2>/dev/null || true)"; [[ "$s" == running || "$s" == degraded ]] && break; sleep 1; done
 dx mkdir -p /usr/local/share/ca-certificates /opt/test-stubs /etc/firm-ai-test /var/log
 docker cp "$CA/root.crt" "$P-server-1:/usr/local/share/ca-certificates/test-ca.crt"
@@ -104,8 +116,12 @@ sed "s#@KMS_KEY_ARN@#$KMS_ARN#" "$HERE/firm.conf" > "$WORK/firm.conf"; docker cp
 printf 'stand-in-client-secret' | dx tee /root/oidc-secret >/dev/null
 dc exec -T headscale headscale preauthkeys create --tags tag:aiserver --expiration 1h | tail -1 | tr -d '\r\n' | dx tee /root/authkey >/dev/null
 printf '%s' "$INSTANCE" | dx tee /etc/firm-ai-test/instance-id >/dev/null
-dx bash /src/deploy/server/install.sh --config /root/firm.conf --oidc-secret-file /root/oidc-secret --tailscale-authkey-file /root/authkey --skip-model > "$EVID/install-run1.log" 2>&1 \
-  || { tail -30 "$EVID/install-run1.log"; fail "install.sh failed"; }
+INSTALL="bash /src/deploy/server/install.sh --config /root/firm.conf --oidc-secret-file /root/oidc-secret --skip-model"
+if [ -n "${REUSE_SERVER:-}" ] && [ -z "$CACHED" ]; then
+  dx $INSTALL --skip-vpn-join > "$EVID/install-cache.log" 2>&1 || { tail -30 "$EVID/install-cache.log"; fail "install.sh failed"; }
+  docker commit "$P-server-1" "$SERVER_IMAGE" >/dev/null; echo "the installed server is kept as $SERVER_IMAGE"
+fi
+dx $INSTALL --tailscale-authkey-file /root/authkey > "$EVID/install-run1.log" 2>&1 || { tail -30 "$EVID/install-run1.log"; fail "install.sh failed"; }
 tail -4 "$EVID/install-run1.log"
 
 step "Test-only drop-ins: the model stand-in in Ollama's place, the instance metadata stand-in, and LocalStack's address for the disk check"

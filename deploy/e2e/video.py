@@ -61,8 +61,8 @@ def overlay_png(path: Path, title: str, narration: str, step: str, speed: float,
     d.text((48, 2 * TH + 58), title, font=font(40), fill=INK)
     for n, line in enumerate(textwrap.wrap(narration, 118)[:5]):
         d.text((48, 2 * TH + 118 + n * 34), line, font=font(26), fill=(205, 214, 224))
-    if speed > 1.05:
-        d.text((W - 360, 2 * TH + 26), f"sped up {speed:.0f} times", font=font(22), fill=(230, 190, 100))
+    if speed >= 1.5:
+        d.text((W - 360, 2 * TH + 26), f"shown {speed:.0f} times faster", font=font(22), fill=(230, 190, 100))
     im.save(path)
 
 

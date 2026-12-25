@@ -48,7 +48,7 @@ services:
     networks: [lab]
   server:
     build: {context: ../server/tests, dockerfile: Dockerfile}
-    image: ${P}-server
+    image: ${SERVER_IMAGE:-${P}-server}
     privileged: true
     cgroup: host
     tmpfs: [/run, /run/lock]
