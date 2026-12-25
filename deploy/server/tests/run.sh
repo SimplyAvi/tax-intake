@@ -127,6 +127,13 @@ dx bash -c 'cd /tmp && EVIDENCE=/evidence /opt/test-venv/bin/python /src/deploy/
 step "The chat page's audit log (checked after the browser walk-through): sign-ins recorded, nothing said recorded"
 dx cat /var/lib/firm-chat/audit.log > "$EVID/chat-audit.log"
 grep -q "ben@firm.test" "$EVID/chat-audit.log" || fail "the audit log has no entry for ben's sign-in"
-! grep -q "request_object\|response_object" "$EVID/chat-audit.log" || fail "the audit log holds request or response bodies"
-echo "audit log: $(wc -l < "$EVID/chat-audit.log") entries, with people and requests, with no request or response bodies"
+python3 - "$EVID/chat-audit.log" <<'PY' || fail "the audit log holds request or response bodies"
+import json, sys
+entries = [json.loads(line) for line in open(sys.argv[1])]
+assert entries, "no entries"
+# At metadata level the entry names the person, request and answer; the two body fields exist and stay empty.
+bodies = [e["request_uri"] for e in entries if e.get("request_object") or e.get("response_object")]
+assert not bodies, f"bodies recorded for {bodies}"
+print(f"audit log: {len(entries)} entries, each with a person and a request, none with a request or response body")
+PY
 echo "PASS: install twice, units verified, firewall and both apps through Caddy"
