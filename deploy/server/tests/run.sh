@@ -96,10 +96,9 @@ echo "11434, 8444, 8445 and 8080 listen on 127.0.0.1 only"
 
 step "The chat page's offline mode and audit level, read from the running page"
 pid="$(dx systemctl show -p MainPID --value firm-chat)"
-dx bash -c "tr '\\0' '\\n' < /proc/$pid/environ" > "$EVID/firm-chat-process-env.txt"
+dx bash -c "tr '\\0' '\\n' < /proc/$pid/environ | sed -E 's/^(OAUTH_CLIENT_SECRET|WEBUI_SECRET_KEY)=.*/\\1=(hidden)/'" > "$EVID/firm-chat-process-env.txt"
 grep -qx "OFFLINE_MODE=True" "$EVID/firm-chat-process-env.txt" && grep -qx "HF_HUB_OFFLINE=1" "$EVID/firm-chat-process-env.txt" && grep -qx "AUDIT_LOG_LEVEL=METADATA" "$EVID/firm-chat-process-env.txt" \
   || fail "the chat page is not running in offline mode at metadata audit level"
-grep -q "OAUTH_CLIENT_SECRET\|WEBUI_SECRET_KEY" "$EVID/firm-chat-process-env.txt" && sed -i 's/^\(OAUTH_CLIENT_SECRET\|WEBUI_SECRET_KEY\)=.*/\1=(hidden)/' "$EVID/firm-chat-process-env.txt"
 echo "firm-chat process: OFFLINE_MODE=True, HF_HUB_OFFLINE=1, AUDIT_LOG_LEVEL=METADATA"
 
 step "Firewall: 443 and 8443 only from tailscale0"

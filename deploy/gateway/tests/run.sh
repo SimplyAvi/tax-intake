@@ -77,8 +77,11 @@ for who in amara ben mallory; do
   [ -n "$url" ] || { docker logs "$TS-$who" | tail -20; fail "the VPN client for $who printed no sign-in address"; }
   docker run --rm --network "$NET" -v "$HERE/join_via_standin.py:/j.py:ro" python:3.12-slim python /j.py "$url" "$who" | tee -a "$EVID/gateway-joins.txt"
 done
-sleep 3
-docker exec "$HS" headscale nodes list -o json > "$EVID/gateway-nodes.json"
+for _ in $(seq 1 20); do   # amara's client finishes its registration a moment after the callback
+  docker exec "$HS" headscale nodes list -o json > "$EVID/gateway-nodes.json"
+  grep -q laptop-amara "$EVID/gateway-nodes.json" && break; sleep 1
+done
+docker logs "$TS-amara" > "$EVID/gateway-client-amara.log" 2>&1; docker logs "$HS" > "$EVID/gateway-headscale.log" 2>&1
 python3 - "$EVID/gateway-nodes.json" <<'PY' | tee -a "$EVID/gateway-joins.txt"
 import json, sys
 nodes = json.load(open(sys.argv[1])) or []
