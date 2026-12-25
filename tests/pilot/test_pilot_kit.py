@@ -25,3 +25,21 @@ def test_the_agreement_and_the_attorney_questions_list_exactly_the_lines_the_wee
     assert text.splitlines()[0].startswith("Tax intake weekly counts, week ending ")
     for name in LISTS:
         assert ["week ending"] + printed_labels(text) == listed_in(name), name
+
+
+ROOT = PILOT.parents[1]
+CLOUD = (PILOT / "02b-wisp-addendum-aws.md").read_text()
+
+
+def test_the_cloud_addendum_names_only_tests_and_files_that_exist_and_keeps_the_attorney_banner():
+    """Intent: the cloud WISP addendum's evidence cells must each name a real test, so a renamed or deleted test fails here."""
+    assert CLOUD.splitlines()[2].startswith("> **DRAFT FOR ATTORNEY REVIEW.")
+    sources = "\n".join(p.read_text() for p in [*(ROOT / "tests").rglob("*.py"), *(ROOT / "deploy").rglob("*.py")])
+    names = set(re.findall(r"`(test_\w+)", CLOUD)) | set(re.findall(r"::(test_\w+)", CLOUD))
+    assert len(names) > 20
+    assert [n for n in sorted(names) if f"def {n}(" not in sources] == []
+    tofu = (ROOT / "deploy/aws/tests/mocked.tftest.hcl").read_text()
+    runs = set(re.findall(r"run `(\w+)`", CLOUD))
+    assert runs and [r for r in runs if f'run "{r}"' not in tofu] == []
+    paths = {p.split("::")[0] for p in re.findall(r"`((?:tests|deploy)/[\w./-]+)", CLOUD)}
+    assert [p for p in sorted(paths) if not (ROOT / p).exists()] == []
