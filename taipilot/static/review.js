@@ -91,6 +91,7 @@
   function edit(row) {
     cur = rows.indexOf(row); rows.forEach(r => r.classList.remove('current')); row.classList.add('current'); outline(row);
     const inp = row.querySelector('.val'); inp.dataset.stored = inp.value; inp.dataset.path = row.dataset.path; editing = inp; inp.readOnly = false; inp.focus(); inp.select();
+    say(`Type the value the page shows for ${row.dataset.label}. Enter saves it; Esc leaves it as it was.`);
   }
   async function endEdit(save) {
     // The edited row is named by its path: the current row may have moved since the edit opened, and a save reply rebuilds rows.
@@ -117,6 +118,15 @@
     else if (b.classList.contains('useother')) settled('other', row, 'Used the other reading.');
     else if (b.classList.contains('useprinted')) settled('printed', row, 'Used the printed text.');
     else if (b.classList.contains('correct')) edit(row);
+  });
+  fieldsBox.addEventListener('dblclick', e => {
+    const row = e.target.closest('.field');
+    if (!row || approved || !e.target.closest('.fline') || !row.querySelector('button.correct')) return;
+    if (editing) {
+      if (row.contains(editing)) return;  // inside the open value a double-click selects a word, as in any text box
+      endEdit(false);
+    }
+    edit(row);
   });
   document.addEventListener('keydown', e => {
     if (editing) {

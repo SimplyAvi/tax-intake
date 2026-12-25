@@ -9,7 +9,7 @@
 <button class="primary" name="read" value="1">Read it again as this form</button>
 <p class="muted">The model reads the page again against the boxes of the form you pick. What was read, confirmed or corrected on this {{ TITLES[d.form_type] }} is replaced.</p></form></details>
 {% endif %}</div>
-{% if d.status in ("review", "approved") %}<p class="purpose slim">Read twice on {{ where }} by the local model, nothing uploaded. Each outline is where the value's printed text was found: press <strong>Source</strong> beside a value to zoom to it. <span id="counts" class="counts">{{ counts.match }} of {{ counts.total }} values match the page{% if counts.need %} · <strong class="need">{{ counts.need }} need you</strong>{% endif %}</span></p>{% endif %}
+{% if d.status in ("review", "approved") %}<p class="purpose slim">Read twice on {{ where }} by the local model, nothing uploaded. Each outline is where the value's printed text was found: press <strong>Source</strong> beside a value to zoom to it.{% if d.status == "review" %} <strong>Double-click a value</strong> to correct it.{% endif %} <span id="counts" class="counts">{{ counts.match }} of {{ counts.total }} values match the page{% if counts.need %} · <strong class="need">{{ counts.need }} need you</strong>{% endif %}</span></p>{% endif %}
 {% if d.status == "manual" %}
 <div class="split manual"><div class="pane image"><div class="toolbar"><span>The page as it arrived</span>{% if pages %}<a class="button" href="/page/{{ pages[0] }}.img" target="_blank" rel="noopener">Open original</a>{% endif %}</div>
 <div class="pages">{% for pid in pages %}<img src="/page/{{ pid }}.img" alt="Page {{ loop.index }} of the document"> {% endfor %}</div></div>
