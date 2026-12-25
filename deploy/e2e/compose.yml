@@ -6,10 +6,9 @@ networks:
     ipam: {config: [{subnet: 172.29.77.0/24}]}
 x-person: &ts
   image: tailscale/tailscale:v1.106.6
+  # Only the daemon starts; journey.py runs `tailscale up` when the person sits down, so the sign-in address stays open as long as the person takes.
+  entrypoint: ["tailscaled", "--state=/var/lib/tailscale/tailscaled.state"]
   environment: &tsenv
-    TS_USERSPACE: "false"
-    TS_STATE_DIR: /var/lib/tailscale
-    TS_EXTRA_ARGS: --login-server=https://vpn.firm.test --accept-dns=false
     SSL_CERT_FILE: /ca/root.crt
   volumes: ["${CA}:/ca:ro"]
   devices: ["/dev/net/tun:/dev/net/tun"]
@@ -57,10 +56,10 @@ services:
     stop_grace_period: 60s
     volumes: ["${ROOT}:/src:ro", "${EVID}:/evidence"]
     networks: {lab: {ipv4_address: 172.29.77.10}}
-  ts-amara: {<<: *ts, hostname: laptop-amara, ports: ["127.0.0.1:3101:3000"], environment: {<<: *tsenv, TS_HOSTNAME: laptop-amara}}
-  ts-pat: {<<: *ts, hostname: laptop-pat, ports: ["127.0.0.1:3102:3000"], environment: {<<: *tsenv, TS_HOSTNAME: laptop-pat}}
-  ts-riley: {<<: *ts, hostname: laptop-riley, ports: ["127.0.0.1:3103:3000"], environment: {<<: *tsenv, TS_HOSTNAME: laptop-riley}}
-  ts-morgan: {<<: *ts, hostname: laptop-morgan, ports: ["127.0.0.1:3104:3000"], environment: {<<: *tsenv, TS_HOSTNAME: laptop-morgan}}
+  ts-amara: {<<: *ts, hostname: laptop-amara, ports: ["127.0.0.1:3101:3000"]}
+  ts-pat: {<<: *ts, hostname: laptop-pat, ports: ["127.0.0.1:3102:3000"]}
+  ts-riley: {<<: *ts, hostname: laptop-riley, ports: ["127.0.0.1:3103:3000"]}
+  ts-morgan: {<<: *ts, hostname: laptop-morgan, ports: ["127.0.0.1:3104:3000"]}
   pw-amara: {<<: *pw, network_mode: "service:ts-amara", depends_on: [ts-amara]}
   pw-pat: {<<: *pw, network_mode: "service:ts-pat", depends_on: [ts-pat]}
   pw-riley: {<<: *pw, network_mode: "service:ts-riley", depends_on: [ts-riley]}

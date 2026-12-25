@@ -148,8 +148,8 @@ for _ in $(seq 1 40); do dc exec -T headscale headscale users list >/dev/null 2>
 
 step "Four laptops with their own VPN clients, each with a browser in the same network namespace, and an outsider's browser with none"
 dc up -d ts-amara ts-pat ts-riley ts-morgan pw-amara pw-pat pw-riley pw-morgan pw-outsider >/dev/null 2>&1 || fail "the laptops did not start"
-for _ in $(seq 1 60); do
-  ok=1; for n in 3101 3102 3103 3104 3105; do (exec 3<>/dev/tcp/127.0.0.1/$n) 2>/dev/null || ok=0; done
+for _ in $(seq 1 90); do  # Docker accepts the published ports at once; the browser server prints its address when it is really listening
+  ok=1; for b in amara pat riley morgan outsider; do docker logs "$P-pw-$b-1" 2>&1 | grep -q "Listening on ws" || ok=0; done
   [ "$ok" = 1 ] && break; sleep 2
 done
 [ "$ok" = 1 ] || fail "a browser server did not come up"
