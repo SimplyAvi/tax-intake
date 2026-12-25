@@ -430,7 +430,7 @@ async def journey(pw, people):
         assert amara.reach(443) and amara.reach(8443) and not amara.reach(8444) and not amara.reach(11434), "amara's reach is not 443 and 8443 only"
         say("pat reaches 443 only; amara reaches 443 and 8443; the app's own ports (8444, 8445, 8080) and the model's (11434) answer neither")
         err = await attempt_fails(lambda: pat.page.goto(INTAKE + ":8443/setup", timeout=9000))
-        assert err, "pat opened the administrator port"
+        assert err and "Timeout" in err, f"pat's connection to the administrator port was not dropped: {err}"
         say(f"pat at the administrator door: {err}")
         await show(pat.page, "Refused at the administrator door", f"https://intake.firm.test:8443 gave pat no answer: {err}")
         await shot(pat.page, "06-pat-refused")
@@ -441,7 +441,8 @@ async def journey(pw, people):
             results[port] = await attempt_fails(lambda: tab.goto(f"https://{SERVER_LAB}:{port}/", timeout=7000))
             await tab.close()
         await asyncio.gather(*(knock(p) for p in (443, 8443, 8444, 8080, 11434)))
-        assert all(results.values()), f"the outsider got an answer: {results}"
+        # A dropped connection is a timeout; any other error (a TLS failure, a refusal) means something answered.
+        assert all(r and "Timeout" in r for r in results.values()), f"the outsider got an answer: {results}"
         tab = await mallory.ctx.new_page()
         results["by name"] = await attempt_fails(lambda: tab.goto(INTAKE + "/", timeout=7000))
         await tab.close()
