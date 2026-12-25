@@ -218,7 +218,7 @@ class Person:
             await start.first.click()
         await page.get_by_role("button", name=re.compile("Firm sign-in")).click()
         # Keycloak may remember the person from the VPN sign-in (single sign-on); when it asks again, they type the password and the next code.
-        await page.locator("#username, #chat-input, button[aria-label='Open sidebar']").first.wait_for(timeout=60000)
+        await page.locator("#username, #chat-input, button[aria-label='Open sidebar']").or_(page.get_by_text("Account Activation Pending")).first.wait_for(timeout=60000)
         if await page.locator("#username").count():
             await page.locator("#username").fill(self.email)
             await page.locator("#password").fill(KC_PASSWORD)
@@ -252,261 +252,261 @@ def attempt_fails(coro_factory):
 
 async def main():
     people = {n: Person(n) for n in PORTS}
-    try:
-        await journey(people)
-    except BaseException:
-        for p in people.values():  # what each person's screen showed when it failed
-            with contextlib.suppress(Exception):
-                await shot(p.page, f"FAILED-{p.name}")
-        raise
-
-
-async def journey(people):
-    amara, pat, riley, morgan, mallory = (people[n] for n in ("amara", "pat", "riley", "morgan", "mallory"))
     async with async_playwright() as pw:
-        for p in people.values():
-            await p.open(pw)
+        try:
+            await journey(pw, people)
+        except BaseException:
+            for p in people.values():  # what each person's screen showed when it failed; the browsers must still be connected
+                with contextlib.suppress(Exception):
+                    await shot(p.page, f"FAILED-{p.name}")
+            raise
 
-        with chapter("join", "Four laptops join the firm's VPN",
-                     "Nobody can reach the firm's server without being on its private network. So first, four people join it. Each one signs in with the firm account: a password, then a one-time code from their phone. "
-                     "The fifth person, an outsider, has no private network at all."):
-            await asyncio.gather(*(people[n].join_vpn() for n in ("amara", "pat", "riley", "morgan")))
-            nodes = json.loads(sh("docker", "exec", ctr("headscale"), "headscale", "nodes", "list", "-o", "json"))
-            names = sorted(n["given_name"] for n in nodes)
-            say(f"Headscale lists {names}")
-            assert names == ["aiserver", "laptop-amara", "laptop-morgan", "laptop-pat", "laptop-riley"], names
 
-        with chapter("setup", "The administrator sets up the client database",
-                     "Amara is the firm's administrator. On the administrator door, port eight four four three, which only administrators can reach, she creates the encrypted client database. "
-                     "Before it lets her, the app asks Amazon whether every disk of this server is encrypted with the firm's own key. Then she adds the preparer, the reviewer and the auditor, each with a role."):
-            page = amara.page
-            await page.goto(INTAKE + ":8443/setup")
-            await expect(page.locator(".whoami")).to_contain_text("amara@firm.test")
-            await expect(page.locator(".checkrow")).to_contain_text("1 of 1 volumes encrypted with key")  # the disk check, answered by LocalStack's DescribeVolumes
-            disk_line = (await page.locator(".checkrow").inner_text()).strip()
-            say(f"disk check: {disk_line}")
-            for field, value in (("passphrase", PASSPHRASE), ("passphrase2", PASSPHRASE), ("username", "amara"), ("password", PASSWORD)):
-                await page.fill(f"[name={field}]", value)
-            await shot(page, "02-amara-setup")
-            await page.click("text=Create database")
-            APP_SECRETS["amara"] = (await page.locator("code").inner_text()).strip()
-            await shot(page, "02-amara-setup-done")
-            await amara.app_sign_in()
-            await page.wait_for_url("**/admin")
-            await expect(page.locator("h1")).to_have_text("People")
-            for name, role in (("pat", "preparer"), ("riley", "reviewer"), ("morgan", "auditor")):
-                form = "form[action='/admin/preparers']"
-                await page.fill(f"{form} [name=username]", name)
-                await page.fill(f"{form} [name=password]", PASSWORD)
-                await page.select_option(f"{form} [name=role]", role)
-                await page.click("text=Add person")
-                APP_SECRETS[name] = (await page.locator("code").inner_text()).strip()
-                await page.goto(INTAKE + "/admin")
-            await shot(page, "02-amara-people")
-            await expect(page.locator("table")).to_contain_text("auditor")
-            say("amara created the database and added pat (preparer), riley (reviewer) and morgan (auditor)")
+async def journey(pw, people):
+    amara, pat, riley, morgan, mallory = (people[n] for n in ("amara", "pat", "riley", "morgan", "mallory"))
+    for p in people.values():
+        await p.open(pw)
 
-        with chapter("work", "The preparer and the reviewer work at the same time",
-                     "Now Pat the preparer and Riley the reviewer each upload a W-2, at the same moment. The app reads each one with the firm's own model, and each person corrects a number. "
-                     "The preparer cannot approve; only the reviewer can. Amara then lets Riley open Pat's client, and Riley approves Riley's own form."):
-            async def pat_flow():
-                await pat.app_sign_in()
-                await pat.page.wait_for_selector("#drop")
-                cid = await pat.upload_w2("Taylor Example")
-                await pat.open_review(cid)
-                await pat.correct_employer("Taylor Corrected LLC")
-                await expect(pat.page.locator("#approve")).to_have_count(0)
-                await expect(pat.page.locator(".actions")).to_contain_text("A reviewer approves this form")
-                await shot(pat.page, "03-pat-review")
-                return cid
+    with chapter("join", "Four laptops join the firm's VPN",
+                 "Nobody can reach the firm's server without being on its private network. So first, four people join it. Each one signs in with the firm account: a password, then a one-time code from their phone. "
+                 "The fifth person, an outsider, has no private network at all."):
+        await asyncio.gather(*(people[n].join_vpn() for n in ("amara", "pat", "riley", "morgan")))
+        nodes = json.loads(sh("docker", "exec", ctr("headscale"), "headscale", "nodes", "list", "-o", "json"))
+        names = sorted(n["given_name"] for n in nodes)
+        say(f"Headscale lists {names}")
+        assert names == ["aiserver", "laptop-amara", "laptop-morgan", "laptop-pat", "laptop-riley"], names
 
-            async def riley_flow():
-                await riley.app_sign_in()
-                await riley.page.wait_for_selector("#drop")
-                cid = await riley.upload_w2("Jordan Example")
-                await riley.open_review(cid)
-                await riley.correct_employer("Jordan Corrected LLC")
-                await riley.page.click("#approve")
-                await riley.page.wait_for_selector(".pill.approved")
-                await shot(riley.page, "03-riley-approved")
-                return cid
-
-            pat_cid, riley_cid = await asyncio.gather(pat_flow(), riley_flow())
-            say(f"pat's client {pat_cid} corrected, riley's client {riley_cid} approved")
-            page = amara.page
+    with chapter("setup", "The administrator sets up the client database",
+                 "Amara is the firm's administrator. On the administrator door, port eight four four three, which only administrators can reach, she creates the encrypted client database. "
+                 "Before it lets her, the app asks Amazon whether every disk of this server is encrypted with the firm's own key. Then she adds the preparer, the reviewer and the auditor, each with a role."):
+        page = amara.page
+        await page.goto(INTAKE + ":8443/setup")
+        await expect(page.locator(".whoami")).to_contain_text("amara@firm.test")
+        await expect(page.locator(".checkrow")).to_contain_text("1 of 1 volumes encrypted with key")  # the disk check, answered by LocalStack's DescribeVolumes
+        disk_line = (await page.locator(".checkrow").inner_text()).strip()
+        say(f"disk check: {disk_line}")
+        for field, value in (("passphrase", PASSPHRASE), ("passphrase2", PASSPHRASE), ("username", "amara"), ("password", PASSWORD)):
+            await page.fill(f"[name={field}]", value)
+        await shot(page, "02-amara-setup")
+        await page.click("text=Create database")
+        APP_SECRETS["amara"] = (await page.locator("code").inner_text()).strip()
+        await shot(page, "02-amara-setup-done")
+        await amara.app_sign_in()
+        await page.wait_for_url("**/admin")
+        await expect(page.locator("h1")).to_have_text("People")
+        for name, role in (("pat", "preparer"), ("riley", "reviewer"), ("morgan", "auditor")):
+            form = "form[action='/admin/preparers']"
+            await page.fill(f"{form} [name=username]", name)
+            await page.fill(f"{form} [name=password]", PASSWORD)
+            await page.select_option(f"{form} [name=role]", role)
+            await page.click("text=Add person")
+            APP_SECRETS[name] = (await page.locator("code").inner_text()).strip()
             await page.goto(INTAKE + "/admin")
-            await page.locator("tr", has_text="riley").first.get_by_role("link", name=re.compile("clients?, change")).click()
-            await page.locator("label.client", has_text="Example, Taylor").locator("input").check()
-            await page.get_by_role("button", name="Save clients").click()
-            await expect(page.locator("p.ok[role=status]")).to_contain_text("Saved")
-            for path in (f"/client/{pat_cid}", f"/doc/1"):  # the administrator sets who sees what, and cannot open a document herself
-                r = await page.request.get(INTAKE + path)
-                assert r.status == 403, (path, r.status)
-            say("amara gave riley access to pat's client; she cannot open a client page or document herself (403)")
+        await shot(page, "02-amara-people")
+        await expect(page.locator("table")).to_contain_text("auditor")
+        say("amara created the database and added pat (preparer), riley (reviewer) and morgan (auditor)")
 
-        with chapter("audit", "The auditor reads the log",
-                     "Morgan is the auditor. Morgan can read the log of who did what, but sees no client's numbers, and no one can change it."):
-            page = morgan.page
-            await morgan.app_sign_in()
-            await page.wait_for_url("**/audit")
-            main_text = await page.locator("main").inner_text()
-            for word in ("correct_field", "approve", "read_image"):
-                assert word in main_text, f"the log does not show {word}"
-            assert "Taylor Corrected LLC" not in main_text and "Jordan Corrected LLC" not in main_text, "a value is in the log"
-            await shot(page, "04-morgan-audit")
-            for path in ("/client/1", "/admin", "/admin/settings"):
-                r = await page.request.get(INTAKE + path)
-                assert r.status == 403, (path, r.status)
-            say("morgan read the log (corrections and approvals by name, no values) and is refused client pages")
-
-        with chapter("chat", "The private chat page",
-                     "The same server also runs a private chat page. Amara signs in first, so she is its administrator. Pat and Riley sign in and are approved, and then both chat at once. "
-                     "Morgan signs in for the first time and waits for approval. And even the administrator cannot open other people's chats."):
-            await amara.chat_sign_in()
-            me = await amara.chat_me()
-            assert me["email"] == "amara@firm.test" and me["role"] == "admin", me
-            await shot(amara.page, "05-amara-chat")
-            await asyncio.gather(pat.chat_sign_in(), riley.chat_sign_in(), morgan.chat_sign_in())
-            for p in (pat, riley, morgan):
-                assert (await p.chat_me())["role"] == "pending", p.name
-            await shot(morgan.page, "05-morgan-chat-pending")
-            users = await amara.page.evaluate("fetch('/api/v1/users/all').then(r => r.json())")
-            rows = {u["email"]: u for u in (users["users"] if isinstance(users, dict) else users)}
-            for who in ("pat", "riley"):
-                st = await amara.page.evaluate("""id => fetch('/api/v1/users/' + id + '/update', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({role: 'user'})}).then(r => r.status)""", rows[f"{who}@firm.test"]["id"])
-                assert st == 200, st
-            await amara.page.goto(CHAT + "/admin/users")
-            await amara.page.wait_for_timeout(2000)
-            await shot(amara.page, "05-amara-chat-users")
-
-            async def chat(p, text):
-                page = p.page
-                await page.goto(CHAT + "/")
-                box = page.locator("#chat-input")
-                await box.wait_for(timeout=60000)
-                for label in ("Okay, Let's Go!", "Okay"):
-                    with contextlib.suppress(PlaywrightError):
-                        await page.get_by_role("button", name=label).first.click(timeout=2500)
-                say(f"{p.name} sees models: {await page.evaluate('fetch(\"/api/models\").then(r => r.json()).then(j => j.data.map(m => m.id))')}")
-                if await page.get_by_role("button", name="Select a model").count():  # nothing is chosen for a first-time visitor
-                    await page.get_by_role("button", name="Select a model").first.click()
-                    await page.get_by_text("qwen3.8:27b").first.click()
-                await box.click()
-                await page.keyboard.type(text)
-                await page.keyboard.press("Enter")
-                reply = page.locator("#response-content-container, .chat-assistant").last
-                await expect(page.locator("body")).to_contain_text(f"You wrote: {text[:20]}" if not REAL_MODEL else text[:5], timeout=120000)
-                return page
-
-            await asyncio.gather(chat(pat, "How do I explain a 1099-NEC to a client?"), chat(riley, "Draft a reminder about the April deadline."))
-            await asyncio.gather(shot(pat.page, "05-pat-chat"), shot(riley.page, "05-riley-chat"))
-            for p in (pat, riley):
-                assert (await p.chat_me())["role"] == "user"
-            assert (await morgan.chat_me())["role"] == "pending"
-            if not REAL_MODEL:
-                prompts = ("How do I", "Draft a")
-                for _ in range(30):  # the stand-in logs an answer when it finishes streaming it
-                    log = [json.loads(l) for l in sh("docker", "exec", ctr("server"), "cat", "/var/log/model-standin.jsonl").splitlines() if l.strip()]
-                    chats = [e for e in log if e["kind"] == "chat" and e["prompt"].startswith(prompts)]
-                    if len(chats) == 2:
-                        break
-                    await asyncio.sleep(1)
-                assert len(chats) == 2, f"expected two chats in the model log: {chats}"
-                a, b = chats
-                assert a["start"] < b["end"] and b["start"] < a["end"], "the two chats did not overlap in time"
-                say(f"the model log shows both chats streaming over the same {min(a['end'], b['end']) - max(a['start'], b['start']):.1f} seconds")
-            # An administrator of the chat page cannot read or export what others said.
-            st = []
-            for path in (f"/api/v1/chats/list/user/{rows['pat@firm.test']['id']}", "/api/v1/utils/db/download"):
-                st.append(await amara.page.evaluate("p => fetch(p).then(r => r.status)", path))
-            assert all(s in (401, 403) for s in st), st
-            say(f"amara asking for pat's chats and for a database export: {st}")
-
-        with chapter("limits", "Who can reach what",
-                     "Now the walls. Pat, an ordinary staff member, reaches the staff door but is refused at the administrator door. "
-                     "And the outsider, with no private network, gets no answer from the server at all, on any door."):
-            assert pat.reach(443) and not pat.reach(8443) and not pat.reach(8444) and not pat.reach(11434), "pat's reach is not 443 only"
-            assert amara.reach(443) and amara.reach(8443) and not amara.reach(8444) and not amara.reach(11434), "amara's reach is not 443 and 8443 only"
-            say("pat reaches 443 only; amara reaches 443 and 8443; the app's own ports (8444, 8445, 8080) and the model's (11434) answer neither")
-            err = await attempt_fails(lambda: pat.page.goto(INTAKE + ":8443/setup", timeout=9000))
-            assert err, "pat opened the administrator port"
-            say(f"pat at the administrator door: {err}")
-            await show(pat.page, "Refused at the administrator door", f"https://intake.firm.test:8443 gave pat no answer: {err}")
-            await shot(pat.page, "06-pat-refused")
-            results = {}
-
-            async def knock(port):
-                tab = await mallory.ctx.new_page()  # one tab per door, so the knocks run together
-                results[port] = await attempt_fails(lambda: tab.goto(f"https://{SERVER_LAB}:{port}/", timeout=7000))
-                await tab.close()
-            await asyncio.gather(*(knock(p) for p in (443, 8443, 8444, 8080, 11434)))
-            assert all(results.values()), f"the outsider got an answer: {results}"
-            tab = await mallory.ctx.new_page()
-            results["by name"] = await attempt_fails(lambda: tab.goto(INTAKE + "/", timeout=7000))
-            await tab.close()
-            assert "ERR_NAME_NOT_RESOLVED" in (results["by name"] or ""), results["by name"]
-            say(f"the outsider: {results}")
-            await show(mallory.page, "The outsider: no answer from any door", "No VPN client. " + "; ".join(f"port {k}: no answer" for k in results if isinstance(k, int)) + "; the firm's names do not resolve outside the VPN.")
-            await shot(mallory.page, "06-outsider")
-
-        with chapter("evening", "The server stops at seven in the evening and starts at seven in the morning",
-                     "At seven in the evening the server stops, and at seven the next morning it starts again, to keep the bill small. When it starts, the client database is locked: the key to open it is never stored on the machine. "
-                     "Staff see a plain notice naming who can unlock it. Amara, over the VPN, types the passphrase, and the app checks the disks again. Then work carries on."):
-            sh("docker", "stop", ctr("server"), timeout=120)
-            say("7 PM: the server container stopped")
-            err = await attempt_fails(lambda: pat.page.goto(INTAKE + "/", timeout=8000))
-            assert err, "the server answered while stopped"
-            await show(pat.page, "7 PM: the server is off", "Nothing answers while the server is stopped.")
-            await shot(pat.page, "07-pat-server-off")
-            sh("docker", "start", ctr("server"))
-            say("7 AM: the server container started again; systemd boots, the VPN client rejoins by itself")
-            notice = pat.page.locator(".notice h1")
-            for _ in range(60):
-                try:
-                    await pat.page.goto(INTAKE + "/", timeout=10000)
-                    if await notice.count():
-                        break
-                except PlaywrightError:
-                    pass
-                await asyncio.sleep(3)
-            await expect(notice).to_have_text("The client database is locked")
-            await expect(pat.page.locator(".admins")).to_contain_text("amara@firm.test")
-            assert await pat.page.locator("input[type=password]").count() == 0
-            await shot(pat.page, "07-pat-locked-notice")
-            await riley.page.goto(INTAKE + "/")
-            await expect(riley.page.locator(".notice h1")).to_have_text("The client database is locked")
-            assert (await riley.page.goto(INTAKE + "/unlock")).status in (403, 200)
-            await expect(riley.page.locator("body")).to_contain_text("administrators")
-            say("staff see the locked notice naming amara and no passphrase field; the staff address refuses the unlock page")
-            page = amara.page
-            await page.goto(INTAKE + ":8443/unlock")
-            await expect(page.locator(".checkrow")).to_contain_text("1 of 1 volumes encrypted with key")
-            await page.fill("[name=passphrase]", PASSPHRASE)
-            await shot(page, "07-amara-unlock")
-            await page.click("button.primary")
-            await page.wait_for_url("**/login")
-            say("amara unlocked the database over the VPN after the disk check")
-            await asyncio.gather(pat.app_sign_in(), riley.app_sign_in())
+    with chapter("work", "The preparer and the reviewer work at the same time",
+                 "Now Pat the preparer and Riley the reviewer each upload a W-2, at the same moment. The app reads each one with the firm's own model, and each person corrects a number. "
+                 "The preparer cannot approve; only the reviewer can. Amara then lets Riley open Pat's client, and Riley approves Riley's own form."):
+        async def pat_flow():
+            await pat.app_sign_in()
             await pat.page.wait_for_selector("#drop")
-            await riley.page.goto(f"{INTAKE}/client/{pat_cid}")
-            await riley.page.get_by_role("link", name="Review").first.click()
-            await riley.page.wait_for_selector(".field.current")
-            await expect(riley.page.get_by_role("textbox", name="Box c employer's name")).to_have_value("Taylor Corrected LLC")  # pat's correction survived the restart
+            cid = await pat.upload_w2("Taylor Example")
+            await pat.open_review(cid)
+            await pat.correct_employer("Taylor Corrected LLC")
+            await expect(pat.page.locator("#approve")).to_have_count(0)
+            await expect(pat.page.locator(".actions")).to_contain_text("A reviewer approves this form")
+            await shot(pat.page, "03-pat-review")
+            return cid
+
+        async def riley_flow():
+            await riley.app_sign_in()
+            await riley.page.wait_for_selector("#drop")
+            cid = await riley.upload_w2("Jordan Example")
+            await riley.open_review(cid)
+            await riley.correct_employer("Jordan Corrected LLC")
             await riley.page.click("#approve")
             await riley.page.wait_for_selector(".pill.approved")
-            await shot(riley.page, "07-riley-approved-pats")
-            await pat.page.goto(f"{INTAKE}/client/{pat_cid}")
-            await expect(pat.page.locator("body")).to_contain_text("approved")
-            await shot(pat.page, "07-pat-sees-approved")
-            say("pat and riley signed in again; riley approved pat's W-2 and pat sees it approved")
+            await shot(riley.page, "03-riley-approved")
+            return cid
 
-        written = {}
-        for p in people.values():
-            written[p.name] = p.started
-        (EVID / "videos").mkdir(exist_ok=True)
-        for p in people.values():
-            await p.close(EVID / "videos")
+        pat_cid, riley_cid = await asyncio.gather(pat_flow(), riley_flow())
+        say(f"pat's client {pat_cid} corrected, riley's client {riley_cid} approved")
+        page = amara.page
+        await page.goto(INTAKE + "/admin")
+        await page.locator("tr", has_text="riley").first.get_by_role("link", name=re.compile("clients?, change")).click()
+        await page.locator("label.client", has_text="Example, Taylor").locator("input").check()
+        await page.get_by_role("button", name="Save clients").click()
+        await expect(page.locator("p.ok[role=status]")).to_contain_text("Saved")
+        for path in (f"/client/{pat_cid}", f"/doc/1"):  # the administrator sets who sees what, and cannot open a document herself
+            r = await page.request.get(INTAKE + path)
+            assert r.status == 403, (path, r.status)
+        say("amara gave riley access to pat's client; she cannot open a client page or document herself (403)")
+
+    with chapter("audit", "The auditor reads the log",
+                 "Morgan is the auditor. Morgan can read the log of who did what, but sees no client's numbers, and no one can change it."):
+        page = morgan.page
+        await morgan.app_sign_in()
+        await page.wait_for_url("**/audit")
+        main_text = await page.locator("main").inner_text()
+        for word in ("correct_field", "approve", "read_image"):
+            assert word in main_text, f"the log does not show {word}"
+        assert "Taylor Corrected LLC" not in main_text and "Jordan Corrected LLC" not in main_text, "a value is in the log"
+        await shot(page, "04-morgan-audit")
+        for path in ("/client/1", "/admin", "/admin/settings"):
+            r = await page.request.get(INTAKE + path)
+            assert r.status == 403, (path, r.status)
+        say("morgan read the log (corrections and approvals by name, no values) and is refused client pages")
+
+    with chapter("chat", "The private chat page",
+                 "The same server also runs a private chat page. Amara signs in first, so she is its administrator. Pat and Riley sign in and are approved, and then both chat at once. "
+                 "Morgan signs in for the first time and waits for approval. And even the administrator cannot open other people's chats."):
+        await amara.chat_sign_in()
+        me = await amara.chat_me()
+        assert me["email"] == "amara@firm.test" and me["role"] == "admin", me
+        await shot(amara.page, "05-amara-chat")
+        await asyncio.gather(pat.chat_sign_in(), riley.chat_sign_in(), morgan.chat_sign_in())
+        for p in (pat, riley, morgan):
+            assert (await p.chat_me())["role"] == "pending", p.name
+        await shot(morgan.page, "05-morgan-chat-pending")
+        users = await amara.page.evaluate("fetch('/api/v1/users/all').then(r => r.json())")
+        rows = {u["email"]: u for u in (users["users"] if isinstance(users, dict) else users)}
+        for who in ("pat", "riley"):
+            st = await amara.page.evaluate("""id => fetch('/api/v1/users/' + id + '/update', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({role: 'user'})}).then(r => r.status)""", rows[f"{who}@firm.test"]["id"])
+            assert st == 200, st
+        await amara.page.goto(CHAT + "/admin/users")
+        await amara.page.wait_for_timeout(2000)
+        await shot(amara.page, "05-amara-chat-users")
+
+        async def chat(p, text):
+            page = p.page
+            await page.goto(CHAT + "/")
+            box = page.locator("#chat-input")
+            await box.wait_for(timeout=60000)
+            for label in ("Okay, Let's Go!", "Okay"):
+                with contextlib.suppress(PlaywrightError):
+                    await page.get_by_role("button", name=label).first.click(timeout=2500)
+            say(f"{p.name} sees models: {await page.evaluate('fetch(\"/api/models\").then(r => r.json()).then(j => j.data.map(m => m.id))')}")
+            if await page.get_by_role("button", name="Select a model").count():  # nothing is chosen for a first-time visitor
+                await page.get_by_role("button", name="Select a model").first.click()
+                await page.get_by_text("qwen3.8:27b").first.click()
+            await box.click()
+            await page.keyboard.type(text)
+            await page.keyboard.press("Enter")
+            reply = page.locator("#response-content-container, .chat-assistant").last
+            await expect(page.locator("body")).to_contain_text(f"You wrote: {text[:20]}" if not REAL_MODEL else text[:5], timeout=120000)
+            return page
+
+        await asyncio.gather(chat(pat, "How do I explain a 1099-NEC to a client?"), chat(riley, "Draft a reminder about the April deadline."))
+        await asyncio.gather(shot(pat.page, "05-pat-chat"), shot(riley.page, "05-riley-chat"))
+        for p in (pat, riley):
+            assert (await p.chat_me())["role"] == "user"
+        assert (await morgan.chat_me())["role"] == "pending"
+        if not REAL_MODEL:
+            prompts = ("How do I", "Draft a")
+            for _ in range(30):  # the stand-in logs an answer when it finishes streaming it
+                log = [json.loads(l) for l in sh("docker", "exec", ctr("server"), "cat", "/var/log/model-standin.jsonl").splitlines() if l.strip()]
+                chats = [e for e in log if e["kind"] == "chat" and e["prompt"].startswith(prompts)]
+                if len(chats) == 2:
+                    break
+                await asyncio.sleep(1)
+            assert len(chats) == 2, f"expected two chats in the model log: {chats}"
+            a, b = chats
+            assert a["start"] < b["end"] and b["start"] < a["end"], "the two chats did not overlap in time"
+            say(f"the model log shows both chats streaming over the same {min(a['end'], b['end']) - max(a['start'], b['start']):.1f} seconds")
+        # An administrator of the chat page cannot read or export what others said.
+        st = []
+        for path in (f"/api/v1/chats/list/user/{rows['pat@firm.test']['id']}", "/api/v1/utils/db/download"):
+            st.append(await amara.page.evaluate("p => fetch(p).then(r => r.status)", path))
+        assert all(s in (401, 403) for s in st), st
+        say(f"amara asking for pat's chats and for a database export: {st}")
+
+    with chapter("limits", "Who can reach what",
+                 "Now the walls. Pat, an ordinary staff member, reaches the staff door but is refused at the administrator door. "
+                 "And the outsider, with no private network, gets no answer from the server at all, on any door."):
+        assert pat.reach(443) and not pat.reach(8443) and not pat.reach(8444) and not pat.reach(11434), "pat's reach is not 443 only"
+        assert amara.reach(443) and amara.reach(8443) and not amara.reach(8444) and not amara.reach(11434), "amara's reach is not 443 and 8443 only"
+        say("pat reaches 443 only; amara reaches 443 and 8443; the app's own ports (8444, 8445, 8080) and the model's (11434) answer neither")
+        err = await attempt_fails(lambda: pat.page.goto(INTAKE + ":8443/setup", timeout=9000))
+        assert err, "pat opened the administrator port"
+        say(f"pat at the administrator door: {err}")
+        await show(pat.page, "Refused at the administrator door", f"https://intake.firm.test:8443 gave pat no answer: {err}")
+        await shot(pat.page, "06-pat-refused")
+        results = {}
+
+        async def knock(port):
+            tab = await mallory.ctx.new_page()  # one tab per door, so the knocks run together
+            results[port] = await attempt_fails(lambda: tab.goto(f"https://{SERVER_LAB}:{port}/", timeout=7000))
+            await tab.close()
+        await asyncio.gather(*(knock(p) for p in (443, 8443, 8444, 8080, 11434)))
+        assert all(results.values()), f"the outsider got an answer: {results}"
+        tab = await mallory.ctx.new_page()
+        results["by name"] = await attempt_fails(lambda: tab.goto(INTAKE + "/", timeout=7000))
+        await tab.close()
+        assert "ERR_NAME_NOT_RESOLVED" in (results["by name"] or ""), results["by name"]
+        say(f"the outsider: {results}")
+        await show(mallory.page, "The outsider: no answer from any door", "No VPN client. " + "; ".join(f"port {k}: no answer" for k in results if isinstance(k, int)) + "; the firm's names do not resolve outside the VPN.")
+        await shot(mallory.page, "06-outsider")
+
+    with chapter("evening", "The server stops at seven in the evening and starts at seven in the morning",
+                 "At seven in the evening the server stops, and at seven the next morning it starts again, to keep the bill small. When it starts, the client database is locked: the key to open it is never stored on the machine. "
+                 "Staff see a plain notice naming who can unlock it. Amara, over the VPN, types the passphrase, and the app checks the disks again. Then work carries on."):
+        sh("docker", "stop", ctr("server"), timeout=120)
+        say("7 PM: the server container stopped")
+        err = await attempt_fails(lambda: pat.page.goto(INTAKE + "/", timeout=8000))
+        assert err, "the server answered while stopped"
+        await show(pat.page, "7 PM: the server is off", "Nothing answers while the server is stopped.")
+        await shot(pat.page, "07-pat-server-off")
+        sh("docker", "start", ctr("server"))
+        say("7 AM: the server container started again; systemd boots, the VPN client rejoins by itself")
+        notice = pat.page.locator(".notice h1")
+        for _ in range(60):
+            try:
+                await pat.page.goto(INTAKE + "/", timeout=10000)
+                if await notice.count():
+                    break
+            except PlaywrightError:
+                pass
+            await asyncio.sleep(3)
+        await expect(notice).to_have_text("The client database is locked")
+        await expect(pat.page.locator(".admins")).to_contain_text("amara@firm.test")
+        assert await pat.page.locator("input[type=password]").count() == 0
+        await shot(pat.page, "07-pat-locked-notice")
+        await riley.page.goto(INTAKE + "/")
+        await expect(riley.page.locator(".notice h1")).to_have_text("The client database is locked")
+        assert (await riley.page.goto(INTAKE + "/unlock")).status in (403, 200)
+        await expect(riley.page.locator("body")).to_contain_text("administrators")
+        say("staff see the locked notice naming amara and no passphrase field; the staff address refuses the unlock page")
+        page = amara.page
+        await page.goto(INTAKE + ":8443/unlock")
+        await expect(page.locator(".checkrow")).to_contain_text("1 of 1 volumes encrypted with key")
+        await page.fill("[name=passphrase]", PASSPHRASE)
+        await shot(page, "07-amara-unlock")
+        await page.click("button.primary")
+        await page.wait_for_url("**/login")
+        say("amara unlocked the database over the VPN after the disk check")
+        await asyncio.gather(pat.app_sign_in(), riley.app_sign_in())
+        await pat.page.wait_for_selector("#drop")
+        await riley.page.goto(f"{INTAKE}/client/{pat_cid}")
+        await riley.page.get_by_role("link", name="Review").first.click()
+        await riley.page.wait_for_selector(".field.current")
+        await expect(riley.page.get_by_role("textbox", name="Box c employer's name")).to_have_value("Taylor Corrected LLC")  # pat's correction survived the restart
+        await riley.page.click("#approve")
+        await riley.page.wait_for_selector(".pill.approved")
+        await shot(riley.page, "07-riley-approved-pats")
+        await pat.page.goto(f"{INTAKE}/client/{pat_cid}")
+        await expect(pat.page.locator("body")).to_contain_text("approved")
+        await shot(pat.page, "07-pat-sees-approved")
+        say("pat and riley signed in again; riley approved pat's W-2 and pat sees it approved")
+
+    written = {}
+    for p in people.values():
+        written[p.name] = p.started
+    (EVID / "videos").mkdir(exist_ok=True)
+    for p in people.values():
+        await p.close(EVID / "videos")
     (EVID / "chapters.json").write_text(json.dumps({"video_started": written, "chapters": CHAPTERS, "real_model": REAL_MODEL}, indent=1))
     print("\nJOURNEY PASSED")
 
