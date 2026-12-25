@@ -5,7 +5,7 @@ client (administrator amara, preparer pat, reviewer riley, auditor morgan) and a
 The journey, in the order it runs (each chapter is a line in chapters.json, which video.py turns into narration):
   1 join        each of the four signs in to the VPN through the Keycloak stand-in with a password and a one-time code, and Headscale registers the laptop
   2 setup       amara, the VPN's administrator, creates the intake database on the administrator port (the disk check asks LocalStack about the server's disks) and adds the others
-  3 work        pat and riley upload a W-2 each, at the same time, and correct a number; riley approves; amara lets riley open pat's client
+  3 work        pat and riley upload a W-2 each, at the same time, and pat corrects a number; riley approves; amara lets riley open pat's client
   4 audit       morgan reads the log: who did what, no values
   5 chat        amara signs in to the chat page first (its administrator); pat and riley are approved and chat at once; morgan waits for approval; amara cannot open their chats
   6 limits      pat is refused at the administrator port; the outsider reaches nothing; the app's other ports are closed to the VPN too
@@ -307,7 +307,7 @@ async def journey(pw, people):
         say("amara created the database and added pat (preparer), riley (reviewer) and morgan (auditor)")
 
     with chapter("work", "The preparer and the reviewer work at the same time",
-                 "Now Pat the preparer and Riley the reviewer each upload a W-2, at the same moment. The app reads each one with the firm's own model, and each person corrects a number. "
+                 "Now Pat the preparer and Riley the reviewer each upload a W-2, at the same moment. The app reads each one with the firm's own model, and Pat corrects a number. "
                  "The preparer cannot approve; only the reviewer can. Amara then lets Riley open Pat's client, and Riley approves Riley's own form."):
         async def pat_flow():
             await pat.app_sign_in()
@@ -325,7 +325,6 @@ async def journey(pw, people):
             await riley.page.wait_for_selector("#drop")
             cid = await riley.upload_w2("Jordan Example")
             await riley.open_review(cid)
-            await riley.correct_employer("Jordan Corrected LLC")
             await riley.page.click("#approve")
             await riley.page.wait_for_selector(".pill.approved")
             await shot(riley.page, "03-riley-approved")
@@ -352,7 +351,7 @@ async def journey(pw, people):
         main_text = await page.locator("main").inner_text()
         for word in ("correct_field", "approve", "read_image"):
             assert word in main_text, f"the log does not show {word}"
-        assert "Taylor Corrected LLC" not in main_text and "Jordan Corrected LLC" not in main_text, "a value is in the log"
+        assert "Taylor Corrected LLC" not in main_text, "a value is in the log"
         await shot(page, "04-morgan-audit")
         for path in ("/client/1", "/admin", "/admin/settings"):
             r = await page.request.get(INTAKE + path)

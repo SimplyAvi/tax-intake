@@ -104,6 +104,25 @@ def test_a_preparer_uploads_only_into_their_own_clients_and_a_new_client_becomes
     assert upload(client_id=str(o["client"]["Pat Example"])).status_code == 200
 
 
+def test_a_reviewer_cannot_correct_a_value_but_still_keeps_a_flag_and_a_preparer_can(office):
+    """Standing intent: values are corrected while preparing, by the preparer; the reviewer approves and reopens."""
+    o, v = office, office["v"]
+    mine, did = o["client"]["Pat Example"], o["doc"]["Pat Example"]
+    riley = session_as(o["app"], "riley", "reviewer", mine)
+    before = v.one("SELECT value_final, corrected FROM fields WHERE doc_id=? AND path='employer_name'", (did,))
+    for action in ("correct", "other", "printed"):
+        r = riley.post(f"/doc/{did}/field", json={"action": action, "path": "employer_name", "value": CORRECTED}, headers={"x-csrf": csrf_of(riley)})
+        assert r.status_code == 403
+    assert tuple(v.one("SELECT value_final, corrected FROM fields WHERE doc_id=? AND path='employer_name'", (did,))) == tuple(before)
+    assert audit(v, "correct_field") == []
+    assert 'class="correct' not in riley.get(f"/doc/{did}").text
+    assert riley.post(f"/doc/{did}/field", json={"action": "confirm", "path": "employer_name"}, headers={"x-csrf": csrf_of(riley)}).status_code == 200
+    pat = session_as(o["app"], "pat", "preparer", mine)
+    assert pat.post(f"/doc/{did}/field", json={"action": "correct", "path": "employer_name", "value": CORRECTED}, headers={"x-csrf": csrf_of(pat)}).status_code == 200
+    assert [a["preparer"] for a in audit(v, "correct_field")] == ["pat"]
+    assert 'class="correct' in pat.get(f"/doc/{did}").text
+
+
 def test_a_reviewer_approves_and_reopens_assigned_clients_only(office):
     o, v = office, office["v"]
     mine, did = o["client"]["Pat Example"], o["doc"]["Pat Example"]

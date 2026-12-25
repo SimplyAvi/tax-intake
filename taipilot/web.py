@@ -568,6 +568,9 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
             return r
         body = await request.json()
         who = request.state.session.username
+        if body.get("action") != "confirm" and request.state.session.role != roles.PREPARER:
+            v.audit(who, "access_denied", new=f"{request.method} {request.url.path} as {request.state.session.role}")
+            return bad("Only a preparer can correct a value.", 403)
         try:
             if body.get("action") == "confirm":
                 review.confirm_field(v, who, did, body["path"])

@@ -72,8 +72,8 @@ def sign_in_page(page, username, secret):
     page.click("button.primary")
 
 
-def set_up_and_sign_in(page, app):
-    """The office administrator sets the office up; the work is then done as a reviewer, who does everything a preparer does and approves."""
+def set_up_and_sign_in(page, app, role="reviewer"):
+    """The office administrator sets the office up; the work is then done as a reviewer, who reviews and approves, or as a preparer, who corrects values."""
     page.goto("/setup")
     page.fill("[name=passphrase]", PASSPHRASE)
     page.fill("[name=passphrase2]", PASSPHRASE)
@@ -81,7 +81,15 @@ def set_up_and_sign_in(page, app):
     page.fill("[name=password]", PASSWORD)
     page.click("text=Create database")
     page.locator("code").inner_text()
-    sign_in_page(page, "riley", add_account(app, "riley", "reviewer"))
+    name = "riley" if role == "reviewer" else "pat"
+    sign_in_page(page, name, add_account(app, name, role))
+
+
+def reviewer_approves(page, app, doc=1):
+    """The preparer cannot approve: a reviewer does, and the preparer's page then shows the approved form."""
+    review.approve_doc(app.state.vault, "riley", doc)
+    page.reload()
+    page.wait_for_selector(".pill.approved")
 
 
 @pytest.fixture
@@ -115,7 +123,7 @@ def test_a_preparer_sets_up_signs_in_drops_a_form_reviews_it_by_keyboard_and_cop
         page.click("text=Continue")
         assert page.url.endswith("/login")
         assert secret
-        sign_in_page(page, "riley", add_account(app, "riley", "reviewer"))
+        sign_in_page(page, "pat", add_account(app, "pat", "preparer"))
         page.wait_for_selector("#drop")
         shot(page, "02-clients")
 
@@ -143,12 +151,16 @@ def test_a_preparer_sets_up_signs_in_drops_a_form_reviews_it_by_keyboard_and_cop
         page.keyboard.press("Enter")
         expect(page.locator("#msg")).to_contain_text("Saved the correction")
         shot(page, "04-review-corrected")
+        # a preparer cannot approve; the reviewer does, and the page then shows the approved form
         page.keyboard.press("Enter")
+        expect(page.locator("#msg")).to_contain_text("A reviewer approves this form")
+        review.approve_doc(app.state.vault, "riley", 1)
+        page.reload()
         page.wait_for_selector(".pill.approved")
         shot(page, "05-approved")
 
         audit = [(r["preparer"], r["action"], r["path"]) for r in app.state.vault.q("SELECT * FROM audit WHERE action LIKE '%field' OR action LIKE '%document'")]
-        assert ("riley", "confirm_field", "box2_federal_withheld") in audit and ("riley", "correct_field", "employer_name") in audit
+        assert ("pat", "confirm_field", "box2_federal_withheld") in audit and ("pat", "correct_field", "employer_name") in audit
         assert audit.count(("riley", "approve_field", "employer_name")) == 1 and ("riley", "approve_document", None) in audit
         assert app.state.vault.one("SELECT value_final FROM fields WHERE path='employer_name'")["value_final"] == "Corrected Employer LLC"
 
@@ -336,7 +348,7 @@ def open_in_review_from_the_sheet(page, label, value):
 
 
 @pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
-def test_a_reviewer_checks_a_two_state_w2_whose_line_2_is_outlined_and_checked_on_its_own_row(settings, two_state_w2, monkeypatch):
+def test_a_preparer_checks_a_two_state_w2_whose_line_2_is_outlined_and_checked_on_its_own_row(settings, two_state_w2, monkeypatch):
     truth = two_state_w2["truth"]
     read_as_recorded(monkeypatch, two_state_w2)
     assert (truth["state1_code"], truth["box16_state1_wages"], truth["state2_code"], truth["box16_state2_wages"], truth["box17_state2_tax"]) == \
@@ -347,7 +359,7 @@ def test_a_reviewer_checks_a_two_state_w2_whose_line_2_is_outlined_and_checked_o
         with playwright.sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome", headless=True)
             page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
-            set_up_and_sign_in(page, app)
+            set_up_and_sign_in(page, app, "preparer")
             drop_and_wait_for_review(page, app, two_state_w2["path"])
             page.goto("/client/1")
             page.get_by_role("link", name="Review").click()
@@ -364,8 +376,7 @@ def test_a_reviewer_checks_a_two_state_w2_whose_line_2_is_outlined_and_checked_o
             tax2.locator("button.useprinted").click()
             expect(page.locator("#msg")).to_contain_text("Used the printed text")
             expect(tax2.locator(".val")).to_have_value("304.63")
-            page.click("#approve")
-            page.wait_for_selector(".pill.approved")
+            reviewer_approves(page, app)
 
             # from the entry sheet's Source crop, Open in review shows line 2 of box 16 outlined below line 1's figure, in the same column
             page.goto("/client/1/handoff?software=lacerte")
@@ -426,7 +437,7 @@ def test_a_reviewer_approves_a_phone_photo_of_a_w2_whose_box_17_is_checked_again
 
 
 @pytest.mark.skipif(not CHROME.exists(), reason="needs Google Chrome")
-def test_a_reviewer_finds_box_20_outlined_in_box_20_where_it_prints_a_shortened_city_uses_the_printed_text_and_is_led_back_to_it(settings, pa_phone_w2, monkeypatch):
+def test_a_preparer_finds_box_20_outlined_in_box_20_where_it_prints_a_shortened_city_uses_the_printed_text_and_is_led_back_to_it(settings, pa_phone_w2, monkeypatch):
     truth = pa_phone_w2["truth"]
     read_as_recorded(monkeypatch, pa_phone_w2)
     assert (truth["employer_city"], truth["employee_city"], truth["box20_locality1"]) == ("Pittsburgh", "Pittsburgh", "PITTSBURGH")
@@ -436,7 +447,7 @@ def test_a_reviewer_finds_box_20_outlined_in_box_20_where_it_prints_a_shortened_
         with playwright.sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome", headless=True)
             page = browser.new_context(viewport={"width": 1400, "height": 900}, base_url=server.url).new_page()
-            set_up_and_sign_in(page, app)
+            set_up_and_sign_in(page, app, "preparer")
             drop_and_wait_for_review(page, app, pa_phone_w2["path"])
             page.goto("/client/1")
             page.get_by_role("link", name="Review").click()
@@ -458,8 +469,7 @@ def test_a_reviewer_finds_box_20_outlined_in_box_20_where_it_prints_a_shortened_
             box20.locator("button.useprinted").click()
             expect(page.locator("#msg")).to_contain_text("Used the printed text")
             expect(box20.locator(".val")).to_have_value("PITTSBURG")
-            page.click("#approve")
-            page.wait_for_selector(".pill.approved")
+            reviewer_approves(page, app)
 
             page.goto("/client/1/handoff?software=lacerte")
             open_in_review_from_the_sheet(page, "Box 20 locality name, line 1", "PITTSBURG")
