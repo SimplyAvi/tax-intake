@@ -78,5 +78,18 @@ Section 6 of the agreement caps our liability at [$ amount] and excludes consequ
 14. **Our own recordkeeping.** We keep the weekly reports. How long, and where, so that we meet the same anonymity limits?
 15. **Pilot-to-product.** What must we revisit before charging money or running a second season?
 
+## Cloud edition questions (for `02b-wisp-addendum-aws.md`)
+
+For a firm that wants the private AI server in its own AWS account in one US region, reached over a VPN, with the Provider running the servers. Nothing is deployed. The facts are in the cloud addendum's scope paragraph and sections 1, 2 and 7.
+
+16. **The Provider can reach the data.** The Provider's role can open a shell on the server, so the pilot agreement's promise that the Provider never accesses client data does not hold. Are we a contractor under 26 CFR 301.7216-2(d)(2) in that setup? What notice and wording does a cloud services agreement need, and who signs for our people? The agreement is not drafted yet.
+17. **AWS as a recipient.** Is AWS, hosting encrypted data in the firm's own account, a person under contract to whom 301.7216-2(d) lets the firm disclose, with AWS's standard terms as the notice, or does the firm need a separate written notice or consent? Does keeping all data in one US region avoid the rule on disclosure outside the United States (301.7216-3(b)(4))?
+18. **314.4(f) oversight of AWS.** Is the firm's download of AWS's SOC 2 report from AWS Artifact, with a check that the services used are in its scope, enough oversight? Which version of AWS's Nitro statement that its operators cannot access instance memory or local storage should the plan cite, and may the firm rely on it?
+19. **Multi-factor for the VPN and the chat page.** They have no multi-factor of their own and inherit the firm's Microsoft or Google account. Does a firm rule that requires multi-factor on that account meet 314.4(c)(5) for these systems?
+20. **Encryption "in transit and at rest" and notification.** Disks are encrypted under the firm's key and the database again under a passphrase. If the key is exposed, does 314.4(j) treat the data as unencrypted for the 500-consumer notice?
+21. **Chat page.** People may type client details into a chat that is kept outside the encrypted database. Is a written staff rule enough, or must the chat page be treated as holding customer information with the same controls? Is a notice to clients about AI-assisted software hosted by a US cloud vendor required, or merely wise?
+22. **Testing.** Is a six-monthly open-source scan plus an annual independent penetration test the right reading of 314.4(d)(2) for a firm of this size, or does the firm's size excuse it under 314.6?
+23. **Logs and disposal.** The log bucket has no retention rule today. How long must or may the firm keep the logs? The locked backup vault prevents deleting a backup for 35 days; is that delay acceptable for a request to delete a client's data, and is scheduling the key's deletion, which makes every copy unreadable, enough proof of disposal?
+
 ## What we will send you
-The 01 to 04 drafts in this folder, `pilot/INSTALL.md`, the Software's source (`taipilot/`) and the passing security tests listed in the addendum.
+The 01 to 04 drafts and the cloud addendum (`02b`) in this folder, `pilot/INSTALL.md`, the Software's source (`taipilot/`) and the passing security tests listed in the addendum.

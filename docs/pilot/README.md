@@ -6,6 +6,7 @@ Everything needed to put the intake app (`taipilot/`) in front of two or three 1
 |---|---|---|---|
 | 1 | [`01-pilot-agreement.md`](01-pilot-agreement.md) | the firm signs | draft for attorney review |
 | 2 | [`02-wisp-addendum.md`](02-wisp-addendum.md) | added to the firm's written information security plan | draft for attorney review |
+| 2b | [`02b-wisp-addendum-aws.md`](02b-wisp-addendum-aws.md) | the cloud edition of 2: the private AI server on AWS; nothing deployed | draft for attorney review |
 | 3 | [`03-pitch.md`](03-pitch.md), [`03b-outreach-email.md`](03b-outreach-email.md) | firms, sent by the project's sender | draft for attorney review |
 | 4 | [`04-install-day-checklist.md`](04-install-day-checklist.md) | us, on site | draft for attorney review |
 | 5 | [`05-attorney-questions.md`](05-attorney-questions.md) | the attorney | the agenda for the hour |
