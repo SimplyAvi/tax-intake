@@ -1,0 +1,131 @@
+{
+  "realm": "firm",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": false,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "users": [
+    {
+      "username": "amara@firm.test",
+      "email": "amara@firm.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Amara",
+      "lastName": "Okafor",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "firm-test-sign-in-pw",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "test authenticator",
+          "secretData": "{\"value\": \"amara-otp-secret-0123456789\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "username": "pat@firm.test",
+      "email": "pat@firm.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Pat",
+      "lastName": "Nguyen",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "firm-test-sign-in-pw",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "test authenticator",
+          "secretData": "{\"value\": \"pat-otp-secret-0123456789\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "username": "riley@firm.test",
+      "email": "riley@firm.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Riley",
+      "lastName": "Chen",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "firm-test-sign-in-pw",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "test authenticator",
+          "secretData": "{\"value\": \"riley-otp-secret-0123456789\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "username": "morgan@firm.test",
+      "email": "morgan@firm.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Morgan",
+      "lastName": "Diaz",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "firm-test-sign-in-pw",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "test authenticator",
+          "secretData": "{\"value\": \"morgan-otp-secret-0123456789\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "headscale",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "stand-in-client-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "https://vpn.firm.test/oidc/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "firm-chat",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "stand-in-client-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "https://chat.firm.test/oauth/oidc/callback"
+      ]
+    }
+  ]
+}
