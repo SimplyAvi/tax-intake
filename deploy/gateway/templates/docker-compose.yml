@@ -20,7 +20,7 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
-  # HTTPS for Headplane: a Caddy with the Route 53 module that shares the VPN client's network, so its 443 exists on the gateway's VPN address only and nothing publishes it.
+  # HTTPS for Headplane: a Caddy with the Route 53 module that shares the VPN client's network, so its 443 is not published to the internet; it is reached over the VPN (administrators only, by policy) and from the gateway's own containers.
   # Its certificate comes by DNS-01 in the firm's zone, answered with the gateway's instance role (the instance allows containers to reach it).
   caddy-vpn:
     build: {context: ., dockerfile: Dockerfile.caddy}

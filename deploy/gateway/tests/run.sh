@@ -92,6 +92,13 @@ docker run --rm --network "$NET" curlimages/curl -sk --resolve "vpnadmin.firm.te
 grep -q "https /admin/: [23]" "$EVID/gateway-headplane-https.txt" || { docker logs "$CV" | tail; fail "Headplane did not answer over HTTPS"; }
 docker run --rm --network "$NET" curlimages/curl -sk --resolve "vpnadmin.firm.test:443:$HPIP" -o /dev/null -w "%{redirect_url}\n" https://vpnadmin.firm.test/admin/oidc/start | tee -a "$EVID/gateway-headplane-https.txt"
 grep -q "redirect_uri=https%3A%2F%2Fvpnadmin.firm.test%2Fadmin%2Foidc%2Fcallback" "$EVID/gateway-headplane-https.txt" || fail "Headplane's sign-in return address is not the HTTPS name"
+docker run --rm --network "$NET" -v "$HERE/headplane_signin.py:/h.py:ro" python:3.12-slim python -I /h.py "$HPIP" vpnadmin.firm.test "$([ "${BREAK:-}" = signin-unknown ] && echo nobody || echo amara)" 2>&1 | tee "$EVID/gateway-headplane-signin.txt" || { docker logs "$HP" | tail -20; fail "an administrator could not sign in to Headplane"; }
+# The real setting: the same settings with TLS_MODE=dns must make a Caddyfile the Route 53 module's Caddy accepts.
+sed "s/^TLS_MODE=.*/TLS_MODE=$([ "${BREAK:-}" = no-route53 ] && echo local-ca || echo dns)/" "$HERE/gateway.conf" > "$W/gateway-dns.conf"
+"$GW/render.py" --config "$W/gateway-dns.conf" --out "$W/out-dns" >/dev/null
+docker run --rm -v "$W/out-dns/Caddyfile.vpn:/c:ro" "$CIMG" caddy adapt --config /c --adapter caddyfile > "$EVID/gateway-caddyvpn-dns.json"
+grep -q '"provider":{"mode":"dns"\|route53' "$EVID/gateway-caddyvpn-dns.json" || fail "the DNS setting's Caddyfile does not use the Route 53 module"
+echo "TLS_MODE=dns: Caddyfile.vpn parses and names route53"
 docker rm -f "$CV" >/dev/null
 
 echo "### Who may join: the allowed group and domain only (three VPN clients sign in through the stand-in)"

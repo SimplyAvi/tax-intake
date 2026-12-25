@@ -23,7 +23,9 @@ EMAIL_VERIFIED_REQUIRED=true            # see README: Microsoft Entra does not s
 # Everyone who passes the sign-in above reaches the AI server on 443; only these logins also reach 8443 (setup, unlock, settings) and Headplane.
 ADMIN_LOGINS=amara@firm.example
 
-# --- Sign-in lifetime ---------------------------------------------------------------------------------------------------------
+# --- Headplane's certificate --------------------------------------------------------------------------------------------------
 TLS_MODE=dns                            # certificates for Headplane's name: dns (Route 53, the real setting) or local-ca (a test machine)
 AWS_REGION=us-east-1                    # where the firm's Route 53 zone is asked
+
+# --- Sign-in lifetime ---------------------------------------------------------------------------------------------------------
 NODE_EXPIRY=90d                         # a person signs in again to the firm account this often

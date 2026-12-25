@@ -1,4 +1,4 @@
-# Headplane's HTTPS, on the gateway's VPN address only (this Caddy shares the VPN client's network and nothing publishes it). Certificates come by DNS-01 in the firm's zone.
+# Headplane's HTTPS, not published to the internet (this Caddy shares the VPN client's network: the policy lets administrators reach it over the VPN, and the gateway's own containers reach it directly). Certificates come by DNS-01 in the firm's zone.
 {
 	auto_https disable_redirects
 }
