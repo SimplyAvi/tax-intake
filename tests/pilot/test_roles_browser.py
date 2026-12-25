@@ -192,7 +192,7 @@ def test_an_auditor_reads_the_log_with_no_values_in_it_and_opens_no_client_page(
     with playwright.sync_playwright() as p:
         browser, page = browser_page(p, server)
         set_up_office(page)
-        sign_in(page, "riley", add_account(app, "riley", "reviewer"))
+        sign_in(page, "pat", add_account(app, "pat", "preparer"))
         page.wait_for_selector("#drop")
         drop_and_wait_for_review(page, app, w2["path"])
         page.goto("/doc/1")

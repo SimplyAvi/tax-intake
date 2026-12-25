@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from conftest import PASSPHRASE, assign, load_document
+from conftest import PASSPHRASE, assign, load_document, session_as
 from model_stub import ScriptedModel
 from taipilot import config, forms, ocr, ollama, pipeline, review
 
@@ -165,8 +165,8 @@ def test_the_review_page_says_not_found_with_an_open_original_link_and_offers_th
     t = w2["truth"]
     model = ScriptedModel([{"form": "w2", "truth": {**t, "control_number": "ZZ-9999-NOT-PRINTED", "box2_federal_withheld": t["box1_wages"]}}])
     did = load_document(app.state.vault, settings, model, w2)
-    assign(app, "riley", app.state.vault.one("SELECT client_id FROM docs WHERE id=?", (did,))["client_id"])
-    html = reviewer_in.get(f"/doc/{did}").text
+    cid = app.state.vault.one("SELECT client_id FROM docs WHERE id=?", (did,))["client_id"]
+    html = session_as(app, "pat", "preparer", cid).get(f"/doc/{did}").text  # corrections, the printed text included, are offered to the preparer only
     pid = app.state.vault.one("SELECT id FROM pages")["id"]
     ctl = html[html.index('data-path="control_number"'):]
     ctl = ctl.split('<div class="field')[0]

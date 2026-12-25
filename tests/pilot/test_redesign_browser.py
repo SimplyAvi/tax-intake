@@ -115,11 +115,10 @@ def test_a_reviewer_follows_each_value_to_its_place_settles_every_flag_and_only_
         expect(page.locator("#approve")).to_be_disabled()
         shot(page, "redesign-02-review-flagged")
 
-        # every value can be corrected, and flagged ones show their four choices as visible buttons
-        assert page.locator(".field button.correct").count() >= page.locator(".field").count()
+        # the reviewer corrects nothing: a flagged value shows only Keep, and no value offers Correct
+        assert page.locator(".field button.correct, .field button.useother, .field button.useprinted").count() == 0
         flagged = page.locator(".field[data-needs='1']").first
         expect(flagged.locator("button.keep")).to_be_visible()
-        expect(flagged.locator("button.correct")).to_have_count(2)
 
         # the Source chip zooms the page to its own value: the current row and the labelled outline move to the clicked chip's value
         chips = page.locator(".field:has(button.source)")
@@ -137,16 +136,6 @@ def test_a_reviewer_follows_each_value_to_its_place_settles_every_flag_and_only_
         assert page.locator("#pages").evaluate("e => e.style.width") == "100%"
         expect(page.locator(".outline.now")).to_be_visible()
         assert page.get_by_role("link", name="Open original").first.get_attribute("href").endswith(".img")
-
-        # a Correct edit left open ends when another button moves the current row; its text is not saved into that row
-        first = page.locator(".field").first
-        first_value = first.locator(".val").input_value()
-        first.locator("button.correct").first.click()
-        page.keyboard.type("0.01")
-        flagged.locator("button.source").click()
-        page.keyboard.press("Enter")
-        assert first.locator(".val").input_value() == first_value
-        assert v.one("SELECT count(*) n FROM audit WHERE action='correct_field'")["n"] == 0
 
         page.get_by_role("button", name="Fit").click()
         for _ in range(6):
@@ -221,13 +210,13 @@ def test_the_weekly_counts_are_tiles_and_bars_and_the_administrator_and_auditor_
 
 
 @needs_text_reader
-def test_a_reviewer_uses_the_other_reading_follows_a_check_to_its_boxes_hands_off_from_the_list_and_locks(office):
+def test_a_preparer_uses_the_other_reading_follows_a_check_to_its_boxes_hands_off_from_the_list_and_locks(office):
     server, app, w2 = office
     v = app.state.vault
     with playwright.sync_playwright() as p:
         browser, page = browser_page(p, server)
         set_up_office(page)
-        sign_in(page, "riley", add_account(app, "riley", "reviewer"))
+        sign_in(page, "pat", add_account(app, "pat", "preparer"))
         page.wait_for_selector("#drop")
         drop_and_wait_for_review(page, app, w2["path"])
 
@@ -241,9 +230,9 @@ def test_a_reviewer_uses_the_other_reading_follows_a_check_to_its_boxes_hands_of
         expect(row).to_have_attribute("data-needs", "0")
 
         # a check names the boxes it used; its link opens the page with them outlined and labelled
-        review.correct_field(v, "riley", 1, "box3_ss_wages", "100,000.00")
-        review.correct_field(v, "riley", 1, "box4_ss_tax", "1.00")
-        review.correct_field(v, "riley", 1, "box3_ss_wages", "50,000.00")
+        review.correct_field(v, "pat", 1, "box3_ss_wages", "100,000.00")
+        review.correct_field(v, "pat", 1, "box4_ss_tax", "1.00")
+        review.correct_field(v, "pat", 1, "box3_ss_wages", "50,000.00")
         page.goto("/client/1")
         page.get_by_role("link", name="Show the boxes").first.click()
         page.wait_for_selector(".field.current")
@@ -280,7 +269,7 @@ def test_a_correct_opened_while_a_keep_is_still_saving_is_saved_into_its_own_val
         with playwright.sync_playwright() as p:
             browser, page = browser_page(p, server)
             set_up_office(page)
-            sign_in(page, "riley", add_account(app, "riley", "reviewer"))
+            sign_in(page, "pat", add_account(app, "pat", "preparer"))
             page.wait_for_selector("#drop")
             drop_and_wait_for_review(page, app, w2["path"])
             page.goto("/doc/1")
@@ -301,6 +290,17 @@ def test_a_correct_opened_while_a_keep_is_still_saving_is_saved_into_its_own_val
             expect(page.locator("#msg")).to_contain_text("Saved the correction")
             assert v_value(app, "employer_name") == "Typed While Saving"
             assert app.state.vault.one("SELECT corrected FROM fields WHERE path='box2_federal_withheld'")["corrected"] == 0
+
+            # a Correct edit left open ends when another button moves the current row; its text is not saved into that row
+            page.unroute("**/doc/1/field")
+            second = page.locator(".field[data-path=employer_ein]")
+            before = second.locator(".val").input_value()
+            second.locator("button.correct").first.click()
+            page.keyboard.type("0.01")
+            page.locator(".field[data-needs='1'] button.source").first.click()
+            page.keyboard.press("Enter")
+            assert second.locator(".val").input_value() == before
+            assert v_value(app, "employer_ein") == before
             browser.close()
     finally:
         stop(server, app, model)

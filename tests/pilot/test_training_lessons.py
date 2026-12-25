@@ -48,7 +48,7 @@ def test_every_lesson_runs_against_the_app_and_leaves_its_work_in_the_database(t
         done = {(a["preparer"], a["action"], a["path"], a["new"]) for a in db.q("SELECT preparer, action, path, new FROM audit")}
         assert ("avery", "correct_field", "employer_name", "Bronx Riverside Home Care Agency Inc") in done
         assert ("avery", "correct_field", "box1_interest_income", "1,240.00") in done
-        assert ("riley", "correct_field", "box4_ss_tax", "2,852.00") in done
+        assert ("avery", "correct_field", "box4_ss_tax", "2,852.00") in done
         rosa_w2 = db.one("SELECT d.id, d.status FROM docs d JOIN clients c ON c.id=d.client_id WHERE c.name='Rosa Delgado' AND d.form_type='w2'")
         assert rosa_w2["status"] == "approved"
         assert db.one("SELECT preparer FROM audit WHERE action='approve_document' AND doc_id=?", (rosa_w2["id"],))["preparer"] == "riley"

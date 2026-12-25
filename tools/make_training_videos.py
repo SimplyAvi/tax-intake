@@ -310,7 +310,7 @@ def seed_households(env):
     e = env
     e.ingest("James Brennan", e.doc("02-james-brennan", "w2-kestrel"))
     e.ingest("James Brennan", e.doc("02-james-brennan", "1099int-lantern", "phone", force_form="other"))
-    e.ingest("Rosa Delgado", e.doc("17-rosa-delgado", "w2-calderone", misread={"box4_ss_tax": "2,582.00"}))
+    e.rosa_w2 = e.ingest("Rosa Delgado", e.doc("17-rosa-delgado", "w2-calderone", misread={"box4_ss_tax": "2,582.00"}))
     e.ingest("Rosa Delgado", e.doc("17-rosa-delgado", "1099nec-bayside"))
     e.chowdhury_w2s = [e.ingest("Priya and Arjun Chowdhury", e.doc("03-priya-and-arjun-chowdhury", "w2-eastview")),
                        e.ingest("Priya and Arjun Chowdhury", e.doc("03-priya-and-arjun-chowdhury", "w2-flushing"))]
@@ -557,7 +557,7 @@ def lesson_7(l, env):
 
 @lesson(8, "approve-a-form", "Approve a form", "reviewers")
 def lesson_8(l, env):
-    l.start = "/login"
+    l.start, l.before = "/login", lambda: review.correct_field(env.vault, "avery", env.rosa_w2, "box4_ss_tax", "2,852.00")  # a reviewer cannot correct a value; the preparer did, before the form came to review
     l.say("This lesson is for reviewers, the only role that approves a form. Riley signs in the same way, with Riley's own password and code.",
           lambda: l.sign_in("riley", "#drop"))
     l.say("Open Rosa Delgado's W-2.",
@@ -565,10 +565,9 @@ def lesson_8(l, env):
                    l.page.wait_for_selector(".field.current")))
     l.say("Approve this form stays grey while a flagged value is open, and the line beside it says how many are left. A flagged value always gets a person's decision.",
           lambda: l.point(l.page.locator("#approve")))
-    l.say("Press N. Social Security tax is flagged. The check works out six point two percent of the Social Security wages and tips, and the amount read does not fit.",
-          lambda: (l.page.locator(".field").first.focus(), l.key("n", 1.8)))
-    l.say("The page shows two thousand eight hundred fifty-two dollars, and the reading swapped two digits. Press Correct, type the amount, and press Enter.",
-          lambda: (l.select(l.page.locator(".field[data-path=box4_ss_tax]")), l.key("f", 0.8), l.page.keyboard.type("2,852.00", delay=70), l.key("Enter", 1.6)))
+    l.say("Social Security tax was misread as two thousand five hundred eighty-two dollars. Avery, the preparer, corrected it to two thousand eight hundred fifty-two, "
+          "and the row says who changed it and what the model read. Reviewers do not change values; check each one against the page.",
+          lambda: (l.page.locator(".field").first.focus(), l.select(l.page.locator(".field[data-path=box4_ss_tax]")), l.point(l.page.locator(".field[data-path=box4_ss_tax] .changed"))))
     l.say("One more value is flagged. The two readings of box 14b disagreed: one said one oh two, and the other was blank. The page shows one oh two, the code for a restaurant server. Press Keep.",
           lambda: (l.select(l.page.locator(".field[data-path=box14b_tipped_occupation_codes]")), l.page.wait_for_timeout(700),
                    l.click(l.page.locator(".field[data-path=box14b_tipped_occupation_codes] .keep")), l.page.wait_for_timeout(1000)))

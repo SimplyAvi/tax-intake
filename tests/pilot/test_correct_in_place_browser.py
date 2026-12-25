@@ -84,6 +84,12 @@ def test_a_preparer_double_clicks_a_flagged_value_to_correct_it_in_place_and_the
         assert (entry["preparer"], entry["old"], entry["new"]) == ("pat", read, "1,234.56")
         expect(row.locator(".changed time")).to_have_attribute("datetime", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(entry["ts"])))
         shot(page, "correct-in-place-03-reviewer")
+
+        # a reviewer's double-click opens nothing: corrections belong to the preparer, the reviewer approves and reopens
+        row.locator(".val").dblclick()
+        expect(row.locator(".val")).not_to_be_editable()
+        expect(page.locator("#msg")).not_to_contain_text("Enter saves it")
+        assert row.locator("button.correct").count() == 0
         page.click("#approve")
         page.wait_for_selector(".pill.approved")
 
