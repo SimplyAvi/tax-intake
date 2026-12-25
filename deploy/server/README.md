@@ -1,6 +1,6 @@
 # deploy/server: the firm's private AI server
 
-`install.sh` turns a fresh Ubuntu 24.04 machine (x86-64 or arm64) into the server staff reach only over the firm's VPN. The same files serve a test machine and the AWS GPU server in [`deploy/aws`](../aws/README.md). It is safe to run again: a second run changes no file and restarts nothing. Nothing here has been run on real AWS.
+`install.sh` turns a fresh Ubuntu 24.04 machine (x86-64 or arm64) into the server staff reach only over the firm's VPN. The same files serve a test machine and the AWS GPU server in [`deploy/aws`](../aws/README.md). It is safe to run again: a second run changes no file and restarts nothing. `firm.conf` wins: each run sets the intake app's settings (administrator logins, names, ports, model, disk check) back to it, so a change made on the app's settings page is undone; change `firm.conf` instead, and run `install.sh` outside working hours, because a changed setting restarts the app and locks its database until an administrator unlocks it. Nothing here has been run on real AWS.
 
 Daily tasks for the firm are on one page: [`../daily-tasks.html`](../daily-tasks.html). The VPN's control server is in [`../gateway`](../gateway/README.md).
 
@@ -13,14 +13,14 @@ Daily tasks for the firm are on one page: [`../daily-tasks.html`](../daily-tasks
 | Tailscale client | Tailscale's apt repository; joins the firm's Headscale with a one-time key file and the tag `tag:aiserver` | the server's VPN address |
 | Caddy 2.11.9 | a build with the Route 53 DNS module; certificates by Let's Encrypt DNS-01 (`TLS_MODE=dns`) or Caddy's own CA for a test machine (`local-ca`) | `https://intake…` and `https://chat…` on 443; `https://intake…:8443` for administrators |
 | nftables | `files/nftables.conf`: default drop; TCP 443 and 8443 in only from `tailscale0`; UDP 41641 for the tunnel; nothing else, not even SSH | |
-| Intake app | built from this repository (`tools/build_dist.py`), locked dependencies (`uv sync --frozen`), server mode, RapidOCR and Tesseract as the Linux text reader; `taxintake.service` | the firm's intake pages |
+| Intake app | built from this repository (`tools/build_dist.py`), locked dependencies (`uv sync --frozen`; RapidOCR, onnxruntime and boto3 pinned in `install.sh`), server mode, RapidOCR and Tesseract as the Linux text reader; `taxintake.service` | the firm's intake pages |
 | Chat page | Open WebUI 0.14.3 from PyPI in a Python 3.12 virtual environment; `firm-chat.service`; settings in `files/firm-chat.env` | the private chat page |
 
 Both apps listen on `127.0.0.1` only (intake 8444 and 8445, chat 8080). Caddy replaces any `X-Forwarded-For` a caller sent with the address it saw, so the intake app and the chat page see each person's own VPN address.
 
 ## The chat page's settings
 
-All in `files/firm-chat.env`, and the file wins: `ENABLE_PERSISTENT_CONFIG=False` stops Open WebUI from letting a copy in its own database override it.
+All in `files/firm-chat.env`. `ENABLE_PERSISTENT_CONFIG=False` makes the file win at every start of the chat page. A change an administrator makes in the chat page's Admin Panel (attachments, outside connections, the default role) still applies to the running page until its next restart, then the file's values apply again, so treat the Admin Panel as read-only.
 
 - Sign-in only through the firm's Microsoft or Google account; the login form, password sign-up and API keys are off; only addresses at `OIDC_ALLOWED_DOMAINS` may sign in; accounts are never merged by email.
 - A new person is `pending` until the chat page's administrator approves them. The administrator is the first person to sign in, so that person should do it before announcing the page.

@@ -90,8 +90,8 @@
       <p>Open the chat page and send one short question. The first answer after the server starts can take a minute while the model loads; after that it answers at once for up to four people at the same time.</p></li>
     <li><span class="when">Mid-morning</span><h3>Approve new people on the chat page</h3>
       <p>Chat page, then <b>Admin Panel</b>, then <b>Users</b>. A person who signed in for the first time is marked <b>pending</b>; change the role to <b>user</b> if you expect them. Anyone you do not recognise stays pending or is deleted.</p></li>
-    <li><span class="when">Mid-morning</span><h3>Check the review queue in the intake app</h3>
-      <p>Sign in to the intake app and look at documents waiting for review, and at the weekly counts if it is Monday.</p></li>
+    <li><span class="when">Mid-morning</span><h3>Reviewers: check the review queue in the intake app</h3>
+      <p>A reviewer signs in to the intake app and looks at the documents waiting for review. The office administrator's own pages are the people, settings, audit log and weekly counts (on Monday), not the documents.</p></li>
     <li><span class="when">Before 7 PM</span><h3>Make sure nobody is mid-upload</h3>
       <p>The server stops at 7 PM. Documents read but not approved are kept and are there in the morning, behind the unlock.</p></li>
   </ol>
@@ -179,12 +179,12 @@
       <ul>
         <li>Restore the latest backup into a scratch volume and confirm the intake data folder is there. Delete the scratch volume.</li>
         <li>Check the firewall still reads as designed: <code>nft list table inet firm_ai</code> shows 443 and 8443 from <code>tailscale0</code> only.</li>
-        <li>Upgrade one component at a time: change the version in <code>install.sh</code> or the gateway's compose file, run it again, check the daily list above.</li>
+        <li>Upgrade one component at a time: change the version in <code>install.sh</code> or the gateway's compose file, run it again outside working hours, check the daily list above. <code>firm.conf</code> wins: every run sets the intake app's settings back to it, so a change made on the app's settings page is undone, and a changed setting restarts the app and locks its database until an administrator unlocks it.</li>
       </ul></div>
     <div class="card"><h3>Every year</h3>
       <ul>
         <li>The domain renewal, if the firm has none yet (about $15 a year).</li>
-        <li>Rotate the sign-in app's client secrets in Microsoft or Google; give the new files to <code>install.sh</code> (<code>--oidc-secret-file</code>) and render the gateway again.</li>
+        <li>Rotate the sign-in app's client secrets in Microsoft or Google; give the new chat-page secret file to <code>install.sh</code> (<code>--oidc-secret-file</code>), and on the gateway replace <code>secrets/oidc-client-secret</code> and restart Headscale and Headplane (<code>docker compose restart headscale headplane</code>).</li>
         <li>Review the VPN policy lists against the firm's people.</li>
       </ul></div>
   </div>

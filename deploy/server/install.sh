@@ -1,11 +1,12 @@
 #!/bin/bash
 # Turns a fresh Ubuntu 24.04 machine into the firm's private AI server: the model server, the intake app, the private chat page, HTTPS and the VPN client.
-# Run as root, from this folder, as often as you like: a second run changes nothing and restarts nothing.
+# Run as root, from this folder, as often as you like: a second run changes no file and restarts nothing. The settings in firm.conf win: every run sets the
+# intake app's settings back to them (changes made on its settings page are undone), so run it outside working hours when firm.conf changed.
 #
 #   sudo ./install.sh --config firm.conf --oidc-secret-file FILE [--tailscale-authkey-file FILE] [--app-dist DIR] [--skip-model]
 #
 #   --config FILE               the firm's settings (copy firm.conf.example)
-#   --oidc-secret-file FILE     the chat page's sign-in secret from the firm's Microsoft or Google app registration (copied to a root-only file)
+#   --oidc-secret-file FILE     the chat page's sign-in secret from the firm's Microsoft or Google app registration (copied to a file only root and the chat page's own user can read)
 #   --tailscale-authkey-file F  a one-time VPN join key from the firm's Headscale (needed only until the server has joined)
 #   --app-dist DIR              the built intake app folder (python tools/build_dist.py); built from this repository when it is not given
 #   --skip-model                do not download the model (it is already pulled)
@@ -137,10 +138,11 @@ if ! has "${OLLAMA_VERSION#v}" /usr/local/bin/ollama --version; then
   d="$(mktemp -d)"; base="https://github.com/ollama/ollama/releases/download/$OLLAMA_VERSION"
   fetch "$base/ollama-linux-$ARCH.tar.zst" "$d/ollama.tar.zst"; fetch "$base/sha256sum.txt" "$d/sums"
   (cd "$d" && awk -v f="./ollama-linux-$ARCH.tar.zst" '$2 == f {print $1 "  ollama.tar.zst"}' sums | sha256sum -c - >/dev/null) || die "the Ollama download does not match its published checksum"
+  rm -rf /usr/local/lib/ollama   # Ollama's install notes: remove the old libraries before extracting a new version over them
   zstd -dc "$d/ollama.tar.zst" | tar -x -C /usr/local; rm -rf "$d"; CHANGED+=(ollama-binary); note "installed Ollama $OLLAMA_VERSION"
 fi
 render "$FILES/ollama.service" | put 644 root:root /etc/systemd/system/ollama.service
-install -m 755 "$FILES/warm-model" /usr/local/libexec/firm-ai/warm-model
+put 755 root:root /usr/local/libexec/firm-ai/warm-model < "$FILES/warm-model"
 render "$FILES/ollama-warm.service" | put 644 root:root /etc/systemd/system/ollama-warm.service
 
 # --- 4. VPN client -----------------------------------------------------------------------------------------------------------------------
@@ -208,8 +210,9 @@ if [ "$(cat /opt/taxintake/app.sum 2>/dev/null)" != "$sum_new" ] || [ ! -x /opt/
   find /opt/taxintake/app -mindepth 1 -maxdepth 1 -not -name .venv -exec rm -rf {} +
   (cd "$APP_DIST" && tar --exclude=.venv --exclude=__pycache__ -c .) | tar -x -C /opt/taxintake/app
   (cd /opt/taxintake/app && "$UV" sync --frozen --no-editable --python /usr/bin/python3.12 --quiet)
-  # RapidOCR is the Linux page-text reader (Tesseract from the operating system is the other); boto3 is for the aws-ebs disk check.
-  "$UV" pip install --quiet --python /opt/taxintake/app/.venv/bin/python rapidocr onnxruntime boto3
+  # RapidOCR is the Linux page-text reader (the app's text_reader default, auto, picks it, and Tesseract from the operating system when it is missing); boto3 is for the
+  # aws-ebs disk check. Pinned: a new server must get the versions this was tested with, which the lock file does not cover.
+  "$UV" pip install --quiet --python /opt/taxintake/app/.venv/bin/python rapidocr==3.10.1 onnxruntime==1.32.0 boto3==1.45.8
   chown -R root:root /opt/taxintake/app; printf '%s\n' "$sum_new" > /opt/taxintake/app.sum; CHANGED+=(taxintake-app); note "installed the intake app"
 fi
 install -d -m 700 -o taxintake -g taxintake /var/lib/taxintake
@@ -218,10 +221,7 @@ KMS=(); [ -n "${CONF[KMS_KEY_ARN]:-}" ] && KMS=(--kms-key "${CONF[KMS_KEY_ARN]}"
 before="$(cat /var/lib/taxintake/config.json 2>/dev/null || true)"
 runuser -u taxintake -- /opt/taxintake/app/.venv/bin/python -m taipilot --home /var/lib/taxintake settings \
   --network-mode server --server-name "${CONF[INTAKE_NAME]}" "${ADMINS[@]}" --staff-port "${CONF[STAFF_PORT]}" --admin-port "${CONF[ADMIN_PORT]}" \
-  --disk-check "${CONF[DISK_CHECK]}" "${KMS[@]}" --model "${CONF[MODEL]}" --watch-dir /var/lib/taxintake/inbox >/dev/null
-# The Linux text reader: RapidOCR, with Tesseract from the operating system as the fallback the app picks when RapidOCR is missing.
-runuser -u taxintake -- env TAI_HOME=/var/lib/taxintake /opt/taxintake/app/.venv/bin/python -c \
-  "from taipilot import config; s=config.load(); s.text_reader='auto'; s.validate().save()"
+  --disk-check "${CONF[DISK_CHECK]}" "${KMS[@]}" --model "${CONF[MODEL]}" >/dev/null
 [ "$before" = "$(cat /var/lib/taxintake/config.json)" ] || { CHANGED+=(/var/lib/taxintake/config.json); note "saved the intake app's settings"; }
 render "$FILES/taxintake.service" | put 644 root:root /etc/systemd/system/taxintake.service
 
@@ -241,11 +241,11 @@ if [ ! -x /opt/firm-chat/venv/bin/python ] || ! has "^Version: $OPEN_WEBUI_VERSI
 fi
 install -d -m 700 -o firm-chat -g firm-chat /var/lib/firm-chat /var/lib/firm-chat/data
 render "$FILES/firm-chat.env" | put 644 root:root /etc/firm-ai/firm-chat.env
-install -m 755 "$FILES/firm-chat-start" /usr/local/libexec/firm-ai/firm-chat-start
+put 755 root:root /usr/local/libexec/firm-ai/firm-chat-start < "$FILES/firm-chat-start"
 render "$FILES/firm-chat.service" | put 644 root:root /etc/systemd/system/firm-chat.service
 if [ ! -e /var/lib/firm-chat/first-downloads-done ] && [ "$SKIP_CHAT_DL" = 0 ]; then
   # What the chat page fetches from the internet once (its text-splitting table and embedding model); after this it runs offline.
-  runuser -u firm-chat -- env HF_HUB_DISABLE_PROGRESS_BARS=1 HOME=/var/lib/firm-chat DATA_DIR=/var/lib/firm-chat/data /opt/firm-chat/venv/bin/python - <<'PY'
+  runuser -u firm-chat -- env HF_HUB_DISABLE_PROGRESS_BARS=1 HOME=/var/lib/firm-chat DATA_DIR=/var/lib/firm-chat/data TIKTOKEN_CACHE_DIR=/var/lib/firm-chat/data/cache/tiktoken /opt/firm-chat/venv/bin/python - <<'PY'
 import tiktoken
 tiktoken.get_encoding("cl100k_base")
 from huggingface_hub import snapshot_download
@@ -268,14 +268,14 @@ restart() { # restart UNIT WHAT-CHANGED...: restart when one of them changed, ot
 }
 restart ollama /etc/systemd/system/ollama.service ollama-binary
 if [ "$SKIP_MODEL" = 0 ]; then
-  have="$(runuser -u ollama -- env HOME=/var/lib/ollama OLLAMA_HOST=127.0.0.1:11434 /usr/local/bin/ollama list 2>/dev/null | awk 'NR>1{print $1}' | grep -Fx "${CONF[MODEL]}" || true)"
   for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version >/dev/null 2>&1 && break; sleep 1; done
+  have="$(runuser -u ollama -- env HOME=/var/lib/ollama OLLAMA_HOST=127.0.0.1:11434 /usr/local/bin/ollama list 2>/dev/null | awk 'NR>1{print $1}' | grep -Fx "${CONF[MODEL]}" || true)"
   [ -n "$have" ] || { runuser -u ollama -- env HOME=/var/lib/ollama OLLAMA_HOST=127.0.0.1:11434 /usr/local/bin/ollama pull "${CONF[MODEL]}"; note "pulled ${CONF[MODEL]}"; }
   printf '%s\n' "${CONF[MODEL]}" | put 644 root:root /var/lib/firm-ai/model-ready
   systemctl enable ollama-warm >/dev/null 2>&1; systemctl is-active --quiet ollama-warm || systemctl start --no-block ollama-warm
 fi
 restart taxintake /etc/systemd/system/taxintake.service taxintake-app /var/lib/taxintake/config.json
-restart firm-chat /etc/systemd/system/firm-chat.service /etc/firm-ai/firm-chat.env /etc/firm-ai/secrets/oidc-client-secret open-webui chat-downloads
+restart firm-chat /etc/systemd/system/firm-chat.service /usr/local/libexec/firm-ai/firm-chat-start /etc/firm-ai/firm-chat.env /etc/firm-ai/secrets/oidc-client-secret open-webui chat-downloads
 if changed caddy-binary || changed /etc/systemd/system/caddy.service || ! systemctl is-active --quiet caddy; then
   systemctl enable caddy >/dev/null 2>&1; systemctl restart caddy; note "restarted caddy"
 elif changed /etc/caddy/Caddyfile; then systemctl reload caddy; note "reloaded caddy"; fi
