@@ -4,7 +4,7 @@
 # Renders the files from tests/gateway-e2e.conf, runs the README's start order and key commands with the sign-in stand-in (deploy/server/tests/oidc_standin.py),
 # puts Caddy on its own local CA instead of Let's Encrypt, joins two laptops (amara, an administrator; ben, ordinary staff) through that Caddy, and checks that
 # amara reaches Headplane over HTTPS on the gateway's VPN address and ben does not. Stand-ins: the sign-in provider, Caddy's local CA, a Docker network for the
-# internet, and --resolve for the name that MagicDNS answers. Not covered: real certificates, the NAT (deploy/aws), the AI server joining.
+# internet, and --resolve for the name that MagicDNS answers. The AI server is a client container running install.sh's join command with two plain listeners. Not covered: real certificates, the NAT (deploy/aws), install.sh itself.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; GW="$HERE/.."; ROOT="$GW/../.."
 EVID="${1:-$(mktemp -d)}"; mkdir -p "$EVID"
@@ -12,11 +12,13 @@ W="$(mktemp -d)"; ID=$$; P="gwe2e$ID"; NET="$P-net"; OUT="$W/out"
 OIDC_C="$P-oidc"; AMARA="$P-amara"; BEN="$P-ben"
 TSI=tailscale/tailscale:v1.106.6
 dc() { (cd "$OUT" && COMPOSE_PROJECT_NAME="$P" docker compose -f docker-compose.yml -f docker-compose.test.yml "$@"); }
-cleanup() { dc down -v --rmi local >/dev/null 2>&1 || true; docker rm -f "$OIDC_C" "$AMARA" "$BEN" >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; rm -rf "$W"; }
+cleanup() { dc down -v --rmi local >/dev/null 2>&1 || true; docker rm -f "$OIDC_C" "$AMARA" "$BEN" "$P-ai" >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; rm -rf "$W"; }
 trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; dc logs --no-color > "$EVID/compose-e2e-logs.txt" 2>&1 || true; exit 1; }
 
 "$GW/render.py" --config "$HERE/gateway-e2e.conf" --out "$OUT" >/dev/null
+# BREAK=staff-8443 lets everyone signed in reach 8443, which the run must then refuse.
+[ "${BREAK:-}" != staff-8443 ] || sed -i.bak 's/"src": \["group:admins"\], "dst": \["tag:aiserver:8443"/"src": ["autogroup:member"], "dst": ["tag:aiserver:8443"/' "$OUT/policy.hujson"
 mkdir -p "$OUT/test-ca"; : > "$OUT/test-ca/root.crt"
 # Test overrides only: nothing is published on the machine, Caddy uses its own CA for the VPN name (which the compose network answers), and the gateway's VPN
 # client trusts that CA. The rendered files are otherwise the ones a firm would run.
@@ -63,6 +65,24 @@ PY
 )"
 echo "gateway joined as tag:gateway at $GWIP"
 
+echo "### README step 5: the AI server's key, and the join command install.sh runs (same flags), with two plain listeners standing in for its pages"
+dc exec -T headscale headscale preauthkeys create --tags tag:aiserver --expiration 1h | tail -1 | tr -d '\r\n' > "$OUT/secrets/aiserver-authkey"
+AI="$P-ai"
+docker run -d --name "$AI" --network "$NET" --cap-add NET_ADMIN --device /dev/net/tun -e TS_USERSPACE=false -e SSL_CERT_FILE=/ca/root.crt -v "$OUT/test-ca/root.crt:/ca/root.crt:ro" \
+  -v "$OUT/secrets/aiserver-authkey:/k:ro" --entrypoint sh "$TSI" -c 'tailscaled --state=mem: & sleep 3
+  tailscale up --login-server https://vpn.firm.test --auth-key file:/k --hostname aiserver --accept-dns=false --ssh=false --reset
+  for p in 443 8443; do (while true; do printf "HTTP/1.0 200 OK\r\n\r\nport $p\r\n" | nc -l -p $p; done) & done; wait' >/dev/null
+for _ in $(seq 1 40); do n="$(nodes)"; grep -q '"given_name": *"aiserver"' <<<"$n" && break; sleep 2; done
+nodes > "$EVID/compose-nodes-ai.json"
+AIIP="$(python3 - "$EVID/compose-nodes-ai.json" <<'PY' || { docker logs "$AI" | tail -15; fail "the AI server did not join with install.sh's flags"; }
+import json, sys
+n = next(n for n in json.load(open(sys.argv[1])) if n["given_name"] == "aiserver")
+assert "tag:aiserver" in (n.get("tags") or n.get("forced_tags") or []), n
+print(next(a for a in n["ip_addresses"] if "." in a))
+PY
+)"
+echo "AI server joined as tag:aiserver at $AIIP"
+
 echo "### Two laptops sign in through Caddy with the stand-in provider"
 join() { # join NAME WHO
   docker run -d --name "$P-$1" --network "$NET" --cap-add NET_ADMIN --device /dev/net/tun -e TS_USERSPACE=false -e TS_HOSTNAME="laptop-$1" \
@@ -84,4 +104,11 @@ b="$(reach ben)"
 { echo "amara (administrator) -> https://vpnadmin.firm.test/admin/ at $GWIP: ${a:-none}"; echo "ben (staff)           -> https://vpnadmin.firm.test/admin/ at $GWIP: ${b:-none}"; } | tee "$EVID/compose-reach.txt"
 [[ "$a" == 30* ]] || fail "the administrator could not reach Headplane over the VPN"
 [ -z "$b" ] || [ "$b" = 000 ] || fail "ordinary staff reached Headplane (status $b)"
+echo "### Over the VPN: both reach the AI server's 443; only the administrator reaches 8443"
+page() { docker run --rm --network "container:$P-$1" curlimages/curl -s -m 6 "http://$AIIP:$2/" 2>/dev/null || true; }
+for who in amara ben; do r=""; for _ in $(seq 1 10); do r="$(page $who 443)"; [[ "$r" == *"port 443"* ]] && break; sleep 2; done; echo "$who -> AI server 443: ${r:-none}" | tee -a "$EVID/compose-reach.txt"; [[ "$r" == *"port 443"* ]] || fail "$who could not reach the AI server's 443"; done
+a8="$(page amara 8443)"; b8="$(page ben 8443)"
+echo "amara -> AI server 8443: ${a8:-none}" | tee -a "$EVID/compose-reach.txt"; echo "ben   -> AI server 8443: ${b8:-none}" | tee -a "$EVID/compose-reach.txt"
+[[ "$a8" == *"port 8443"* ]] || fail "the administrator could not reach 8443"
+[ -z "$b8" ] || fail "ordinary staff reached 8443"
 echo "gateway-compose: ok"

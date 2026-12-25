@@ -53,7 +53,7 @@ case "$ARCH" in amd64|arm64) ;; *) die "unsupported machine type $ARCH" ;; esac
 
 # --- The firm's settings, read as data (never run) ---------------------------------------------------------------------------------------
 declare -A CONF=()
-KEYS=" INTAKE_NAME CHAT_NAME ADMIN_LOGINS HEADSCALE_URL TAILSCALE_HOSTNAME TAILSCALE_TAG OIDC_DISCOVERY_URL OIDC_CLIENT_ID OIDC_PROVIDER_NAME OIDC_ALLOWED_DOMAINS TLS_MODE AWS_REGION MODEL DISK_CHECK KMS_KEY_ARN STAFF_PORT ADMIN_PORT "
+KEYS=" INTAKE_NAME CHAT_NAME ADMIN_LOGINS HEADSCALE_URL TAILSCALE_HOSTNAME OIDC_DISCOVERY_URL OIDC_CLIENT_ID OIDC_PROVIDER_NAME OIDC_ALLOWED_DOMAINS TLS_MODE AWS_REGION MODEL DISK_CHECK KMS_KEY_ARN STAFF_PORT ADMIN_PORT "
 while IFS= read -r line || [ -n "$line" ]; do
   line="${line%%#*}"
   [[ "$line" =~ ^[[:space:]]*([A-Z_]+)=(.*)$ ]] || continue
@@ -63,7 +63,6 @@ while IFS= read -r line || [ -n "$line" ]; do
   CONF[$key]="$val"
 done < "$CONFIG"
 CONF[TAILSCALE_HOSTNAME]="${CONF[TAILSCALE_HOSTNAME]:-aiserver}"
-CONF[TAILSCALE_TAG]="${CONF[TAILSCALE_TAG]:-tag:aiserver}"
 CONF[TLS_MODE]="${CONF[TLS_MODE]:-dns}"
 CONF[AWS_REGION]="${CONF[AWS_REGION]:-us-east-1}"
 CONF[MODEL]="${CONF[MODEL]:-qwen3.8:27b}"
@@ -161,7 +160,7 @@ elif tailscale status --json 2>/dev/null | jq -e '.BackendState=="Running"' >/de
 else
   [ -n "$AUTHKEY_FILE" ] && [ -f "$AUTHKEY_FILE" ] || die "this server is not on the VPN yet; give a one-time join key file with --tailscale-authkey-file"
   tailscale up --login-server "${CONF[HEADSCALE_URL]}" --auth-key "file:$AUTHKEY_FILE" --hostname "${CONF[TAILSCALE_HOSTNAME]}" \
-    --advertise-tags "${CONF[TAILSCALE_TAG]}" --accept-dns=true --ssh=false --reset
+    --accept-dns=true --ssh=false --reset
   note "joined the VPN"
 fi
 

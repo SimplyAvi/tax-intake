@@ -10,7 +10,6 @@ ADMIN_LOGINS=amara@firm.example        # VPN logins (the firm's Microsoft or Goo
 # --- VPN (the firm's Headscale, see deploy/gateway) ---------------------------------------------------------------
 HEADSCALE_URL=https://vpn.firm.example
 TAILSCALE_HOSTNAME=aiserver
-TAILSCALE_TAG=tag:aiserver
 
 # --- Sign-in for the chat page (the firm's Microsoft or Google account) ----------------------------------------------
 # Microsoft: https://login.microsoftonline.com/<tenant id>/v2.0/.well-known/openid-configuration
