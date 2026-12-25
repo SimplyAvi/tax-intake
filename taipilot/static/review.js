@@ -7,7 +7,11 @@
   const ZOOMS = [2, 3, 4];
   let rows = [], cur = 0, editing = null, zoom = 1;
 
-  const collect = () => { rows = [...fieldsBox.querySelectorAll('.field')]; };
+  const collect = () => {
+    rows = [...fieldsBox.querySelectorAll('.field')];
+    // The server may run on another time zone than the person reading, so a change's time is shown in the browser's own.
+    fieldsBox.querySelectorAll('time[data-ts]').forEach(t => { t.textContent = new Date(t.dataset.ts * 1000).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); });
+  };
   const say = (t, err) => { msg.textContent = t; msg.className = err ? 'err' : ''; };
   const needs = r => r.dataset.needs === '1';
   const remaining = () => rows.filter(needs).length;

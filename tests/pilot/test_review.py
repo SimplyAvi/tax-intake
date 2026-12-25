@@ -99,3 +99,31 @@ def test_use_other_reading_takes_the_second_pass_logs_it_and_a_field_without_one
     assert review.effective(vault.one("SELECT * FROM fields WHERE path='box2_federal_withheld'")) == truth["box2_federal_withheld"]
     with pytest.raises(review.ReviewError, match="no other reading"):
         review.use_other_reading(vault, "avery", did, "employer_name")
+
+
+def test_a_corrected_value_keeps_the_models_readings_and_names_the_last_person_who_changed_it_and_when(vault, flagged_doc):
+    """Intent: the captain's ask that a preparer can overwrite a flagged value while the reviewer still sees the model's original value and who
+    changed it, and when. Two people correct the same box; the value shown is the second one's, so the reviewer must see that person."""
+    did, truth = flagged_doc
+    before = time.time()
+    review.correct_field(vault, "avery", did, "box2_federal_withheld", "1,234.50")
+    review.correct_field(vault, "blake", did, "box2_federal_withheld", "1,234.56")
+    changed = review.corrections(vault, did)["box2_federal_withheld"]
+    assert changed["by"] == "blake" and before <= changed["at"] <= time.time()
+    row = vault.one("SELECT * FROM fields WHERE path='box2_federal_withheld'")
+    assert review.effective(row) == "1,234.56"
+    assert review.model_reads(row) == [truth["box2_federal_withheld"], "9.99"]
+    assert not review.typed_by_hand(vault, did)
+
+
+def test_a_form_typed_by_hand_has_no_model_reading_to_show(vault, settings, synthetic):
+    """Intent: the same ask; on a page the model could not place, a person picks the form and types every box, so no box has a model reading."""
+    from taipilot import pipeline
+    r = synthetic("1099r")
+    model = ScriptedModel([{"form": "other", "truth": {}}])
+    did = load_document(vault, settings, model, r)
+    model.close()
+    pipeline.set_manual_type(vault, did, "1099r", "avery")
+    review.correct_field(vault, "avery", did, "box1_gross_distribution", r["truth"]["box1_gross_distribution"])
+    assert review.typed_by_hand(vault, did)
+    assert review.corrections(vault, did)["box1_gross_distribution"]["by"] == "avery"
