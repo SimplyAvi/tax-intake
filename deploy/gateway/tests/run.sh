@@ -15,6 +15,19 @@ fail() { echo "FAIL: $*" >&2; docker logs "$HS" > "$EVID/gateway-headscale.log" 
 HSI=headscale/headscale:v0.29.9; HPI=ghcr.io/tale/headplane:0.8.3
 
 "$GW/render.py" --config "$HERE/gateway.conf" --out "$W/out" >/dev/null
+echo "### The compose project parses, publishes only 443 and 3478/udp, and mounts no Docker socket"
+(cd "$W/out" && docker compose config --format json) > "$EVID/gateway-compose.json"
+python3 - "$EVID/gateway-compose.json" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1]))
+assert sorted(c["services"]) == ["caddy", "headplane", "headscale", "tailscale"], sorted(c["services"])
+published = sorted(f'{p["published"]}/{p["protocol"]}' for svc in c["services"].values() for p in svc.get("ports", []))
+assert published == ["3478/udp", "443/tcp"], published
+mounts = [v["source"] for svc in c["services"].values() for v in svc.get("volumes", []) if "docker.sock" in v.get("source", "")]
+assert not mounts, mounts
+print("compose: services", sorted(c["services"]), "published", published, "no Docker socket")
+PY
+
 # BREAK=staff-8443 lets staff reach 8443 in the rendered policy, and the run must fail.
 [ "${BREAK:-}" != staff-8443 ] || sed -i.bak 's/"src": \["group:admins"\], "dst": \["tag:aiserver:8443"/"src": ["group:staff", "group:admins"], "dst": ["tag:aiserver:8443"/' "$W/out/policy.hujson"
 # BREAK=any-group takes the group limit out of the rendered configuration, and the run must fail because ben joins.
