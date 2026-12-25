@@ -288,15 +288,33 @@ resource "aws_iam_role_policy_attachment" "gateway_ssm" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
-# Headplane's HTTPS name lives in the firm's zone too, so the gateway's Caddy answers
-# the same DNS challenge, with the same narrow permission as the server's.
+# Headplane's HTTPS name lives in the firm's zone too, and the gateway's Caddy answers the
+# certificate challenge for that name. Containers on the gateway can reach this role (hop limit 2),
+# so it may only add and remove the challenge's TXT record for that one name, not change any
+# other record in the zone.
+locals {
+  headplane_name = lower(coalesce(var.headplane_name, "vpnadmin.${var.dns_zone}"))
+}
+
 resource "aws_iam_role_policy" "gateway_certificates" {
   name = "certificate-dns-challenge"
   role = aws_iam_role.gateway.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { Effect = "Allow", Action = ["route53:ChangeResourceRecordSets", "route53:ListResourceRecordSets"], Resource = aws_route53_zone.ai.arn },
+      {
+        Effect   = "Allow"
+        Action   = ["route53:ChangeResourceRecordSets"]
+        Resource = aws_route53_zone.ai.arn
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["_acme-challenge.${local.headplane_name}"]
+            "route53:ChangeResourceRecordSetsRecordTypes"           = ["TXT"]
+            "route53:ChangeResourceRecordSetsActions"               = ["UPSERT", "DELETE"]
+          }
+        }
+      },
+      { Effect = "Allow", Action = ["route53:ListResourceRecordSets"], Resource = aws_route53_zone.ai.arn },
       { Effect = "Allow", Action = ["route53:GetChange"], Resource = "arn:aws:route53:::change/*" },
       { Effect = "Allow", Action = ["route53:ListHostedZonesByName"], Resource = "*" },
     ]

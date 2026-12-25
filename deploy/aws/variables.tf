@@ -26,6 +26,12 @@ variable "time_zone" {
   default     = "America/New_York"
 }
 
+variable "headplane_name" {
+  description = "Headplane's HTTPS name (HEADPLANE_NAME in the gateway settings). The gateway may answer the certificate challenge for this name only. Empty means vpnadmin plus the zone."
+  type        = string
+  default     = ""
+}
+
 variable "dns_zone" {
   description = "Zone the firm's certificates are issued for (DNS challenge)."
   type        = string
