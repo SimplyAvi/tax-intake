@@ -35,7 +35,7 @@ services:
   headplane:
     image: ghcr.io/tale/headplane:0.8.3
     restart: unless-stopped
-    # Shares the gateway's own VPN client's network, so it is reachable only over the VPN, through caddy-vpn (the policy opens that to administrators), never on a public address.
+    # Shares the gateway's own VPN client's network and listens on 127.0.0.1 there, so only caddy-vpn (same network) reaches it; administrators reach caddy-vpn over the VPN, and nothing is published.
     network_mode: "service:tailscale"
     volumes:
       - ./headplane-config.yaml:/etc/headplane/config.yaml:ro

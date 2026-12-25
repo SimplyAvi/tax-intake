@@ -79,8 +79,8 @@ docker run -d --name "$HP" --network "$NET" --network-alias headplane \
   -v "$W/out/headplane-config.yaml:/etc/headplane/config.yaml:ro" -v "$W/out/headscale-config.yaml:/etc/headscale/config.yaml:ro" \
   -v "$W/out/secrets/oidc-client-secret:/run/secrets/oidc_client_secret:ro" -v "$W/out/secrets/headplane-cookie-secret:/run/secrets/headplane_cookie_secret:ro" \
   -v "$W/out/secrets/headscale-api-key:/run/secrets/headscale_api_key:ro" "$HPI" >/dev/null
-for _ in $(seq 1 40); do docker run --rm --network "$NET" curlimages/curl -s -o /dev/null http://headplane:3000/admin/ 2>/dev/null && break; sleep 2; done
-docker run --rm --network "$NET" curlimages/curl -s -o /dev/null -w "headplane /admin/: %{http_code}\n" http://headplane:3000/admin/ | tee "$EVID/gateway-headplane.txt"
+for _ in $(seq 1 40); do docker run --rm --network "container:$HP" curlimages/curl -s -o /dev/null http://127.0.0.1:3000/admin/ 2>/dev/null && break; sleep 2; done
+docker run --rm --network "container:$HP" curlimages/curl -s -o /dev/null -w "headplane /admin/: %{http_code}\n" http://127.0.0.1:3000/admin/ | tee "$EVID/gateway-headplane.txt"
 grep -q "headplane /admin/: [23]" "$EVID/gateway-headplane.txt" || { docker logs "$HP" | tail -20; fail "Headplane did not answer"; }
 
 echo "### Headplane over HTTPS: the second Caddy (built with the Route 53 module) in Headplane's network answers on 443; its sign-in return address is https"
@@ -92,7 +92,7 @@ docker run --rm --network "$NET" curlimages/curl -sk --resolve "vpnadmin.firm.te
 grep -q "https /admin/: [23]" "$EVID/gateway-headplane-https.txt" || { docker logs "$CV" | tail; fail "Headplane did not answer over HTTPS"; }
 docker run --rm --network "$NET" curlimages/curl -sk --resolve "vpnadmin.firm.test:443:$HPIP" -o /dev/null -w "%{redirect_url}\n" https://vpnadmin.firm.test/admin/oidc/start | tee -a "$EVID/gateway-headplane-https.txt"
 grep -q "redirect_uri=https%3A%2F%2Fvpnadmin.firm.test%2Fadmin%2Foidc%2Fcallback" "$EVID/gateway-headplane-https.txt" || fail "Headplane's sign-in return address is not the HTTPS name"
-docker run --rm --network "$NET" -v "$HERE/headplane_signin.py:/h.py:ro" python:3.12-slim python -I /h.py "$HPIP" vpnadmin.firm.test "$([ "${BREAK:-}" = signin-unknown ] && echo nobody || echo amara)" 2>&1 | tee "$EVID/gateway-headplane-signin.txt" || { docker logs "$HP" | tail -20; fail "an administrator could not sign in to Headplane"; }
+docker run --rm --network "$NET" -e BREAK="${BREAK:-}" -v "$HERE/headplane_signin.py:/h.py:ro" python:3.12-slim python -I /h.py "$HPIP" vpnadmin.firm.test "$([ "${BREAK:-}" = signin-unknown ] && echo nobody || echo amara)" 2>&1 | tee "$EVID/gateway-headplane-signin.txt" || { docker logs "$HP" | tail -20; fail "an administrator could not sign in to Headplane"; }
 # The real setting: the same settings with TLS_MODE=dns must make a Caddyfile the Route 53 module's Caddy accepts.
 sed "s/^TLS_MODE=.*/TLS_MODE=$([ "${BREAK:-}" = no-route53 ] && echo local-ca || echo dns)/" "$HERE/gateway.conf" > "$W/gateway-dns.conf"
 "$GW/render.py" --config "$W/gateway-dns.conf" --out "$W/out-dns" >/dev/null

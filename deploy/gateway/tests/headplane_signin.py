@@ -1,6 +1,6 @@
 """An administrator signs in to Headplane over HTTPS with the sign-in stand-in: /admin/oidc/start, the provider's page, the callback, then the signed-in page.
-Usage: headplane_signin.py HEADPLANE_IP NAME WHO. Prints each step; exits 1 unless the last page is signed in."""
-import http.client, socket, ssl, sys, urllib.parse
+Usage: headplane_signin.py HEADPLANE_IP NAME WHO. Prints each step; BREAK=callback-fails forges the state and BREAK=session-lost drops the cookies before the signed-in page, and each must fail; exits 1 unless the last page is signed in."""
+import http.client, os, socket, ssl, sys, urllib.parse
 
 ip, name, who = sys.argv[1:4]
 jar = {}
@@ -36,9 +36,13 @@ s, loc, _ = follow(f"https://{name}/admin/oidc/start")
 assert s in (302, 303) and loc, "the start page did not send the browser to the provider"
 s, loc2, _ = follow(loc, urllib.parse.urlencode({"who": who}))
 assert s in (302, 303) and loc2 and loc2.startswith(f"https://{name}/admin/oidc/callback"), f"the provider did not return to Headplane's https address: {loc2}"
+if os.environ.get("BREAK") == "callback-fails":
+    loc2 = loc2.rsplit("state=", 1)[0] + "state=forged"
 s, loc3, data = follow(loc2)
 assert s in (302, 303) and loc3, f"the callback did not sign anyone in: {s} {data[:200]}"
 url = loc3
+if os.environ.get("BREAK") == "session-lost":
+    jar.clear()
 for _ in range(4):
     s, nxt, page = follow(url)
     print("  ->", nxt)

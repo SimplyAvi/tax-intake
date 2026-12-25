@@ -3,8 +3,8 @@
 #   deploy/gateway/tests/run-compose.sh [EVIDENCE_DIR]
 # Renders the files from tests/gateway-e2e.conf, runs the README's start order and key commands with the sign-in stand-in (deploy/server/tests/oidc_standin.py),
 # puts Caddy on its own local CA instead of Let's Encrypt, joins two laptops (amara, an administrator; ben, ordinary staff) through that Caddy, and checks that
-# amara reaches Headplane over HTTPS on the gateway's VPN address and ben does not. Stand-ins: the sign-in provider, Caddy's local CA, a Docker network for the
-# internet, and --resolve for the name that MagicDNS answers. The AI server is a client container running install.sh's join command with two plain listeners. Not covered: real certificates, the NAT (deploy/aws), install.sh itself.
+# amara reaches Headplane over HTTPS on the gateway's VPN address and ben does not, then deletes ben's device. Stand-ins: the sign-in provider, Caddy's local CA, a Docker network for the
+# internet. Names are looked up through each laptop's own VPN resolver. The AI server is a client container running install.sh's join command with two plain listeners. Not covered: real certificates, the NAT (deploy/aws), install.sh itself.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; GW="$HERE/.."; ROOT="$GW/../.."
 EVID="${1:-$(mktemp -d)}"; mkdir -p "$EVID"
@@ -16,9 +16,21 @@ cleanup() { dc down -v --rmi local >/dev/null 2>&1 || true; docker rm -f "$OIDC_
 trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; dc logs --no-color > "$EVID/compose-e2e-logs.txt" 2>&1 || true; exit 1; }
 
-"$GW/render.py" --config "$HERE/gateway-e2e.conf" --out "$OUT" >/dev/null
-# BREAK=staff-8443 lets everyone signed in reach 8443, which the run must then refuse.
-[ "${BREAK:-}" != staff-8443 ] || sed -i.bak 's/"src": \["group:admins"\], "dst": \["tag:aiserver:8443"/"src": ["autogroup:member"], "dst": ["tag:aiserver:8443"/' "$OUT/policy.hujson"
+CONF="$W/gateway.conf"; cp "$HERE/gateway-e2e.conf" "$CONF"
+# BREAK=staff-8443 lets everyone signed in reach 8443; BREAK=staff-headplane lets everyone signed in reach Headplane's HTTPS port. The run must refuse both.
+render() {
+  "$GW/render.py" --config "$CONF" --out "$OUT" >/dev/null
+  BREAK="${BREAK:-}" python3 - "$OUT/policy.hujson" <<'PY'
+import os, sys
+p = sys.argv[1]; s = open(p).read(); b = os.environ["BREAK"]
+if b == "staff-8443":
+    s = s.replace('"src": ["group:admins"], "dst": ["tag:aiserver:8443"', '"src": ["autogroup:member"], "dst": ["tag:aiserver:8443"')
+elif b == "staff-headplane":
+    s = s.replace('  ],\n}', '    {"action": "accept", "src": ["autogroup:member"], "dst": ["tag:gateway:443"]},\n  ],\n}')
+open(p, "w").write(s)
+PY
+}
+render
 mkdir -p "$OUT/test-ca"; : > "$OUT/test-ca/root.crt"
 # Test overrides only: nothing is published on the machine, Caddy uses its own CA for the VPN name (which the compose network answers), and the gateway's VPN
 # client trusts that CA. The rendered files are otherwise the ones a firm would run.
@@ -65,12 +77,16 @@ PY
 )"
 echo "gateway joined as tag:gateway at $GWIP"
 
-echo "### README step 5: the AI server's key, and the join command install.sh runs (same flags), with two plain listeners standing in for its pages"
+echo "### README step 5: the AI server's key, and the join command install.sh runs, with two plain listeners standing in for its pages"
+# The flags after the login server, key and hostname are read from install.sh, so this join cannot drift from the one a real server runs.
+JOIN_FLAGS="$(grep -o -e '--accept-dns=[a-z]* --ssh=false --reset' "$ROOT/deploy/server/install.sh" | head -1)"
+[ -n "$JOIN_FLAGS" ] || fail "install.sh's join flags were not found"
+grep -q -e '--advertise-tags' "$ROOT/deploy/server/install.sh" && fail "install.sh asks for a tag its key already gives" || true
 dc exec -T headscale headscale preauthkeys create --tags tag:aiserver --expiration 1h | tail -1 | tr -d '\r\n' > "$OUT/secrets/aiserver-authkey"
 AI="$P-ai"
 docker run -d --name "$AI" --network "$NET" --cap-add NET_ADMIN --device /dev/net/tun -e TS_USERSPACE=false -e SSL_CERT_FILE=/ca/root.crt -v "$OUT/test-ca/root.crt:/ca/root.crt:ro" \
-  -v "$OUT/secrets/aiserver-authkey:/k:ro" --entrypoint sh "$TSI" -c 'tailscaled --state=mem: & sleep 3
-  tailscale up --login-server https://vpn.firm.test --auth-key file:/k --hostname aiserver --accept-dns=false --ssh=false --reset
+  -v "$OUT/secrets/aiserver-authkey:/k:ro" -e JOIN_FLAGS="$JOIN_FLAGS" --entrypoint sh "$TSI" -c 'tailscaled --state=mem: & sleep 3
+  tailscale up --login-server https://vpn.firm.test --auth-key file:/k --hostname aiserver $JOIN_FLAGS
   for p in 443 8443; do (while true; do printf "HTTP/1.0 200 OK\r\n\r\nport $p\r\n" | nc -l -p $p; done) & done; wait' >/dev/null
 for _ in $(seq 1 40); do n="$(nodes)"; grep -q '"given_name": *"aiserver"' <<<"$n" && break; sleep 2; done
 nodes > "$EVID/compose-nodes-ai.json"
@@ -82,6 +98,13 @@ print(next(a for a in n["ip_addresses"] if "." in a))
 PY
 )"
 echo "AI server joined as tag:aiserver at $AIIP"
+
+echo "### README steps 4 and 5: set both addresses from the node list, render again into the same folder, then docker compose up -d and restart headscale"
+sed -i.bak "s/^GATEWAY_VPN_IP=.*/GATEWAY_VPN_IP=$GWIP/; s/^AISERVER_VPN_IP=.*/AISERVER_VPN_IP=$AIIP/" "$CONF"
+render
+dc up -d >/dev/null 2>&1 || fail "docker compose up -d failed after rendering again"
+dc restart headscale >/dev/null 2>&1
+for _ in $(seq 1 40); do dc exec -T headscale headscale users list >/dev/null 2>&1 && break; sleep 1; done
 
 echo "### Two laptops sign in through Caddy with the stand-in provider"
 join() { # join NAME WHO
@@ -97,18 +120,41 @@ join amara amara; join ben ben
 for _ in $(seq 1 40); do n="$(nodes)"; grep -q laptop-amara <<<"$n" && grep -q laptop-ben <<<"$n" && break; sleep 2; done
 nodes > "$EVID/compose-nodes.json"; grep -q laptop-amara "$EVID/compose-nodes.json" && grep -q laptop-ben "$EVID/compose-nodes.json" || fail "a laptop did not join"
 
-echo "### Over the VPN: the administrator reaches Headplane on the gateway's HTTPS port; ordinary staff do not"
-reach() { docker run --rm --network "container:$P-$1" curlimages/curl -sk -m 8 --resolve "vpnadmin.firm.test:443:$GWIP" -o /dev/null -w "%{http_code}" https://vpnadmin.firm.test/admin/ 2>/dev/null || true; }
-a=""; for _ in $(seq 1 20); do a="$(reach amara)"; [[ "$a" == 30* ]] && break; sleep 3; done
-b="$(reach ben)"
-{ echo "amara (administrator) -> https://vpnadmin.firm.test/admin/ at $GWIP: ${a:-none}"; echo "ben (staff)           -> https://vpnadmin.firm.test/admin/ at $GWIP: ${b:-none}"; } | tee "$EVID/compose-reach.txt"
-[[ "$a" == 30* ]] || fail "the administrator could not reach Headplane over the VPN"
-[ -z "$b" ] || [ "$b" = 000 ] || fail "ordinary staff reached Headplane (status $b)"
-echo "### Over the VPN: both reach the AI server's 443; only the administrator reaches 8443"
+
+: > "$EVID/compose-reach.txt"
+echo "### The names people type, answered by the VPN's own resolver (MagicDNS) on each laptop"
+lookup() { local a=""; for _ in $(seq 1 15); do a="$(docker exec "$P-$1" nslookup "$2" 100.100.100.100 2>/dev/null | awk '/^Address/ && !/100\.100\.100\.100/ {print $NF}' | tail -1)"; [ -z "$a" ] || break; sleep 2; done; echo "$a"; }
+: > "$EVID/compose-names.txt"
+for who in amara ben; do
+  for pair in "vpnadmin.firm.test $GWIP" "intake.firm.test $AIIP" "chat.firm.test $AIIP"; do
+    set -- $pair; got="$(lookup $who "$1")"; echo "$who: $1 -> ${got:-none}" | tee -a "$EVID/compose-names.txt"
+    [ "$got" = "$2" ] || fail "$who's resolver answered ${got:-nothing} for $1, expected $2"
+  done
+done
+HPN="$(lookup amara vpnadmin.firm.test)"
+
+echo "### Over the VPN: both reach the AI server's 443"
 page() { docker run --rm --network "container:$P-$1" curlimages/curl -s -m 6 "http://$AIIP:$2/" 2>/dev/null || true; }
 for who in amara ben; do r=""; for _ in $(seq 1 10); do r="$(page $who 443)"; [[ "$r" == *"port 443"* ]] && break; sleep 2; done; echo "$who -> AI server 443: ${r:-none}" | tee -a "$EVID/compose-reach.txt"; [[ "$r" == *"port 443"* ]] || fail "$who could not reach the AI server's 443"; done
+
+echo "### Over the VPN: the administrator reaches Headplane on the gateway's HTTPS port; ordinary staff do not (ben's tunnel works, shown above)"
+reach() { docker run --rm --network "container:$P-$1" curlimages/curl -sk -m 8 --resolve "vpnadmin.firm.test:443:$HPN" -o /dev/null -w "%{http_code}" https://vpnadmin.firm.test/admin/ 2>/dev/null || true; }
+a=""; for _ in $(seq 1 20); do a="$(reach amara)"; [[ "$a" == 30* ]] && break; sleep 3; done
+b=""; for _ in $(seq 1 5); do b="$(reach ben)"; [ -z "$b" ] || [ "$b" = 000 ] || break; sleep 3; done
+{ echo "amara (administrator) -> https://vpnadmin.firm.test/admin/ at $HPN: ${a:-none}"; echo "ben (staff)           -> https://vpnadmin.firm.test/admin/ at $HPN: ${b:-none}"; } | tee -a "$EVID/compose-reach.txt"
+[[ "$a" == 30* ]] || fail "the administrator could not reach Headplane over the VPN"
+[ -z "$b" ] || [ "$b" = 000 ] || fail "ordinary staff reached Headplane (status $b)"
+
+echo "### Over the VPN: only the administrator reaches 8443"
 a8="$(page amara 8443)"; b8="$(page ben 8443)"
 echo "amara -> AI server 8443: ${a8:-none}" | tee -a "$EVID/compose-reach.txt"; echo "ben   -> AI server 8443: ${b8:-none}" | tee -a "$EVID/compose-reach.txt"
 [[ "$a8" == *"port 8443"* ]] || fail "the administrator could not reach 8443"
 [ -z "$b8" ] || fail "ordinary staff reached 8443"
+
+echo "### Someone leaves: an administrator deletes ben's device (Headplane's delete is this Headscale call) and his access to 443 stops"
+BID="$(nodes | python3 -c "import json,sys; print(next(n['id'] for n in json.load(sys.stdin) if n['given_name']=='laptop-ben'))")"
+dc exec -T headscale headscale nodes delete --identifier "$BID" --force >/dev/null 2>&1 || fail "ben's device was not deleted"
+r="still"; for _ in $(seq 1 20); do r="$(page ben 443)"; [ -z "$r" ] && break; sleep 2; done
+echo "ben -> AI server 443 after deletion: ${r:-none}" | tee -a "$EVID/compose-reach.txt"
+[ -z "$r" ] || fail "a deleted device still reached the AI server"
 echo "gateway-compose: ok"
