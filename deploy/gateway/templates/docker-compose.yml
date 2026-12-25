@@ -1,0 +1,64 @@
+# The gateway's programs. Only Caddy (443) and the relay's STUN port (3478/udp) are published; Headplane and its own Caddy (HTTPS) are reached through the VPN.
+services:
+  headscale:
+    image: headscale/headscale:v0.29.9
+    command: serve
+    restart: unless-stopped
+    volumes:
+      - ./headscale-config.yaml:/etc/headscale/config.yaml:ro
+      - ./policy.hujson:/etc/headscale/policy.hujson:ro
+      - headscale-data:/var/lib/headscale
+      - ./data/extra-records.json:/var/lib/headscale/extra-records.json
+      - headscale-run:/var/run/headscale
+    secrets: [oidc_client_secret]
+    ports:
+      - "3478:3478/udp"
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports: ["443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+  # HTTPS for Headplane: a Caddy with the Route 53 module that shares the VPN client's network, so its 443 is not published to the internet; it is reached over the VPN (administrators only, by policy) and from the gateway's own containers.
+  # Its certificate comes by DNS-01 in the firm's zone, answered with the gateway's instance role (the instance allows containers to reach it).
+  caddy-vpn:
+    build: {context: ., dockerfile: Dockerfile.caddy}
+    restart: unless-stopped
+    network_mode: "service:tailscale"
+    environment:
+      AWS_REGION: @AWS_REGION@
+    volumes:
+      - ./Caddyfile.vpn:/etc/caddy/Caddyfile:ro
+      - caddy-vpn-data:/data
+    depends_on: [tailscale, headplane]
+  headplane:
+    image: ghcr.io/tale/headplane:0.8.3
+    restart: unless-stopped
+    # Shares the gateway's own VPN client's network and listens on 127.0.0.1 there, so only caddy-vpn (same network) reaches it; administrators reach caddy-vpn over the VPN, and nothing is published.
+    network_mode: "service:tailscale"
+    volumes:
+      - ./headplane-config.yaml:/etc/headplane/config.yaml:ro
+      - headplane-data:/var/lib/headplane
+      - ./headscale-config.yaml:/etc/headscale/config.yaml:ro
+    secrets: [oidc_client_secret, headplane_cookie_secret, headscale_api_key]
+    depends_on: [tailscale]
+  tailscale:
+    image: tailscale/tailscale:v1.106.6
+    restart: unless-stopped
+    hostname: gateway
+    environment:
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"   # a real network interface, so connections that arrive over the VPN reach Headplane's Caddy in this network
+      TS_EXTRA_ARGS: --login-server=https://@VPN_NAME@ --accept-dns=false --auth-key=file:/run/secrets/gateway_authkey
+    volumes: [tailscale-data:/var/lib/tailscale, /dev/net/tun:/dev/net/tun]
+    cap_add: [NET_ADMIN]
+    secrets: [gateway_authkey]
+
+secrets:
+  oidc_client_secret: {file: ./secrets/oidc-client-secret}
+  headplane_cookie_secret: {file: ./secrets/headplane-cookie-secret}
+  headscale_api_key: {file: ./secrets/headscale-api-key}
+  gateway_authkey: {file: ./secrets/gateway-authkey}
+
+volumes: {headscale-data: {}, headscale-run: {}, caddy-data: {}, headplane-data: {}, tailscale-data: {}, caddy-vpn-data: {}}

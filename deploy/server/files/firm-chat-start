@@ -1,0 +1,11 @@
+#!/bin/bash
+# Open WebUI reads its sign-in secret and session key from its environment, so they are put there for this one process only.
+set -euo pipefail
+OAUTH_CLIENT_SECRET="$(cat /etc/firm-ai/secrets/oidc-client-secret)"
+WEBUI_SECRET_KEY="$(cat /etc/firm-ai/secrets/webui-secret-key)"
+export OAUTH_CLIENT_SECRET WEBUI_SECRET_KEY
+# Offline mode starts only after install.sh has downloaded what the chat page needs once; before that the first start has to reach the internet.
+if [ -e /var/lib/firm-chat/first-downloads-done ]; then
+  export OFFLINE_MODE=True HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+fi
+exec /opt/firm-chat/venv/bin/open-webui serve --host 127.0.0.1 --port 8080

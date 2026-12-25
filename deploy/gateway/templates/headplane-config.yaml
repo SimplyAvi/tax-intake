@@ -1,0 +1,26 @@
+# Headplane (MIT licence): the page administrators use to see and manage the VPN's devices and users. The policy is a file (policy.hujson), so it is not edited here. It listens on 127.0.0.1 inside the gateway's VPN client's network, so only the gateway's second Caddy (Caddyfile.vpn, same network) reaches it, and that Caddy gives it HTTPS on its own name.
+server:
+  host: 127.0.0.1
+  port: 3000
+  base_url: https://@HEADPLANE_NAME@
+  cookie_secret_path: /run/secrets/headplane_cookie_secret
+  cookie_secure: true
+  cookie_max_age: 28800
+  data_path: /var/lib/headplane
+
+headscale:
+  url: http://headscale:8080
+  config_path: /etc/headscale/config.yaml
+  api_key_path: /run/secrets/headscale_api_key
+
+integration:
+  proc:
+    enabled: false
+
+# Administrators sign in with the same firm account; the Headscale API key is the fallback for the person who set the gateway up.
+oidc:
+  issuer: "@OIDC_ISSUER@"
+  client_id: "@OIDC_CLIENT_ID@"
+  client_secret_path: /run/secrets/oidc_client_secret
+  use_pkce: true
+  disable_api_key_login: false

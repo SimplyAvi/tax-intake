@@ -1,0 +1,8 @@
+# The only public web endpoint of the firm: the VPN control server and its relay. Certificates come from Let's Encrypt over port 443 (the TLS-ALPN challenge), because the network opens no port 80.
+{
+	auto_https disable_redirects
+}
+
+@VPN_NAME@ {
+	reverse_proxy headscale:8080
+}

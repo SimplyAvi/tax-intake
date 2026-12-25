@@ -1,0 +1,18 @@
+// Who may reach what inside the VPN. Everything not allowed here is blocked, in both directions.
+{
+  "groups": {
+    "group:admins": [@ADMIN_JSON@],
+  },
+  // Only administrators may put a device in the VPN under these tags.
+  "tagOwners": {
+    "tag:aiserver": ["group:admins"],
+    "tag:gateway": ["group:admins"],
+  },
+  "acls": [
+    // Everyone who passed the firm's sign-in (the domain and, on Entra, the allowed group) reaches the AI server's web pages on 443: the intake app and the private chat page.
+    // Each app still asks for its own account or approval.
+    {"action": "accept", "src": ["autogroup:member"], "dst": ["tag:aiserver:443"]},
+    // Administrators also reach 8443 (unlock, setup, settings) and the Headplane page on the gateway (its HTTPS port).
+    {"action": "accept", "src": ["group:admins"], "dst": ["tag:aiserver:8443", "tag:gateway:443"]},
+  ],
+}

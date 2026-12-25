@@ -1,0 +1,31 @@
+# The firm's settings for the AI server. Copy to firm.conf, fill in, and pass it to install.sh with --config.
+# Nothing secret goes here: the sign-in secret and the VPN join key are separate files named on install.sh's command line.
+# One KEY=value per line; install.sh reads this file as data and never runs it.
+
+# --- Names -----------------------------------------------------------------------------------------------------
+INTAKE_NAME=intake.firm.example        # staff type this for the intake app (port 443); administrators use the same name on port 8443
+CHAT_NAME=chat.firm.example            # the private chat page (port 443)
+ADMIN_LOGINS=amara@firm.example        # VPN logins (the firm's Microsoft or Google address) allowed on the administrators' port; space-separated
+
+# --- VPN (the firm's Headscale, see deploy/gateway) ---------------------------------------------------------------
+HEADSCALE_URL=https://vpn.firm.example
+TAILSCALE_HOSTNAME=aiserver
+
+# --- Sign-in for the chat page (the firm's Microsoft or Google account) ----------------------------------------------
+# Microsoft: https://login.microsoftonline.com/<tenant id>/v2.0/.well-known/openid-configuration
+# Google:    https://accounts.google.com/.well-known/openid-configuration
+OIDC_DISCOVERY_URL=https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0/.well-known/openid-configuration
+OIDC_CLIENT_ID=00000000-0000-0000-0000-000000000000
+OIDC_PROVIDER_NAME=Microsoft           # the button's label
+OIDC_ALLOWED_DOMAINS=firm.example      # only addresses at this domain may sign in (the chat page checks it again after the provider)
+
+# --- Certificates ----------------------------------------------------------------------------------------------
+# dns: Let's Encrypt DNS-01 through Route 53 (the server's own AWS role answers the challenge; no key is stored).
+# local-ca: Caddy's own test CA, for a test machine only.
+TLS_MODE=dns
+AWS_REGION=us-east-1
+
+# --- Model and disk --------------------------------------------------------------------------------------------
+MODEL=qwen3.8:27b
+DISK_CHECK=aws-ebs                     # aws-ebs on AWS, luks on a machine with an encrypted disk
+KMS_KEY_ARN=arn:aws:kms:us-east-1:111122223333:key/00000000-0000-0000-0000-000000000000   # needed for aws-ebs only

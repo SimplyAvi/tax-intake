@@ -1,0 +1,3 @@
+#!/bin/bash
+# A container has no encrypted disk; the intake app's luks check asks findmnt and lsblk, and these two answer as an encrypted volume would.
+echo /dev/mapper/data

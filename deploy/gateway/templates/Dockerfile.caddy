@@ -1,0 +1,6 @@
+# Caddy 2.11 with the Route 53 module for DNS-01 certificates. Built from Caddy's own download service, as deploy/server/install.sh does.
+FROM caddy:2.11.9
+ARG TARGETARCH
+ADD --chmod=755 "https://caddyserver.com/api/download?os=linux&arch=${TARGETARCH}&p=github.com/caddy-dns/route53&version=v2.11.9" /usr/bin/caddy
+# The build fails unless this really is Caddy 2.11.9 with the module.
+RUN caddy version | grep -q v2.11.9 && caddy list-modules | grep -qx dns.providers.route53

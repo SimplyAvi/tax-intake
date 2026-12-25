@@ -865,8 +865,8 @@ def create_app(settings: Settings, vault: Vault | None = None, filevault_check=N
                 new.disk_check = str(form.get("disk_check", settings.disk_check))
                 new.kms_key_arn = str(form.get("kms_key_arn", "")).strip() or None
                 if (str(form.get("staff_port", "")).strip(), str(form.get("admin_port", "")).strip()) != (str(settings.staff_port), str(settings.admin_port)):
-                    raise config.ConfigError("the ports cannot be changed on this page: the proxy forwards to fixed ports (pilot/server/Caddyfile), so a change here would take "
-                                             "the app offline. Change both together from a server shell: edit the Caddyfile and run taipilot settings --staff-port N --admin-port N")
+                    raise config.ConfigError("the ports cannot be changed on this page: the proxy forwards to fixed ports (deploy/server/files/Caddyfile), so a change here would take "
+                                             "the app offline. Change both together: set STAFF_PORT and ADMIN_PORT in the server's firm.conf and run install.sh again")
                 if request.url.hostname.lower() not in config.check_names(new.server_names):
                     raise config.ConfigError("keep the name you are using now in the server names, or this page would refuse you after the restart")
                 if (new.disk_check, new.kms_key_arn) != (settings.disk_check, settings.kms_key_arn):

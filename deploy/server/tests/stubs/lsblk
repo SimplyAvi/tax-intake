@@ -1,0 +1,2 @@
+#!/bin/bash
+echo '{"blockdevices":[{"name":"data","type":"crypt","children":[{"name":"nvme1n1","type":"disk"}]}]}'

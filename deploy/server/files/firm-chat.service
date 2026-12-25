@@ -1,0 +1,27 @@
+# The private chat page (Open WebUI). Caddy is the only thing that reaches it, on 127.0.0.1:8080. Its settings are in firm-chat.env.
+[Unit]
+Description=Private chat page (Open WebUI)
+After=network-online.target ollama.service
+Wants=network-online.target ollama.service
+
+[Service]
+User=firm-chat
+Group=firm-chat
+EnvironmentFile=/etc/firm-ai/firm-chat.env
+# The sign-in secret and the session key are files only root and this program's user can read (/etc/firm-ai/secrets); the start script reads them.
+ExecStart=/usr/local/libexec/firm-ai/firm-chat-start
+WorkingDirectory=/var/lib/firm-chat
+StateDirectory=firm-chat
+StateDirectoryMode=0700
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

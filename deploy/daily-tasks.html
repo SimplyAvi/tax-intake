@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily tasks for the firm's private AI server</title>
+<style>
+  :root { --ink:#17202e; --muted:#586174; --line:#d9deea; --bg:#f3f5fa; --card:#fff; --navy:#121a2c; --blue:#1f5fd0; --green:#16794a; --amber:#9a5b00; --red:#a32626; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e8ecf5; --muted:#9aa5bb; --line:#2c364b; --bg:#0e1422; --card:#161e31; --navy:#0a0f1b; --blue:#7aa6ff; --green:#58c98e; --amber:#e8b05c; --red:#ff8f8f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--navy); color:#fff; padding:40px 24px 32px; }
+  header div, main { max-width:980px; margin:0 auto; }
+  header h1 { margin:0 0 8px; font-size:30px; line-height:1.2; }
+  header p { margin:0; max-width:720px; color:#c4cde0; }
+  nav { position:sticky; top:0; background:var(--card); border-bottom:1px solid var(--line); z-index:2; }
+  nav ul { list-style:none; margin:0 auto; padding:0 24px; max-width:980px; display:flex; flex-wrap:wrap; gap:4px 20px; }
+  nav a { display:block; padding:12px 0; color:var(--ink); text-decoration:none; font-weight:600; font-size:15px; border-bottom:3px solid transparent; }
+  nav a:hover, nav a:focus-visible { border-color:var(--blue); outline:none; }
+  main { padding:8px 24px 64px; }
+  section { margin-top:40px; scroll-margin-top:56px; }
+  section > h2 { margin:0 0 4px; font-size:24px; }
+  section > p.lead { margin:0 0 16px; color:var(--muted); max-width:720px; }
+  .who { display:inline-block; font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:2px 10px; border-radius:99px; background:var(--bg); border:1px solid var(--line); color:var(--muted); margin-bottom:8px; }
+  ol.steps { list-style:none; margin:0; padding:0; counter-reset:s; display:grid; gap:12px; }
+  ol.steps > li { counter-increment:s; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px 16px 64px; position:relative; }
+  ol.steps > li::before { content:counter(s); position:absolute; left:16px; top:14px; width:34px; height:34px; border-radius:50%; background:var(--blue); color:#fff; font-weight:700; display:grid; place-items:center; }
+  ol.steps h3 { margin:0 0 2px; font-size:17px; }
+  ol.steps p { margin:4px 0 0; }
+  .when { float:right; font-size:13px; color:var(--muted); margin-left:12px; }
+  .note { margin:10px 0 0; padding:8px 12px; border-left:4px solid var(--amber); background:var(--bg); border-radius:0 8px 8px 0; font-size:15px; }
+  .note.ok { border-color:var(--green); } .note.stop { border-color:var(--red); }
+  code { font:14px ui-monospace, Menlo, Consolas, monospace; background:var(--bg); border:1px solid var(--line); padding:1px 6px; border-radius:6px; word-break:break-all; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); background:var(--bg); }
+  tr:last-child td { border-bottom:0; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card h3 { margin:0 0 6px; font-size:17px; }
+  .card ul { margin:6px 0 0; padding-left:20px; }
+  footer { color:var(--muted); font-size:14px; padding:0 24px 40px; max-width:980px; margin:0 auto; }
+  a { color:var(--blue); }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Daily tasks for the firm's private AI server</h1>
+  <p>The intake app and the private chat page run on one server that only people on the firm's VPN can reach. This page lists every task that keeps them working and safe, who does it and when. Open it in any browser; it needs no network.</p>
+</div></header>
+<nav aria-label="Sections"><ul>
+  <li><a href="#everyone">Everyone</a></li>
+  <li><a href="#admin-day">Administrator, each day</a></li>
+  <li><a href="#people">When people come and go</a></li>
+  <li><a href="#weekly">Weekly and monthly</a></li>
+  <li><a href="#trouble">When something is wrong</a></li>
+  <li><a href="#provider">The firm's provider</a></li>
+  <li><a href="#addresses">Addresses and ports</a></li>
+</ul></nav>
+
+<main>
+<section id="everyone">
+  <span class="who">Every staff member</span>
+  <h2>Start of your day</h2>
+  <p class="lead">Two minutes. You sign in to the VPN once in a while and to each page when you need it.</p>
+  <ol class="steps">
+    <li><span class="when">Each morning</span><h3>Check you are on the VPN</h3>
+      <p>Open the VPN app on your computer. It should say <b>Connected</b>. If it asks you to sign in, use your firm Microsoft or Google account. This happens about every 90 days.</p>
+      <p class="note">Without the VPN neither page opens, on purpose: the server has no public address.</p></li>
+    <li><span class="when">As you work</span><h3>Open the intake app for client documents</h3>
+      <p>Go to <code>https://intake.firm.example</code> (your administrator tells you the real name). Sign in with your user name, password and the six-digit code from your authenticator app. Add a W-2 or 1099, check each value beside the page it came from, then approve it.</p>
+      <p class="note">If the page says <b>The client database is locked</b>, your administrator has not opened it yet today. It names who can. Wait or ask them; there is nothing you can do to open it.</p></li>
+    <li><span class="when">As you work</span><h3>Use the private chat page for questions that are not client documents</h3>
+      <p>Go to <code>https://chat.firm.example</code> and choose the firm account button. There is no password. The chat page cannot take attachments: client documents go into the intake app only.</p>
+      <p class="note">If it says your account is pending, your administrator has not approved you yet.</p></li>
+    <li><span class="when">Before you leave</span><h3>Sign out and close the VPN if you are on a shared computer</h3>
+      <p>Use <b>Sign out</b> in each page. The intake app also signs you out after 10 idle minutes.</p></li>
+  </ol>
+</section>
+
+<section id="admin-day">
+  <span class="who">The firm's administrator</span>
+  <h2>Each working day</h2>
+  <p class="lead">The server starts by itself at 7 AM and stops at 7 PM on weekdays. Every start leaves the client database locked until you open it.</p>
+  <ol class="steps">
+    <li><span class="when">About 7:10 AM</span><h3>Unlock the intake database</h3>
+      <p>On the VPN, open <code>https://intake.firm.example:8443/unlock</code>. The page shows that the server's disk is encrypted. Type the database passphrase. Staff pages then move from the locked notice to the sign-in page. The database also locks itself after an hour with nobody using it; unlock it again the same way.</p>
+      <p class="note stop">Never write the passphrase in chat or email. Nobody else can unlock the database, and there is no reset: without the passphrase, the data cannot be read.</p></li>
+    <li><span class="when">After unlocking</span><h3>Check that the model is ready</h3>
+      <p>Open the chat page and send one short question. The first answer after the server starts can take a minute while the model loads; after that it answers at once for up to four people at the same time.</p></li>
+    <li><span class="when">Mid-morning</span><h3>Approve new people on the chat page</h3>
+      <p>Chat page, then <b>Admin Panel</b>, then <b>Users</b>. A person who signed in for the first time is marked <b>pending</b>; change the role to <b>user</b> if you expect them. Anyone you do not recognise stays pending or is deleted.</p></li>
+    <li><span class="when">Mid-morning</span><h3>Reviewers: check the review queue in the intake app</h3>
+      <p>A reviewer signs in to the intake app and looks at the documents waiting for review. The office administrator's own pages are the people, settings, audit log and weekly counts (on Monday), not the documents.</p></li>
+    <li><span class="when">Before 7 PM</span><h3>Make sure nobody is mid-upload</h3>
+      <p>The server stops at 7 PM. Documents read but not approved are kept and are there in the morning, behind the unlock.</p></li>
+  </ol>
+</section>
+
+<section id="people">
+  <span class="who">Administrator and the firm's provider</span>
+  <h2>When people come and go</h2>
+  <p class="lead">Each person has three things: a firm account (on Microsoft Entra, also a place in the allowed group), an intake account and a chat approval. The VPN needs no list for staff: anyone who signs in with a firm account reaches both pages. Do them in this order.</p>
+  <div class="cols">
+    <div class="card"><h3>Someone joins</h3>
+      <ul>
+        <li>Create their firm Microsoft or Google account (outside this system).</li>
+        <li>Administrators only: give the provider their address to add to <code>ADMIN_LOGINS</code> in the gateway settings (it opens port 8443 and Headplane to them).</li>
+        <li>Intake app, <b>People</b>: add an account, choose the role, and show them the QR code once so they can scan it.</li>
+        <li>Tell them to sign in to the VPN with their firm account, then the chat page. Approve them there.</li>
+      </ul></div>
+    <div class="card"><h3>Someone leaves</h3>
+      <ul>
+        <li><b>First:</b> whoever runs the firm's accounts disables their firm account (or removes them from the allowed group). Until then they can sign in to the VPN again.</li>
+        <li><b>Same day, right after:</b> in Headplane, sign in with your own firm account and delete their devices. A device already signed in keeps working until its key runs out (90 days) unless you delete it. Administrators: also ask the provider to remove them from <code>ADMIN_LOGINS</code>.</li>
+        <li>Intake app, <b>People</b>: disable their account.</li>
+        <li>Chat page, Admin Panel, Users: delete the user.</li>
+      </ul></div>
+    <div class="card"><h3>Someone loses their phone</h3>
+      <ul>
+        <li>Intake app, <b>People</b>: reset that person's sign-in code and show the new QR code to them in person or on a call.</li>
+        <li>Their firm account's own recovery is separate; it is done in Microsoft or Google.</li>
+      </ul></div>
+  </div>
+</section>
+
+<section id="weekly">
+  <span class="who">Administrator</span>
+  <h2>Weekly and monthly</h2>
+  <table>
+    <thead><tr><th>When</th><th>Task</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td>Monday</td><td>Read the weekly counts report</td><td>Intake app, <b>Report</b>; it lists counts only, no client names.</td></tr>
+      <tr><td>Weekly</td><td>Review who has access</td><td>Intake <b>People</b>, chat <b>Users</b> and Headplane's device list should name the same people.</td></tr>
+      <tr><td>Weekly</td><td>Read the audit trail</td><td>Intake app audit page; ask the provider for the chat page's metadata log if something looks wrong.</td></tr>
+      <tr><td>Monthly</td><td>Confirm backups</td><td>The provider shows the latest successful nightly backup and the date a restore was last tried.</td></tr>
+      <tr><td>Monthly</td><td>Check the bill against the budget</td><td>The provider reports the month's cost; the budget alert emails the administrator at the limit.</td></tr>
+      <tr><td>Every 90 days</td><td>Staff sign in to the VPN again</td><td>Remind staff; the VPN app asks and takes a minute.</td></tr>
+      <tr><td>Every 90 days</td><td>Renew Headplane's key (the provider)</td><td>Headscale's API keys expire after 90 days and Headplane stops working with its key: make a new one, replace <code>secrets/headscale-api-key</code>, restart Headplane, expire the old key (gateway README, step 7).</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="trouble">
+  <span class="who">Anyone, then the administrator, then the provider</span>
+  <h2>When something is wrong</h2>
+  <table>
+    <thead><tr><th>You see</th><th>Likely reason</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td>Neither page opens</td><td>The VPN is off, or it is before 7 AM or after 7 PM, or on a weekend</td><td>Check the VPN app says Connected. Outside working hours the server is off by design; the administrator can ask the provider to start it.</td></tr>
+      <tr><td>"The client database is locked"</td><td>The server restarted and nobody has unlocked it</td><td>Administrator: unlock on port 8443 (see above).</td></tr>
+      <tr><td>"This address is for the firm's administrators"</td><td>You opened port 8443 and you are not on the administrator list</td><td>Use the normal address without <code>:8443</code>.</td></tr>
+      <tr><td>Chat says the account is pending</td><td>Not approved yet</td><td>Ask the administrator to approve you.</td></tr>
+      <tr><td>Chat sign-in fails with your firm account</td><td>Your address is not at the firm's domain, or your firm account is disabled</td><td>Check which account you chose; ask the provider if it still fails.</td></tr>
+      <tr><td>Answers are slow</td><td>More than four people are asking at once, or the model is loading after a restart</td><td>Wait a minute and try again. If it is every day, tell the provider: a bigger server size is the fix.</td></tr>
+      <tr><td>"The disk could not be checked" on unlock</td><td>The server's disks are not encrypted under the firm's key, or the server cannot read its own disk list</td><td>Do not try to get around it. Tell the provider at once.</td></tr>
+      <tr><td>Certificate warning in the browser</td><td>The certificate did not renew</td><td>Do not click through. Tell the provider.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="provider">
+  <span class="who">The firm's provider</span>
+  <h2>Routine work</h2>
+  <p class="lead">Commands run on the AI server (<code>sudo</code>) unless it says gateway. Setup is in <a href="server/README.md">deploy/server/README.md</a> and <a href="gateway/README.md">deploy/gateway/README.md</a>.</p>
+  <div class="cols">
+    <div class="card"><h3>Every day</h3>
+      <ul>
+        <li>Confirm the 7 AM start and 7 PM stop ran: the AWS console, EventBridge Scheduler.</li>
+        <li><code>systemctl is-active ollama taxintake firm-chat caddy nftables</code> prints five <code>active</code> lines.</li>
+        <li>Alerts from GuardDuty and the budget go to the administrator and to you.</li>
+      </ul></div>
+    <div class="card"><h3>Every week</h3>
+      <ul>
+        <li>Apply Ubuntu's security updates: <code>apt-get update && apt-get upgrade</code>, reboot in the evening if asked.</li>
+        <li>Read <code>journalctl -u taxintake -u firm-chat --since "7 days ago" -p warning</code>.</li>
+        <li>Gateway: <code>docker compose ps</code> shows Headscale, Caddy, <code>caddy-vpn</code> (Headplane's HTTPS; without it administrators lose Headplane), Headplane and the VPN client up.</li>
+      </ul></div>
+    <div class="card"><h3>Every month</h3>
+      <ul>
+        <li>Restore the latest backup into a scratch volume and confirm the intake data folder is there. Delete the scratch volume.</li>
+        <li>Check the firewall still reads as designed: <code>nft list table inet firm_ai</code> shows 443 and 8443 from <code>tailscale0</code> only.</li>
+        <li>Upgrade one component at a time: change the version in <code>install.sh</code> or the gateway's compose file (Headplane's Caddy version is in <code>Dockerfile.caddy</code>, twice: the <code>FROM</code> line and the download's version; rebuild with <code>docker compose up -d --build</code>), run it again outside working hours, check the daily list above. <code>firm.conf</code> wins: every run sets the intake app's settings back to it, so a change made on the app's settings page is undone, and a changed setting restarts the app and locks its database until an administrator unlocks it.</li>
+      </ul></div>
+    <div class="card"><h3>Every year</h3>
+      <ul>
+        <li>The domain renewal, if the firm has none yet (about $15 a year).</li>
+        <li>Rotate the sign-in app's client secrets in Microsoft or Google; give the new chat-page secret file to <code>install.sh</code> (<code>--oidc-secret-file</code>), and on the gateway replace <code>secrets/oidc-client-secret</code> and restart Headscale and Headplane (<code>docker compose restart headscale headplane</code>).</li>
+        <li>Review the VPN policy lists against the firm's people.</li>
+      </ul></div>
+  </div>
+</section>
+
+<section id="addresses">
+  <span class="who">Reference</span>
+  <h2>Addresses and ports</h2>
+  <table>
+    <thead><tr><th>What</th><th>Address</th><th>Who</th></tr></thead>
+    <tbody>
+      <tr><td>Intake app</td><td><code>https://intake.firm.example</code> (port 443)</td><td>Staff and administrators</td></tr>
+      <tr><td>Unlock, setup and intake settings</td><td><code>https://intake.firm.example:8443</code></td><td>Administrators only (the VPN policy and the app both check)</td></tr>
+      <tr><td>Private chat page</td><td><code>https://chat.firm.example</code> (port 443)</td><td>Everyone signed in to the VPN, once the administrator approves them</td></tr>
+      <tr><td>VPN sign-in</td><td><code>https://vpn.firm.example</code></td><td>The VPN app uses it; nobody types it</td></tr>
+      <tr><td>VPN administration (Headplane)</td><td><code>https://vpnadmin.firm.example/admin/</code> over the VPN</td><td>Administrators and the provider, each signing in with their own firm account</td></tr>
+    </tbody>
+  </table>
+</section>
+</main>
+<footer>Names such as <code>firm.example</code> stand for the firm's real names, which the provider writes into <code>firm.conf</code> and <code>gateway.conf</code>. The times are the schedule in <code>deploy/aws</code>; if the firm changes the schedule, change this page.</footer>
+</body>
+</html>

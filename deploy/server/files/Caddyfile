@@ -1,0 +1,31 @@
+# Caddy replaces any X-Forwarded-For a caller sent with the address it saw; the intake app trusts that header only from 127.0.0.1.
+# 443 is for staff and 8443 for administrators; the VPN policy lets only the admins group reach 8443, and the app checks that again.
+{
+	admin unix//run/caddy/admin.sock
+	# Port 80 is closed, so there is no redirect to serve.
+	auto_https disable_redirects
+}
+
+(vpn_site) {
+@TLS_BLOCK@
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+@INTAKE_NAME@:443 {
+	import vpn_site
+	reverse_proxy 127.0.0.1:@STAFF_PORT@ {
+		header_up X-Forwarded-For {remote_host}
+	}
+}
+
+@INTAKE_NAME@:8443 {
+	import vpn_site
+	reverse_proxy 127.0.0.1:@ADMIN_PORT@ {
+		header_up X-Forwarded-For {remote_host}
+	}
+}
+
+@CHAT_NAME@:443 {
+	import vpn_site
+	reverse_proxy 127.0.0.1:8080
+}

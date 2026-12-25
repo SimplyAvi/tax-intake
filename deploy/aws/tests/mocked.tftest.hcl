@@ -85,6 +85,15 @@ run "firm_stack_on_real_aws_settings" {
   }
   assert {
     condition = (
+      one([for s in jsondecode(aws_iam_role_policy.gateway_certificates.policy).Statement : s.Resource if contains(s.Action, "route53:ChangeResourceRecordSets")]) == aws_route53_zone.ai.arn &&
+      one([for s in jsondecode(aws_iam_role_policy.gateway_certificates.policy).Statement : s.Condition["ForAllValues:StringEquals"]["route53:ChangeResourceRecordSetsNormalizedRecordNames"] if contains(s.Action, "route53:ChangeResourceRecordSets")]) == ["_acme-challenge.vpnadmin.ai.example.com"] &&
+      one([for s in jsondecode(aws_iam_role_policy.gateway_certificates.policy).Statement : s.Condition["ForAllValues:StringEquals"]["route53:ChangeResourceRecordSetsRecordTypes"] if contains(s.Action, "route53:ChangeResourceRecordSets")]) == ["TXT"] &&
+      aws_instance.gateway.metadata_options[0].http_put_response_hop_limit == 2
+    )
+    error_message = "the gateway may change only the certificate challenge's TXT record for Headplane's name, and its containers may reach the instance role (two hops, tokens required)"
+  }
+  assert {
+    condition = (
       jsondecode(aws_iam_role_policy.gpu_disk_check.policy).Statement[0].Action == ["ec2:DescribeVolumes"] &&
       jsondecode(aws_iam_role_policy.gpu_disk_check.policy).Statement[0].Condition.StringEquals["aws:RequestedRegion"] == "us-east-1"
     )
