@@ -20,7 +20,7 @@ Both apps listen on `127.0.0.1` only (intake 8444 and 8445, chat 8080). Caddy re
 
 ## The chat page's settings
 
-All in `files/firm-chat.env`. `ENABLE_PERSISTENT_CONFIG=False` makes the file win at every start of the chat page. A change an administrator makes in the chat page's Admin Panel (attachments, outside connections, the default role) still applies to the running page until its next restart, then the file's values apply again, so treat the Admin Panel as read-only.
+All in `files/firm-chat.env`. `ENABLE_PERSISTENT_CONFIG=False` makes the file win at every start of the chat page. A change an administrator makes in the chat page's Admin Panel (attachments, outside connections, the default role) still applies to the running page until its next restart, then the file's values apply again, so treat the Admin Panel's settings as read-only. Its Users page is not covered by the file: that is where the administrator approves and removes people.
 
 - Sign-in only through the firm's Microsoft or Google account; the login form, password sign-up and API keys are off; only addresses at `OIDC_ALLOWED_DOMAINS` may sign in; accounts are never merged by email.
 - A new person is `pending` until the chat page's administrator approves them. The administrator is the first person to sign in, so that person should do it before announcing the page.

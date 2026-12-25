@@ -136,6 +136,7 @@
       <tr><td>Monthly</td><td>Confirm backups</td><td>The provider shows the latest successful nightly backup and the date a restore was last tried.</td></tr>
       <tr><td>Monthly</td><td>Check the bill against the budget</td><td>The provider reports the month's cost; the budget alert emails the administrator at the limit.</td></tr>
       <tr><td>Every 90 days</td><td>Staff sign in to the VPN again</td><td>Remind staff; the VPN app asks and takes a minute.</td></tr>
+      <tr><td>Every 90 days</td><td>Renew Headplane's key (the provider)</td><td>Headscale's API keys expire after 90 days and Headplane stops working with its key: make a new one, replace <code>secrets/headscale-api-key</code>, restart Headplane, expire the old key (gateway README, step 7).</td></tr>
     </tbody>
   </table>
 </section>

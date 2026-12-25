@@ -124,16 +124,18 @@ grep -q "verify=0" "$EVID/tls-check.txt" || fail "the certificate does not verif
 step "Browser: both apps through Caddy"
 dx bash -c 'python3.12 -m venv /opt/test-venv && /opt/test-venv/bin/pip install -q playwright pyotp && /opt/test-venv/bin/playwright install --with-deps chromium >/dev/null 2>&1' || fail "could not install the test browser"
 dx bash -c 'cd /tmp && EVIDENCE=/evidence /opt/test-venv/bin/python /src/deploy/server/tests/browser_test.py' 2>&1 | tee "$EVID/browser-test.log"
-step "The chat page's audit log (checked after the browser walk-through): sign-ins recorded, nothing said recorded"
+step "The chat page's audit log (checked after the browser walk-through): the changes people made are recorded with who and what, and no request or response body"
 dx cat /var/lib/firm-chat/audit.log > "$EVID/chat-audit.log"
-grep -q "ben@firm.test" "$EVID/chat-audit.log" || fail "the audit log has no entry for ben's sign-in"
+grep -q "ben@firm.test" "$EVID/chat-audit.log" || fail "the audit log has no entry for ben's changes"
 python3 - "$EVID/chat-audit.log" <<'PY' || fail "the audit log holds request or response bodies"
 import json, sys
 entries = [json.loads(line) for line in open(sys.argv[1])]
 assert entries, "no entries"
+missing = [e.get("request_uri") for e in entries if not (e.get("user") or {}).get("email") or not e.get("request_uri")]
+assert not missing, f"entries without a person or a request: {missing}"
 # At metadata level the entry names the person, request and answer; the two body fields exist and stay empty.
 bodies = [e["request_uri"] for e in entries if e.get("request_object") or e.get("response_object")]
 assert not bodies, f"bodies recorded for {bodies}"
-print(f"audit log: {len(entries)} entries, each with a person and a request, none with a request or response body")
+print(f"audit log: {len(entries)} entries (changing requests only at this level), each with the person's email and the request, none with a request or response body")
 PY
 echo "PASS: install twice, units verified, firewall and both apps through Caddy"
